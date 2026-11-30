@@ -1,0 +1,2 @@
+• Le fichier « Télécharger mes données » de Clue s'ouvre maintenant avec son mot de passe.
+• Les imports gardent plus : ce qui n'a pas d'équivalent dans FreePeriod arrive comme tes propres catégories et étiquettes. Bluemoon apporte aussi le type de rapport, la contraception et la pilule ; Flo, l'intensité de chaque jour.
