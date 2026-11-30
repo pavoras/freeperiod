@@ -1,0 +1,2 @@
+• Clue's "Download my data" file now opens with its password.
+• Imports keep more: entries without a match in FreePeriod come in as your own categories and tags. Bluemoon also brings the kind of sex, contraception and pill; Flo the strength per day.
