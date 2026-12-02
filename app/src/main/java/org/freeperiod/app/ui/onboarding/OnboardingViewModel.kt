@@ -48,6 +48,11 @@ data class OnboardingUiState(
     val message: Int? = null,
 ) {
     val draftPeriods: List<Period> get() = selectedPeriods(selectedDays, ongoing == true)
+    /**
+     * A day of a period already saved, for example by an import from another app; it shows as marked and cannot be tapped.
+     * A range dragged across it stays one drafted period, which then overlaps and is skipped with the usual notice.
+     */
+    fun saved(date: LocalDate): Boolean = existingPeriods.any { date >= it.start && date <= (it.end ?: today) }
     val hideCycleLength: Boolean get() {
         val accepted = existingPeriods.toMutableList()
         draftPeriods.forEach { if (PeriodRules.validate(accepted, it, today) == null) accepted += it }
@@ -111,7 +116,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
     fun setOngoing(value: Boolean) = change { it.copy(ongoing = value, askOngoing = false) }
     fun setRangeMode(value: Boolean) = change { it.copy(rangeMode = value, rangeStart = null) }
     fun toggleDay(date: LocalDate) {
-        if (date > clock() || state.value.periodsCommitted) return
+        if (date > clock() || state.value.periodsCommitted || (state.value.saved(date) && date !in state.value.selectedDays)) return
         val current = state.value
         if (current.rangeMode) {
             val start = current.rangeStart

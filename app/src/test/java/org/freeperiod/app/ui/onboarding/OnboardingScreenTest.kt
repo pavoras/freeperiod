@@ -56,6 +56,16 @@ class OnboardingScreenTest {
         assertEquals(LocalDate.of(2026, 3, 29), state.value.draftPeriods.single().start)
         assertEquals(LocalDate.of(2026, 4, 3), state.value.draftPeriods.single().end)
     }
+    @Test fun importedPeriodShowsMarkedInThePicker() {
+        val imported = org.freeperiod.engine.Period(0, today.minusDays(5), today.minusDays(3))
+        compose.setContent { FreePeriodTheme {
+            OnboardingScreen(OnboardingUiState(page = 3, today = today, existingPeriods = listOf(imported)), OnboardingActions())
+        } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Your periods are saved.").assertExists()
+        compose.onNodeWithTag("picker-day-${today.minusDays(4)}").assertIsSelected().assertIsNotEnabled()
+        compose.onNodeWithTag("picker-day-${today.minusDays(2)}").assertIsNotSelected().assertIsEnabled()
+    }
     @Test fun importActionOnPastPeriodsStep() {
         var imported = false
         compose.setContent { FreePeriodTheme {
