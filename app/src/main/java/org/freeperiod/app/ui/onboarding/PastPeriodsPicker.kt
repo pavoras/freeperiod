@@ -38,8 +38,14 @@ import org.freeperiod.app.ui.theme.*
 internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActions) {
     val locale = LocalConfiguration.current.locales[0]
     val firstWeekday = WeekFields.of(locale).firstDayOfWeek
-    val months = remember(state.today) { (5 downTo 0).map { YearMonth.from(state.today).minusMonths(it.toLong()) } }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = months.lastIndex * 2)
+    // Six months, or back to the earliest saved period (at most two years) so imported periods can be seen.
+    val earliest = state.existingPeriods.minOfOrNull { it.start }
+    val months = remember(state.today, earliest) {
+        val back = earliest?.let { java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(it), YearMonth.from(state.today)) } ?: 0
+        (back.coerceIn(5, 23) downTo 0).map { YearMonth.from(state.today).minusMonths(it) }
+    }
+    // A fresh position when months are added, so the list opens at the current month again.
+    val list = key(months.size) { rememberLazyListState(initialFirstVisibleItemIndex = months.lastIndex * 2) }
     val boxes = remember { mutableMapOf<LocalDate, Rect>() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var height by remember { mutableIntStateOf(0) }
@@ -74,7 +80,8 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
         }
         Spacer(Modifier.height(FpSpacing.gap))
         state.rangeStart?.let { Text(stringResource(R.string.onboarding_range_end), Modifier.padding(horizontal = FpSpacing.screen)) }
-        if (state.periodsCommitted) Text(stringResource(R.string.onboarding_periods_saved), Modifier.padding(horizontal = FpSpacing.screen))
+        if (state.periodsCommitted || state.existingPeriods.isNotEmpty())
+            Text(stringResource(R.string.onboarding_periods_saved), Modifier.padding(horizontal = FpSpacing.screen))
         // No list scrolling while a drag selects days: the list would claim the vertical move.
         LazyColumn(state = list, contentPadding = PaddingValues(horizontal = FpSpacing.screen), userScrollEnabled = draggingFrom == null, modifier = Modifier.weight(1f)
             .testTag("past-periods-calendar").onSizeChanged { height = it.height }.onGloballyPositioned { origin = it.positionInRoot() }
@@ -107,13 +114,14 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
                             if (number !in 1..month.lengthOfMonth()) Spacer(Modifier.weight(1f).height(FpSpacing.touch))
                             else {
                                 val date = month.atDay(number)
-                                val chosen = date in state.selectedDays || date == state.rangeStart
+                                val saved = state.saved(date)
+                                val chosen = saved || date in state.selectedDays || date == state.rangeStart
                                 val tones = LocalDaylight.current
                                 DisposableEffect(date) { onDispose { boxes.remove(date) } }
                                 Box(Modifier.weight(1f).height(FpSpacing.touch).testTag("picker-day-$date")
                                     .onGloballyPositioned { boxes[date] = it.boundsInRoot() }
                                     .background(if (chosen) tones.accent.selectedChipBackground else tones.background, FpShapes.chip)
-                                    .selectable(chosen, enabled && date <= state.today, Role.Button, onClick = { actions.day(date) })
+                                    .selectable(chosen, enabled && (!saved || date in state.selectedDays) && date <= state.today, Role.Button, onClick = { actions.day(date) })
                                     .semantics { contentDescription = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)) },
                                     contentAlignment = Alignment.Center) {
                                     Text(number.toString(), style = MaterialTheme.typography.bodyMedium,

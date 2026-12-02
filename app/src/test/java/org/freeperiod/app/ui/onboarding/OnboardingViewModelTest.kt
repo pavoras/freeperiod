@@ -61,6 +61,26 @@ class OnboardingViewModelTest : DatabaseTest() {
         vm.toggleDay(today.minusDays(4))
         assertEquals(listOf(2, 2), vm.state.value.draftPeriods.map { java.time.temporal.ChronoUnit.DAYS.between(it.start, it.end) + 1 }.map { it.toInt() })
     }
+    @Test fun importedPeriodsShowAndStayAsTheyAre() = runTest {
+        // An import from another app saves periods while setup is open.
+        repository.addPeriods(listOf(Period(0, today.minusDays(10), today.minusDays(6))))
+        val vm = model()
+        vm.state.first { it.existingPeriods.isNotEmpty() }
+        assertTrue(vm.state.value.saved(today.minusDays(8)))
+        assertFalse(vm.state.value.saved(today.minusDays(5)))
+        vm.toggleDay(today.minusDays(8))
+        assertTrue(vm.state.value.selectedDays.isEmpty())
+        // A range across the saved period stays one drafted period; it overlaps and is skipped with the usual notice.
+        vm.markRange(today.minusDays(7), today.minusDays(4))
+        assertEquals(4, vm.state.value.selectedDays.size)
+        // A day marked before the import can still be unmarked.
+        vm.toggleDay(today.minusDays(7))
+        assertEquals(3, vm.state.value.selectedDays.size)
+        vm.setUnknown(true)
+        vm.finish().join()
+        assertEquals(1, vm.state.value.skippedPeriods)
+        assertEquals(listOf(today.minusDays(10)), repository.snapshot().periods.map { it.start })
+    }
     @Test fun dragAcrossMonths() = runTest {
         val vm = model()
         vm.markRange(LocalDate.of(2026, 3, 29), LocalDate.of(2026, 4, 3))
