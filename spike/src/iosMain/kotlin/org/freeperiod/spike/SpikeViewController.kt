@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
@@ -27,10 +28,10 @@ fun makeSpikeViewController(): UIViewController {
 
     val formatter = NSDateFormatter().apply {
         dateStyle = NSDateFormatterMediumStyle
-        timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+        timeZone = NSTimeZone.timeZoneWithName("UTC")
     }
     val days = (20_800L downTo 20_798L).associateWith { epochDay ->
-        formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochDay * 86_400.0))
+        formatter.stringFromDate(NSDate(timeIntervalSince1970 = epochDay * 86_400.0))
     }
     return ComposeUIViewController { SpikeApp(database.dayLogDao(), days) }
 }
