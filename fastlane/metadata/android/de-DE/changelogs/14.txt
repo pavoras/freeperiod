@@ -1,0 +1,1 @@
+• Der Kalender bei der Einrichtung zeigt jetzt schon gespeicherte Perioden, zum Beispiel aus einem Import.
