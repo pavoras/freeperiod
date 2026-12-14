@@ -40,12 +40,16 @@ jobs:
         working-directory: base
         run: ./gradlew -q --no-daemon -p app assembleFdroidRelease
       - name: Compare unsigned APKs
+        # The VCS-info entry holds the commit hash and differs by design; everything else must be identical.
         run: |
           apk=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
-          sha256sum "candidate/$apk" "base/$apk"
-          if ! cmp "candidate/$apk" "base/$apk"; then
-            unzip -lv "candidate/$apk" | awk '{print $7, $8}' | sort > c.txt
-            unzip -lv "base/$apk" | awk '{print $7, $8}' | sort > b.txt
+          cp "candidate/$apk" c.apk; cp "base/$apk" b.apk
+          zip -q -d c.apk META-INF/version-control-info.textproto || true
+          zip -q -d b.apk META-INF/version-control-info.textproto || true
+          sha256sum c.apk b.apk
+          if ! cmp c.apk b.apk; then
+            unzip -lv c.apk | awk '{print $7, $8}' | sort > c.txt
+            unzip -lv b.apk | awk '{print $7, $8}' | sort > b.txt
             diff b.txt c.txt | head -40
             exit 1
           fi
