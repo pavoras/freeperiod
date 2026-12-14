@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "FreePeriod"
-include(":engine", ":app")
+include(":engine", ":app", ":shared")

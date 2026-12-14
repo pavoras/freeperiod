@@ -1,6 +1,6 @@
 <#
   FreePeriod. gate.
-  -Schnell   engine tests + app compile (offline, no debug key needed)
+  -Schnell   engine and shared JVM tests + app compile (offline, no debug key needed)
   -Voll      + app unit/Robolectric tests (Roborazzi compare), lint, release manifest INTERNET check
   -Aufnehmen record Roborazzi references instead of comparing
   -Online    allow Gradle network access (to fill the shared cache)
@@ -35,9 +35,10 @@ if ($Voll -or $Aufnehmen) {
     # Both stores: Play (with the supporter purchase) and F-Droid (free dependencies only).
     if ($Voll) { $tasks += @(':app:assemblePlayDebug', ':app:lintPlayDebug', ':app:assemblePlayRelease', ':app:assembleFdroidRelease') }
     $extra += if ($Aufnehmen) { '-Proborazzi.test.record=true' } else { '-Proborazzi.test.compare=true' }
-    # A filter applies to the task right before it, so run only the unit tests then.
+    # A filter applies to the task right before it, so keep it with the app unit tests.
     if ($Tests) { $tasks = @(':app:testPlayDebugUnitTest', '--tests', $Tests) }
 }
+if ($Schnell -or $Voll) { $tasks += ':shared:jvmTest' }
 $gargs = @('--console=plain', '-Porg.gradle.java.installations.auto-download=false') + $extra + $tasks
 if (-not $Online) { $gargs = @('--offline') + $gargs }
 

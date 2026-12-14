@@ -1,0 +1,45 @@
+name: F-Droid APK comparison
+
+on:
+  push:
+    branches: ['ios*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Check out the base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'refs/heads/main' }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Build the candidate APK
+        working-directory: candidate
+        run: ./gradlew -q --no-daemon -p app assembleFdroidRelease
+      - name: Build the base APK
+        working-directory: base
+        run: ./gradlew -q --no-daemon -p app assembleFdroidRelease
+      - name: Compare unsigned APKs
+        run: |
+          apk=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
+          sha256sum "candidate/$apk" "base/$apk"
+          cmp "candidate/$apk" "base/$apk"
