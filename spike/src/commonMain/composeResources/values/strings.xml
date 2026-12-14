@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_tab_entries">Entries</string>
+    <string name="day_entry">Day entry</string>
+    <string name="back">Back</string>
+    <string name="day_period_heading">Period</string>
+    <string name="entry_flow">Flow</string>
+    <string name="entry_none">None</string>
+    <string name="flow_spotting">Spotting</string>
+    <string name="flow_light">Light</string>
+    <string name="flow_medium">Medium</string>
+    <string name="flow_heavy">Heavy</string>
+    <string name="entry_symptoms">Symptoms</string>
+    <string name="symptom_cramps">Cramps</string>
+    <string name="symptom_headache">Headache</string>
+    <string name="symptom_fatigue">Fatigue</string>
+    <string name="entry_note">Note</string>
+    <string name="settings_save">Save</string>
+    <string name="error_storage">Your data could not be loaded or saved. Please try again.</string>
+    <plurals name="restore_days">
+        <item quantity="one">%1$d day logged</item>
+        <item quantity="other">%1$d days logged</item>
+    </plurals>
+</resources>
