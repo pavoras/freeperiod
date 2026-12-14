@@ -81,6 +81,16 @@ jobs:
             -only-testing:FreePeriodUITests/DayEditorTests/${{ matrix.test }} \
             -resultBundlePath "$RUNNER_TEMP/DayEditor.xcresult" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test-without-building
+      - name: Print simulator crash reports
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results details --path "$RUNNER_TEMP/DayEditor.xcresult" 2>&1 | head -c 6000 || true
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 12000 "$f"
+          done
+          ls -la ~/Library/Logs/DiagnosticReports/ || true
       - name: Export the editor screenshot
         run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/DayEditor.xcresult" \
@@ -97,4 +107,11 @@ jobs:
         with:
           name: day-editor-results-${{ matrix.language }}
           path: ${{ runner.temp }}/DayEditor.xcresult/
+          if-no-files-found: ignore
+      - name: Upload crash reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-editor-crashes-${{ matrix.language }}
+          path: ~/Library/Logs/DiagnosticReports/
           if-no-files-found: ignore
