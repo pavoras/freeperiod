@@ -1,0 +1,1 @@
+• El calendario de la configuración inicial ahora muestra los periodos que ya guardaste, por ejemplo desde una importación.

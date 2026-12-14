@@ -1,0 +1,1 @@
+• Le calendrier de la configuration affiche maintenant les règles que tu as déjà enregistrées, par exemple depuis un import.

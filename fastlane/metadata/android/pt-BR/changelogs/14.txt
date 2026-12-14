@@ -1,0 +1,1 @@
+• O calendário da configuração agora mostra os períodos que você já salvou, por exemplo de uma importação.
