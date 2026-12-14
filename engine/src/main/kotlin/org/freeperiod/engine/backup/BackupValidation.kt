@@ -1,7 +1,7 @@
 package org.freeperiod.engine.backup
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 
 /** Validates an entire snapshot before any restore can mutate storage. */

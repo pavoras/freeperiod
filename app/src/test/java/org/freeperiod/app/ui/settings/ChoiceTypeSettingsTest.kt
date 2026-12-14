@@ -4,7 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
@@ -27,7 +27,7 @@ class ChoiceTypeSettingsTest {
         val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(),
             settings = BackupSettings(null, false), overrides = listOf(UiOverride("category:$field", false, -1)))
         compose.setContent { FreePeriodTheme { CompositionLocalProvider(LocalInlineEditors provides true) {
-            DayEntrySettingsScreen(data, LocalDate.of(2026, 4, 12), {}, { _, _, _ -> }, {}, {}, {},
+            DayEntrySettingsScreen(data, LocalDate(2026, 4, 12), {}, { _, _, _ -> }, {}, {}, {},
                 { _, _, _, _ -> }, onChoice = onChoice)
         } } }
         compose.waitForIdle()

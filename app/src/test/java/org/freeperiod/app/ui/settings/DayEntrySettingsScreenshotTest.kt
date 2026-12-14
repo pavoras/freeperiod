@@ -9,12 +9,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.*
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
 import org.junit.*
 import org.junit.runner.RunWith
@@ -28,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 class DayEntrySettingsScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
     @Before fun setup() { compose.activity.setTheme(R.style.Theme_FreePeriod); Locale.setDefault(Locale.US) }
     @After fun reset() { Locale.setDefault(originalLocale) }
     @Test @Config(sdk = [35], qualifiers = "en-rUS-w360dp-h1200dp-xxhdpi")

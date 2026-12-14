@@ -28,12 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
@@ -90,7 +92,7 @@ fun MonthCalendar(
     val last = days.keys.maxOrNull()
     val months = remember(first, last) {
         if (first == null || last == null) calendarMonths(anchor)
-        else generateSequence(YearMonth.from(first)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(last) }.toList()
+        else generateSequence(YearMonth.from(first.toJavaLocalDate())) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(last.toJavaLocalDate()) }.toList()
     }
     val rows = remember(months, locale) { calendarRows(months, locale) }
     val titleIndex = { shown: YearMonth -> rows.indexOfFirst { it is CalendarRow.Title && it.month == shown } }
@@ -106,7 +108,7 @@ fun MonthCalendar(
         handledJump = jump
         jumpMonth?.let { list.animateScrollToItem(titleIndex(it).coerceAtLeast(0)); return@LaunchedEffect }
         val now = today ?: return@LaunchedEffect
-        val month = YearMonth.from(now)
+        val month = YearMonth.from(now.toJavaLocalDate())
         val week = rows.indexOfFirst { it is CalendarRow.Week && it.month == month &&
             now.dayOfMonth in weekDays(month, it.index, locale) }
         // The month title stays in view unless today is far down; then two weeks before today.
@@ -169,7 +171,7 @@ private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, local
         repeat(7) { column ->
             val number = row.index * 7 + column - offset + 1
             if (number in 1..month.lengthOfMonth()) {
-                val date = month.atDay(number)
+                val date = month.atDay(number).toKotlinLocalDate()
                 val marks = days[date] ?: DayMarks(false, false, false, false)
                 val open = today == null || date <= today
                 CalendarDay(date, if (date == picked) marks.copy(period = true) else marks, locale,
@@ -190,7 +192,7 @@ private fun CalendarDay(date: LocalDate, marks: DayMarks, locale: Locale, onClic
     val cellHeight = maxOf(48.dp, 40.dp * LocalDensity.current.fontScale)
     val radius = maxOf(16.dp, 12.dp * LocalDensity.current.fontScale)
     val description = buildList {
-        add(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)))
+        add(date.toJavaLocalDate().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)))
         if (marks.period) add(stringResource(R.string.calendar_period))
         if (marks.predicted) add(stringResource(if (scheduledBreak) R.string.calendar_scheduled_break else R.string.calendar_predicted))
         if (marks.possible) add(stringResource(R.string.calendar_possible))

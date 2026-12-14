@@ -1,10 +1,10 @@
 package org.freeperiod.app.rating
 
 import android.app.Activity
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.daysBetween
 import kotlinx.coroutines.flow.first
 
 /** The store's own rating card. Play builds show Google's in-app review (Google decides whether it appears); F-Droid builds have none. */
@@ -26,9 +26,9 @@ internal const val RATING_MAX_ASKS = 3
  * 30 logged days or two finished periods, at most three times and four months apart.
  */
 internal fun ratingDue(firstUse: LocalDate?, lastAsked: LocalDate?, asks: Int, loggedDays: Int, completedPeriods: Int,
-    today: LocalDate): Boolean = firstUse != null && ChronoUnit.DAYS.between(firstUse, today) >= RATING_FIRST_AFTER_DAYS &&
+    today: LocalDate): Boolean = firstUse != null && daysBetween(firstUse, today) >= RATING_FIRST_AFTER_DAYS &&
     (loggedDays >= 30 || completedPeriods >= 2) && asks < RATING_MAX_ASKS &&
-    (lastAsked == null || ChronoUnit.DAYS.between(lastAsked, today) >= RATING_PAUSE_DAYS)
+    (lastAsked == null || daysBetween(lastAsked, today) >= RATING_PAUSE_DAYS)
 
 /** The one moment we ask: right after the user closes a day they logged something on – never on start or mid-task. */
 class RatingMoments(private val settings: SettingsStore, private val repository: Repository, private val prompt: RatingPrompt,

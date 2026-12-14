@@ -4,12 +4,14 @@ import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -18,6 +20,8 @@ import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.ui.day.EntryCategory
 import org.freeperiod.app.ui.day.builtInCategories
+import org.freeperiod.app.dateFromEpochDay
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 
 /** Selected calendar days remain the source of truth until the one-transaction import. */
@@ -79,7 +83,7 @@ internal fun selectedPeriods(days: Set<LocalDate>, ongoing: Boolean): List<Perio
     var end = start
     fun block() { result += Period(0, start, if (end == sorted.last() && ongoing) null else end) }
     for (date in sorted.drop(1)) {
-        if (date != end.plusDays(1)) { block(); start = date }
+        if (date != end.plus(1, DAY)) { block(); start = date }
         end = date
     }
     block()
@@ -130,7 +134,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
         val first = minOf(from, to)
         val last = minOf(maxOf(from, to), clock())
         if (first > last) return
-        val days = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.toSet()
+        val days = generateSequence(first) { it.plus(1, DAY) }.takeWhile { it <= last }.toSet()
         change { it.copy(selectedDays = it.selectedDays + days, ongoing = if (it.today in days) null else it.ongoing) }
     }
     fun systemSettingsUnavailable() = change { it.copy(message = R.string.settings_external_error) }
@@ -185,7 +189,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
             listOf(ReminderKind.PERIOD_DUE to draft.periodReminder, ReminderKind.DAILY_LOG to draft.dailyReminder).forEach { (kind, enabled) ->
                 val existing = reminders.firstOrNull { it.kind == kind }
                 repository.saveReminder(existing?.copy(enabled = enabled) ?: Reminder(0, kind, null, Recurrence.Daily,
-                    LocalTime.of(20, 0), enabled, if (kind == ReminderKind.PERIOD_DUE) 2 else null))
+                    LocalTime(20, 0), enabled, if (kind == ReminderKind.PERIOD_DUE) 2 else null))
             }
             draft.methodReminder?.let { reminder ->
                 val existing = reminders.find { it.kind == reminder.kind && it.recurrence == reminder.recurrence && it.time == reminder.time }
@@ -213,7 +217,7 @@ private fun OnboardingUiState.savedDraft() = Bundle().apply {
 private fun restoreOnboarding(bundle: Bundle?, today: LocalDate): OnboardingUiState {
     if (bundle == null) return OnboardingUiState(today = today)
     return OnboardingUiState(page = bundle.getInt("page"), today = today,
-        selectedDays = (bundle.getLongArray("days") ?: longArrayOf()).map(LocalDate::ofEpochDay).toSet(),
+        selectedDays = (bundle.getLongArray("days") ?: longArrayOf()).map(::dateFromEpochDay).toSet(),
         phase = LifePhase.valueOf(bundle.getString("phase") ?: LifePhase.REGULAR.name),
         method = Method.valueOf(bundle.getString("method") ?: Method.NONE.name),
         pillActive = bundle.getString("active").orEmpty(), pillBreak = bundle.getString("break").orEmpty(), packStart = bundle.getString("pack").orEmpty(),
@@ -221,7 +225,7 @@ private fun restoreOnboarding(bundle: Bundle?, today: LocalDate): OnboardingUiSt
         periodReminder = bundle.getBoolean("periodReminder"), dailyReminder = bundle.getBoolean("dailyReminder"),
         methodReminder = bundle.getString("methodReminder")?.let { Json.decodeFromString<Reminder>(it) },
         ongoing = if (bundle.containsKey("ongoing")) bundle.getBoolean("ongoing") else null, askOngoing = bundle.getBoolean("askOngoing"),
-        rangeMode = bundle.getBoolean("rangeMode"), rangeStart = if (bundle.containsKey("rangeStart")) LocalDate.ofEpochDay(bundle.getLong("rangeStart")) else null,
+        rangeMode = bundle.getBoolean("rangeMode"), rangeStart = if (bundle.containsKey("rangeStart")) dateFromEpochDay(bundle.getLong("rangeStart")) else null,
         periodsCommitted = bundle.getBoolean("committed"), skippedPeriods = bundle.getInt("skipped"),
         tracked = bundle.getStringArray("tracked")?.toSet() ?: OnboardingUiState(today = today).tracked)
 }

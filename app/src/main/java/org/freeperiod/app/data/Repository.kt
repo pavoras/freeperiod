@@ -1,15 +1,18 @@
 package org.freeperiod.app.data
 
 import androidx.room.withTransaction
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.data.db.*
+import org.freeperiod.app.currentDate
+import org.freeperiod.app.dateFromEpochDay
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.*
 import org.freeperiod.engine.importing.*
@@ -28,7 +31,7 @@ const val PAIN_DIARY = "pain_diary:"
 class Repository(
     private val db: FreePeriodDatabase,
     private val afterRestore: suspend (BackupData) -> Unit = {},
-    private val clock: () -> LocalDate = { LocalDate.now() },
+    private val clock: () -> LocalDate = { currentDate() },
 ) {
     constructor(db: FreePeriodDatabase, clock: () -> LocalDate) : this(db, afterRestore = {}, clock = clock)
 
@@ -305,14 +308,14 @@ class Repository(
     }
     suspend fun deleteReminder(id: Long) { write { remindersDao.delete(id) } }
     suspend fun markReminderDelivered(id: Long, date: LocalDate) { write { remindersDao.markDelivered(id, date.toEpochDay()) } }
-    suspend fun lastDeliveredDate(id: Long): LocalDate? = remindersDao.get(id)?.lastDeliveredDate?.let(LocalDate::ofEpochDay)
+    suspend fun lastDeliveredDate(id: Long): LocalDate? = remindersDao.get(id)?.lastDeliveredDate?.let(::dateFromEpochDay)
     suspend fun dismissLongCycleHint(startPeriodId: Long) { write { dismissalsDao.insert(HintDismissalEntity(startPeriodId)) } }
 
     /** A retry after a crash between Room commit and the DataStore flag keeps existing rows. */
     suspend fun ensureLegacyReminders(settings: AppSettings) { write {
         val existing = remindersDao.getAll().map { it.domain() }
         if (existing.none { it.kind == ReminderKind.PERIOD_DUE }) remindersDao.insert(
-            Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0),
+            Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0),
                 settings.periodReminder, settings.periodReminderDaysBefore).entity())
         if (existing.none { it.kind == ReminderKind.DAILY_LOG }) remindersDao.insert(
             Reminder(0, ReminderKind.DAILY_LOG, null, Recurrence.Daily, settings.dailyReminderTime, settings.dailyReminder).entity())
@@ -325,7 +328,7 @@ class Repository(
             require(after.periodReminderDaysBefore >= 0)
             val existing = rows.firstOrNull { it.kind == ReminderKind.PERIOD_DUE.name }
             val reminder = existing?.domain()?.copy(enabled = after.periodReminder, daysBefore = after.periodReminderDaysBefore)
-                ?: Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0), after.periodReminder, after.periodReminderDaysBefore)
+                ?: Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0), after.periodReminder, after.periodReminderDaysBefore)
             if (existing == null) remindersDao.insert(reminder.entity()) else remindersDao.update(reminder.entity(existing.lastDeliveredDate))
         }
         if (before.dailyReminder != after.dailyReminder || before.dailyReminderTime != after.dailyReminderTime) {

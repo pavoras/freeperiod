@@ -3,15 +3,18 @@ package org.freeperiod.app.reminders
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.freeperiod.app.FreePeriodApp
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.dateFromEpochDay
+import org.freeperiod.app.daysBetween
 import org.freeperiod.engine.*
 
 class ReminderDelivery(private val repository: Repository, private val settings: SettingsStore,
@@ -28,8 +31,8 @@ class ReminderDelivery(private val repository: Repository, private val settings:
             if (data.periodRemindersPaused()) return@withLock true
             val prediction = predict(data.periods, PredictionSettings(data.settings.typicalCycleLength,
                 data.settings.predictionsPaused), data.situation, today) as? PredictionState.Range ?: return@withLock true
-            if (date != prediction.earliest.minusDays(requireNotNull(reminder.daysBefore).toLong()) || today > prediction.earliest) return@withLock true
-            ChronoUnit.DAYS.between(today, prediction.earliest).toInt()
+            if (date != prediction.earliest.minus(requireNotNull(reminder.daysBefore).toLong(), DAY) || today > prediction.earliest) return@withLock true
+            daysBetween(today, prediction.earliest).toInt()
         } else {
             if (reminder.recurrence.nextDate(date, inclusive = true) != date || today != date) return@withLock true
             null
@@ -52,7 +55,7 @@ class ScheduledReminderWorker internal constructor(context: Context, params: Wor
         val id = inputData.getLong("reminderId", -1)
         val epoch = inputData.getLong("date", Long.MIN_VALUE)
         if (id <= 0 || epoch == Long.MIN_VALUE) Result.failure()
-        else if (!delivery.deliver(id, LocalDate.ofEpochDay(epoch))) Result.retry()
+        else if (!delivery.deliver(id, dateFromEpochDay(epoch))) Result.retry()
         else { scheduler.reconcile(repository); Result.success() }
     } catch (cancelled: CancellationException) { throw cancelled }
     catch (_: Exception) { Result.retry() }

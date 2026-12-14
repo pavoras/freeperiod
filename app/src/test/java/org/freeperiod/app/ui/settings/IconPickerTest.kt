@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpIcons
 import org.freeperiod.app.ui.theme.FreePeriodTheme
@@ -30,7 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -63,7 +63,7 @@ class IconPickerTest {
         var saved: CustomCategory? = null
         val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false))
         compose.setContent { FreePeriodTheme(darkTheme = false) { Surface { CompositionLocalProvider(LocalInlineEditors provides true) {
-            DayEntrySettingsScreen(data, LocalDate.of(2026, 4, 12), {}, { _, _, _ -> }, {}, { saved = it },
+            DayEntrySettingsScreen(data, LocalDate(2026, 4, 12), {}, { _, _, _ -> }, {}, { saved = it },
                 {}, { _, _, _, _ -> })
         } } } }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Add category"))

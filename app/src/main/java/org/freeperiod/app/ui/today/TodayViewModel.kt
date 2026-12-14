@@ -2,18 +2,23 @@ package org.freeperiod.app.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit.DAYS
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.data.PeriodValidationException
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.currentDate
+import org.freeperiod.app.daysBetween
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 
@@ -34,7 +39,7 @@ enum class HomeQuestion { PERIOD_OVER, PERIOD_STARTED }
 
 data class TodayUiState(
     val today: LocalDate,
-    val month: YearMonth = YearMonth.from(today),
+    val month: YearMonth = YearMonth.from(today.toJavaLocalDate()),
     val prediction: PredictionState = PredictionState.NoData,
     val cycleDay: Int? = null,
     val periodEndForToday: LocalDate? = null,
@@ -76,7 +81,7 @@ data class TodayError(val periodError: PeriodError? = null)
 class TodayViewModel(
     private val repository: Repository,
     private val settings: SettingsStore,
-    private val clock: () -> LocalDate = { LocalDate.now() },
+    private val clock: () -> LocalDate = { currentDate() },
     private val situation: (() -> Situation)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(TodayUiState(clock()))
@@ -116,7 +121,7 @@ class TodayViewModel(
         if (date > clock() || mutableState.value.writing) return@launch
         val periods = repository.snapshot().periods
         val period = PeriodRules.periodOn(periods, date, clock())
-        val canContinue = date >= clock().minusDays(13) && periods.none { it.start > date }
+        val canContinue = date >= clock().minus(13, DAY) && periods.none { it.start > date }
         mutableState.update {
             it.copy(pick = period?.let { saved -> RangePick(saved.start, saved.id) } ?: RangePick(date, canContinue = canContinue), error = null)
         }
@@ -203,7 +208,7 @@ class TodayViewModel(
         val today = clock()
         // Ended today or yesterday and bleeding again: that period goes on, instead of a second one right next to it.
         val recent = repository.snapshot().periods
-            .filter { period -> period.start <= today && period.end?.let { it >= today.minusDays(1) } == true }.maxByOrNull { it.start }
+            .filter { period -> period.start <= today && period.end?.let { it >= today.minus(1, DAY) } == true }.maxByOrNull { it.start }
         val period = recent?.let { repository.updatePeriod(it.copy(end = null)).getOrThrow() }
             ?: repository.addPeriod(today, null).getOrThrow()
         mutableState.update { it.copy(startedPeriodId = period.id, endSaved = null) }
@@ -261,7 +266,7 @@ class TodayViewModel(
 }
 
 /** The card, timeline and calendar share one snapshot and one injected calendar date. */
-internal fun todayState(data: BackupData, today: LocalDate, month: YearMonth = YearMonth.from(today),
+internal fun todayState(data: BackupData, today: LocalDate, month: YearMonth = YearMonth.from(today.toJavaLocalDate()),
     situation: Situation = data.situation, askedEndFor: Long? = null, askedStartAfter: Long? = null): TodayUiState {
     val periods = data.periods.filter { it.start <= today }.sortedBy { it.start }
     val prediction = predict(periods, PredictionSettings(data.settings.typicalCycleLength, data.settings.predictionsPaused), situation, today)
@@ -282,13 +287,13 @@ internal fun todayState(data: BackupData, today: LocalDate, month: YearMonth = Y
     return TodayUiState(today = today, month = month, prediction = prediction,
         cycleDay = PeriodRules.cycleDay(periods, today),
         periodEndForToday = ongoing?.let { periodEndForTapToday(it, today) },
-        periodDay = ongoing?.let { Math.toIntExact(DAYS.between(it.start, today) + 1) },
+        periodDay = ongoing?.let { Math.toIntExact(daysBetween(it.start, today) + 1) },
         ongoingPeriodId = ongoing?.id,
         timeline = cycleTimeline(periods, prediction, situation.pill, fallback, today), situation = situation,
         fertileWindow = window,
         question = if (long != null) HomeQuestion.PERIOD_OVER else if (far != null) HomeQuestion.PERIOD_STARTED else null,
         questionPeriodId = (long ?: far)?.id,
-        days = calendarMonths(YearMonth.from(today)).flatMap { shown -> (1..shown.lengthOfMonth()).map { shown.atDay(it) } }.associate { date ->
+        days = calendarMonths(YearMonth.from(today.toJavaLocalDate())).flatMap { shown -> (1..shown.lengthOfMonth()).map { shown.atDay(it).toKotlinLocalDate() } }.associate { date ->
             date to DayMarks(PeriodRules.periodOn(periods, date, today) != null,
                 breakDays?.contains(date) == true || chances[date] == PeriodChance.LIKELY, date in logged, date == today,
                 window?.contains(date) == true, chances[date] == PeriodChance.POSSIBLE, date == peak)

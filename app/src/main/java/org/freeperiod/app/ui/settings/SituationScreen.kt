@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.ui.theme.LocalDaylight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,8 +18,6 @@ import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.engine.*
-import java.time.LocalDate
-import java.time.LocalTime
 
 internal fun phaseLabel(value: LifePhase): Int = when (value) {
     LifePhase.REGULAR -> R.string.phase_regular
@@ -62,7 +62,7 @@ internal fun methodReminderPreset(method: Method, today: LocalDate): Reminder? {
         else -> return null
     }
     return Reminder(0, if (method in listOf(Method.PILL_COMBINED, Method.PILL_PROGESTIN)) ReminderKind.PILL else ReminderKind.METHOD,
-        null, recurrence, LocalTime.of(20, 0), false)
+        null, recurrence, LocalTime(20, 0), false)
 }
 
 /** Optional day-entry parts switched on from My situation: built-in categories off by default, and the pain diary (on, hide its categories). */

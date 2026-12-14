@@ -26,13 +26,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.DmSans
 import org.freeperiod.app.ui.theme.LocalDaylight
@@ -114,7 +116,7 @@ private fun CycleRing(state: TodayUiState, onDayClick: (LocalDate) -> Unit, onSh
     val dateLabels = density.fontScale < 1.3f
     val timeline = state.timeline
     val days = remember(timeline) {
-        timeline?.let { generateSequence(it.axisStart) { day -> day.plusDays(1) }.takeWhile { day -> day <= it.axisEnd }.toList() }.orEmpty()
+        timeline?.let { generateSequence(it.axisStart) { day -> day.plus(1, DAY) }.takeWhile { day -> day <= it.axisEnd }.toList() }.orEmpty()
     }
     val pack = state.prediction.let { it is org.freeperiod.engine.PredictionState.ScheduledBreak || it is org.freeperiod.engine.PredictionState.ContinuousPill }
     val description = timeline?.let { timelineDescription(it, context, locale, pack) }

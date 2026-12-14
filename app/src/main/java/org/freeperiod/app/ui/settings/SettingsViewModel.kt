@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.ThemeMode
@@ -13,7 +14,6 @@ import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.data.LockTimeout
-import java.time.LocalTime
 import kotlin.math.roundToInt
 import org.freeperiod.engine.PeriodRules
 import org.freeperiod.engine.Stats

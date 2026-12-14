@@ -21,8 +21,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.engine.BracketKind
@@ -43,7 +44,7 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
             val todayX = 8.dp + timelinePosition(timeline, timeline.today, (maxWidth - 16.dp).value, 40f).dp
             val left = (todayX - labelWidth / 2).coerceIn(0.dp, maxWidth - labelWidth)
             Column(Modifier.width(labelWidth).offset(x = left)) {
-                Text(timeline.today.format(dateFormat), Modifier.fillMaxWidth(), color = t.ink,
+                Text(timeline.today.toJavaLocalDate().format(dateFormat), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 Text(stringResource(R.string.legend_today), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
@@ -82,7 +83,7 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(timeline.axisStart.format(dateFormat), color = t.muted, style = MaterialTheme.typography.labelSmall)
+                Text(timeline.axisStart.toJavaLocalDate().format(dateFormat), color = t.muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.timeline_start), color = t.muted, style = MaterialTheme.typography.labelSmall)
             }
             if (bracket != null) Column(Modifier.weight(1.4f)) {

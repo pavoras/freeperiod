@@ -5,9 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
-import java.time.LocalDate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.app.R
 import org.freeperiod.engine.*
@@ -24,7 +26,7 @@ import org.robolectric.annotation.Config
 class DayEntrySheetTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Before fun setHostTheme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
 
     @Test fun allDischargeChoicesShowAndTappingASelectedValueAfterSwitchingPicksOne() {
         val state = mutableStateOf(DayEntryUiState(today, today, loading = false,
@@ -81,7 +83,7 @@ class DayEntrySheetTest {
     }
 
     @Test fun futureChipsAreDisabledAndOverlapIsText() {
-        val state = DayEntryUiState(today.plusDays(1), today, loading = false, error = DayEntryError.OVERLAP)
+        val state = DayEntryUiState(today.plus(1, DAY), today, loading = false, error = DayEntryError.OVERLAP)
         compose.setContent { FreePeriodTheme { DayEntrySheet(state, DayEntryActions(), {}, {}) } }
         compose.waitForIdle()
         compose.onNodeWithText("Light").assertIsNotEnabled()

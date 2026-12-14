@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.engine.*
@@ -49,8 +52,8 @@ internal fun CycleChart(cycles: List<Cycle>, onSelect: (Long) -> Unit, onVisible
             items(cycles, key = { it.startPeriodId }) { cycle ->
                 val reason = cycle.ineligibleReason?.let { stringResource(reasonLabel(it)) } ?: stringResource(R.string.history_included)
                 val periodLength = cycle.periodLength?.let { pluralStringResource(R.plurals.history_period_days, it, it) } ?: stringResource(R.string.history_need_period)
-                val description = stringResource(R.string.history_bar_description, cycle.start.format(fullDate),
-                    cycle.nextStart.minusDays(1).format(fullDate), cycle.length, periodLength, reason)
+                val description = stringResource(R.string.history_bar_description, cycle.start.toJavaLocalDate().format(fullDate),
+                    cycle.nextStart.minus(1, DAY).toJavaLocalDate().format(fullDate), cycle.length, periodLength, reason)
                 Column(Modifier.width(68.dp).fillMaxHeight().testTag("history-bar-${cycle.startPeriodId}")
                     .clickable(role = Role.Button) { onSelect(cycle.startPeriodId) }
                     .semantics(mergeDescendants = true) { contentDescription = description },
@@ -69,7 +72,7 @@ internal fun CycleChart(cycles: List<Cycle>, onSelect: (Long) -> Unit, onVisible
                             }
                         }
                     }
-                    Text(cycle.start.format(shortDate), Modifier.padding(top = FpSpacing.gap, bottom = FpSpacing.gap),
+                    Text(cycle.start.toJavaLocalDate().format(shortDate), Modifier.padding(top = FpSpacing.gap, bottom = FpSpacing.gap),
                         style = MaterialTheme.typography.labelSmall, color = tones.muted)
                 }
             }

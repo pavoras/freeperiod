@@ -1,6 +1,8 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -41,7 +43,7 @@ class SituationTest {
     }
 
     @Test fun futurePillPackDoesNotFallBackToStatistics() {
-        val situation = Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.plusDays(1), 21, 7))
+        val situation = Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.plus(1, DAY), 21, 7))
         assertEquals(PredictionState.NeedsPillRhythm, predict(periods, settings, situation, today))
     }
 
@@ -55,5 +57,12 @@ class SituationTest {
         assertNull(fullMonthsSinceLastPeriodEnded(completed, d("04-09")))
         assertEquals(PredictionState.Menopause(1, d("04-14")),
             predict(completed, settings, Situation(phase = LifePhase.MENOPAUSE), d("05-15")))
+    }
+
+    @Test fun completeMonthsDoNotCountAClampedMonthEnd() {
+        val completed = listOf(Period(1, LocalDate.parse("2024-01-27"), LocalDate.parse("2024-01-30")))
+        assertEquals(0, fullMonthsSinceLastPeriodEnded(completed, LocalDate.parse("2024-02-29")))
+        assertEquals(1, fullMonthsSinceLastPeriodEnded(completed, LocalDate.parse("2024-03-01")))
+        assertEquals(2, fullMonthsSinceLastPeriodEnded(completed, LocalDate.parse("2024-03-31")))
     }
 }

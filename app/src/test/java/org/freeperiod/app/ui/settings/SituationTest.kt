@@ -1,13 +1,13 @@
 package org.freeperiod.app.ui.settings
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test
 
 class SituationTest {
     @Test fun presetOfferedPerMethod() {
-        val today = LocalDate.of(2026, 4, 12)
+        val today = LocalDate(2026, 4, 12)
         for (method in Method.entries) {
             val preset = methodReminderPreset(method, today)
             when (method) {

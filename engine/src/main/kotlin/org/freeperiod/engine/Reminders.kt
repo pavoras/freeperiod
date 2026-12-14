@@ -2,8 +2,10 @@
 
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
 import kotlinx.serialization.Serializable
 
 /** User-configured reminder purpose, stored by its stable name. */
@@ -30,4 +32,4 @@ fun periodReminderDue(
     today: LocalDate,
     lastNotifiedPeriodId: Long?,
 ): Boolean = state is PredictionState.Range && latestPeriodId != null && latestPeriodId != lastNotifiedPeriodId &&
-    today >= state.earliest.minusDays(daysBefore.toLong()) && today <= state.earliest
+    today >= state.earliest.minus(daysBefore.toLong(), DAY) && today <= state.earliest

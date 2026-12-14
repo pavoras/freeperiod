@@ -1,13 +1,23 @@
 package org.freeperiod.app.reminders
 
 import androidx.work.*
-import java.time.*
 import java.util.concurrent.TimeUnit
+import java.time.Duration
+import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.Repository
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 
@@ -17,12 +27,13 @@ internal fun nextDailyTime(now: ZonedDateTime, time: LocalTime): ZonedDateTime =
 
 internal fun nextReminderTime(recurrence: Recurrence, time: LocalTime, now: ZonedDateTime,
     afterDate: LocalDate? = null): ZonedDateTime? {
-    val threshold = maxOf(now.toLocalDate(), afterDate?.plusDays(1) ?: now.toLocalDate())
+    val today = now.toLocalDate().toKotlinLocalDate()
+    val threshold = maxOf(today, afterDate?.plus(1, DAY) ?: today)
     var date = recurrence.nextDate(threshold, inclusive = true) ?: return null
-    var candidate = date.atTime(time).atZone(now.zone)
+    var candidate = date.toJavaLocalDate().atTime(time.toJavaLocalTime()).atZone(now.zone)
     if (candidate <= now) {
         date = recurrence.nextDate(date, inclusive = false) ?: return null
-        candidate = date.atTime(time).atZone(now.zone)
+        candidate = date.toJavaLocalDate().atTime(time.toJavaLocalTime()).atZone(now.zone)
     }
     return candidate
 }
@@ -33,14 +44,15 @@ internal fun reminderOccurrence(reminder: Reminder, data: BackupData, now: Zoned
     if (!reminder.enabled) return null
     if (reminder.kind != ReminderKind.PERIOD_DUE) {
         val time = nextReminderTime(reminder.recurrence, reminder.time, now, delivered) ?: return null
-        return ReminderOccurrence(time.toLocalDate(), time)
+        return ReminderOccurrence(time.toLocalDate().toKotlinLocalDate(), time)
     }
     if (data.periodRemindersPaused()) return null
+    val today = now.toLocalDate().toKotlinLocalDate()
     val prediction = predict(data.periods, PredictionSettings(data.settings.typicalCycleLength, data.settings.predictionsPaused),
-        data.situation, now.toLocalDate()) as? PredictionState.Range ?: return null
-    val date = prediction.earliest.minusDays(requireNotNull(reminder.daysBefore).toLong())
-    if (date == delivered || now.toLocalDate() > prediction.earliest) return null
-    val requested = date.atTime(reminder.time).atZone(now.zone)
+        data.situation, today) as? PredictionState.Range ?: return null
+    val date = prediction.earliest.minus(requireNotNull(reminder.daysBefore).toLong(), DAY)
+    if (date == delivered || today > prediction.earliest) return null
+    val requested = date.toJavaLocalDate().atTime(reminder.time.toJavaLocalTime()).atZone(now.zone)
     return ReminderOccurrence(date, if (requested > now) requested else now)
 }
 

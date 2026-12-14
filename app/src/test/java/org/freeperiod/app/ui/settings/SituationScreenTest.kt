@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
 import org.junit.Assert.*
@@ -22,7 +22,7 @@ class SituationScreenTest {
         val situation = mutableStateOf(Situation())
         val label = "Show days with a higher chance of pregnancy"
         compose.setContent { FreePeriodTheme {
-            SituationScreen(situation.value, LocalDate.of(2026, 4, 12), { situation.value = it }, {}, {})
+            SituationScreen(situation.value, LocalDate(2026, 4, 12), { situation.value = it }, {}, {})
         } }
         compose.waitForIdle()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
@@ -45,7 +45,7 @@ class SituationScreenTest {
         val situation = mutableStateOf(Situation())
         var draft: Reminder? = null
         compose.setContent { FreePeriodTheme {
-            SituationScreen(situation.value, LocalDate.of(2026, 4, 12), { situation.value = it }, {}, { draft = it })
+            SituationScreen(situation.value, LocalDate(2026, 4, 12), { situation.value = it }, {}, { draft = it })
         } }
         compose.waitForIdle()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToNode(hasText("Method"))

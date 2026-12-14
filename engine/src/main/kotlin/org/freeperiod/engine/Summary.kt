@@ -1,7 +1,8 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit.DAYS
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** A period in the summary; [days] while ended, [cycleDays] to the next logged start when there is one. */
 data class SummaryPeriod(val start: LocalDate, val end: LocalDate?, val days: Int?, val cycleDays: Int?)
@@ -17,11 +18,11 @@ fun summary(periods: List<Period>, logs: List<DayLog>, from: LocalDate, to: Loca
     val sorted = periods.sortedBy { it.start }
     val rows = sorted.mapIndexedNotNull { index, period ->
         if (period.start > to || (period.end ?: to) < from) return@mapIndexedNotNull null
-        SummaryPeriod(period.start, period.end, period.end?.let { DAYS.between(period.start, it).toInt() + 1 },
-            sorted.getOrNull(index + 1)?.let { DAYS.between(period.start, it.start).toInt() })
+        SummaryPeriod(period.start, period.end, period.end?.let { daysBetween(period.start, it).toInt() + 1 },
+            sorted.getOrNull(index + 1)?.let { daysBetween(period.start, it.start).toInt() })
     }
     val periodDays = sorted.flatMap { period ->
-        generateSequence(maxOf(period.start, from)) { it.plusDays(1) }.takeWhile { it <= minOf(period.end ?: to, to) }.toList()
+        generateSequence(maxOf(period.start, from)) { it.plus(1, DAY) }.takeWhile { it <= minOf(period.end ?: to, to) }.toList()
     }.toSet()
     val byDate = logs.filter { it.date in from..to && !it.isEmpty() }.associateBy { it.date }
     val days = (periodDays + byDate.keys).sorted().map { SummaryDay(it, it in periodDays, byDate[it] ?: DayLog(it)) }

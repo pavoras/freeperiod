@@ -6,7 +6,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.Period
 import org.junit.Assert.*
@@ -21,8 +21,8 @@ import org.robolectric.annotation.Config
 class TodayScreenTest {
     @get:Rule val compose = createComposeRule()
     private val initial = todayFixture("ongoing")
-    private val before = Period(4, LocalDate.of(2026, 4, 10), null)
-    private val receipt = PeriodEndReceipt(before, before.copy(end = LocalDate.of(2026, 4, 11)))
+    private val before = Period(4, LocalDate(2026, 4, 10), null)
+    private val receipt = PeriodEndReceipt(before, before.copy(end = LocalDate(2026, 4, 11)))
 
     @Test fun estimateInfoOpensSharedDisclaimerAndCanBeDismissed() {
         compose.setContent { FreePeriodTheme {
@@ -70,7 +70,7 @@ class TodayScreenTest {
     }
 
     @Test fun windowIsExplainedInTheLegendNotInTheCard() {
-        val state = todayFixture("fertile", LocalDate.of(2026, 4, 6))
+        val state = todayFixture("fertile", LocalDate(2026, 4, 6))
         compose.setContent { FreePeriodTheme { TodayScreen(state, {}, {}, {}, {}, {}, {}) } }
         compose.waitForIdle()
         compose.onNodeWithText("Higher chance of pregnancy: ", substring = true).assertDoesNotExist()

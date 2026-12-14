@@ -6,12 +6,16 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import java.io.File
-import java.time.LocalDate
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.daysBetween
 import org.freeperiod.engine.*
 import org.junit.*
 import org.junit.Assert.*
@@ -41,7 +45,7 @@ class OnboardingViewModelTest : DatabaseTest() {
         val vm = model(handle)
         vm.setPhase(LifePhase.PERIMENOPAUSE); vm.setMethod(Method.PILL_COMBINED)
         vm.setPillRhythm("24", "4"); vm.setPackStart("2026-04-01")
-        vm.markRange(today.minusDays(8), today.minusDays(4))
+        vm.markRange(today.minus(8, DAY), today.minus(4, DAY))
         vm.setTypicalLength("29"); vm.setPeriodReminder(true)
         vm.next(); vm.next()
         val parcel = Parcel.obtain()
@@ -57,39 +61,40 @@ class OnboardingViewModelTest : DatabaseTest() {
     }
     @Test fun tapToggleSplitsBlock() = runTest {
         val vm = model()
-        vm.markRange(today.minusDays(6), today.minusDays(2))
-        vm.toggleDay(today.minusDays(4))
-        assertEquals(listOf(2, 2), vm.state.value.draftPeriods.map { java.time.temporal.ChronoUnit.DAYS.between(it.start, it.end) + 1 }.map { it.toInt() })
+        vm.markRange(today.minus(6, DAY), today.minus(2, DAY))
+        vm.toggleDay(today.minus(4, DAY))
+        val lengths = vm.state.value.draftPeriods.map { (daysBetween(it.start, requireNotNull(it.end)) + 1).toInt() }
+        assertEquals(listOf(2, 2), lengths)
     }
     @Test fun importedPeriodsShowAndStayAsTheyAre() = runTest {
         // An import from another app saves periods while setup is open.
-        repository.addPeriods(listOf(Period(0, today.minusDays(10), today.minusDays(6))))
+        repository.addPeriods(listOf(Period(0, today.minus(10, DAY), today.minus(6, DAY))))
         val vm = model()
         vm.state.first { it.existingPeriods.isNotEmpty() }
-        assertTrue(vm.state.value.saved(today.minusDays(8)))
-        assertFalse(vm.state.value.saved(today.minusDays(5)))
-        vm.toggleDay(today.minusDays(8))
+        assertTrue(vm.state.value.saved(today.minus(8, DAY)))
+        assertFalse(vm.state.value.saved(today.minus(5, DAY)))
+        vm.toggleDay(today.minus(8, DAY))
         assertTrue(vm.state.value.selectedDays.isEmpty())
         // A range across the saved period stays one drafted period; it overlaps and is skipped with the usual notice.
-        vm.markRange(today.minusDays(7), today.minusDays(4))
+        vm.markRange(today.minus(7, DAY), today.minus(4, DAY))
         assertEquals(4, vm.state.value.selectedDays.size)
         // A day marked before the import can still be unmarked.
-        vm.toggleDay(today.minusDays(7))
+        vm.toggleDay(today.minus(7, DAY))
         assertEquals(3, vm.state.value.selectedDays.size)
         vm.setUnknown(true)
         vm.finish().join()
         assertEquals(1, vm.state.value.skippedPeriods)
-        assertEquals(listOf(today.minusDays(10)), repository.snapshot().periods.map { it.start })
+        assertEquals(listOf(today.minus(10, DAY)), repository.snapshot().periods.map { it.start })
     }
     @Test fun dragAcrossMonths() = runTest {
         val vm = model()
-        vm.markRange(LocalDate.of(2026, 3, 29), LocalDate.of(2026, 4, 3))
+        vm.markRange(LocalDate(2026, 3, 29), LocalDate(2026, 4, 3))
         assertEquals(6, vm.state.value.selectedDays.size)
-        assertEquals(LocalDate.of(2026, 3, 29), vm.state.value.draftPeriods.single().start)
-        assertEquals(LocalDate.of(2026, 4, 3), vm.state.value.draftPeriods.single().end)
+        assertEquals(LocalDate(2026, 3, 29), vm.state.value.draftPeriods.single().start)
+        assertEquals(LocalDate(2026, 4, 3), vm.state.value.draftPeriods.single().end)
     }
     @Test fun stillOngoingCreatesOpenPeriod() = runTest {
-        val vm = model(); vm.markRange(today.minusDays(2), today)
+        val vm = model(); vm.markRange(today.minus(2, DAY), today)
         vm.finish().join()
         assertFalse(settings.settings.first().onboardingDone)
         assertTrue(vm.state.value.askOngoing)
@@ -98,8 +103,8 @@ class OnboardingViewModelTest : DatabaseTest() {
         assertTrue(settings.settings.first().onboardingDone)
     }
     @Test fun overlapMergesNotDuplicates() = runTest {
-        repository.addPeriod(today.minusDays(8), today.minusDays(4)).getOrThrow()
-        val vm = model(); vm.markRange(today.minusDays(6), today.minusDays(2))
+        repository.addPeriod(today.minus(8, DAY), today.minus(4, DAY)).getOrThrow()
+        val vm = model(); vm.markRange(today.minus(6, DAY), today.minus(2, DAY))
         vm.finish().join()
         assertEquals(1, repository.snapshot().periods.size)
         assertEquals(1, vm.state.value.skippedPeriods)
@@ -111,8 +116,8 @@ class OnboardingViewModelTest : DatabaseTest() {
     @Test fun ongoingAnswerSurvivesMidnight() = runTest {
         var date = today
         val vm = OnboardingViewModel(repository, settings, { date }, SavedStateHandle()).also { models.put("onboarding", it) }
-        vm.markRange(today.minusDays(2), today); vm.setOngoing(true)
-        date = today.plusDays(1)
+        vm.markRange(today.minus(2, DAY), today); vm.setOngoing(true)
+        date = today.plus(1, DAY)
         vm.onResume().join(); vm.finish().join()
         assertNull(repository.snapshot().periods.single().end)
     }
@@ -129,8 +134,8 @@ class OnboardingViewModelTest : DatabaseTest() {
 
     @Test fun cycleLengthHiddenWithEligibleCycle() = runTest {
         val vm = model()
-        vm.markRange(today.minusDays(35), today.minusDays(31))
-        vm.markRange(today.minusDays(7), today.minusDays(3))
+        vm.markRange(today.minus(35, DAY), today.minus(31, DAY))
+        vm.markRange(today.minus(7, DAY), today.minus(3, DAY))
         assertTrue(vm.state.value.hideCycleLength)
         repeat(4) { vm.next() }
         assertEquals(5, vm.state.value.page)
@@ -138,7 +143,7 @@ class OnboardingViewModelTest : DatabaseTest() {
     @Test fun unknownIsNotPreselectedAndInvalidLengthNeverCommits() = runTest {
         val vm = model()
         assertFalse(vm.state.value.unknown)
-        vm.markRange(today.minusDays(8), today.minusDays(4))
+        vm.markRange(today.minus(8, DAY), today.minus(4, DAY))
         vm.setTypicalLength("14"); vm.finish().join()
         assertTrue(repository.snapshot().periods.isEmpty())
         assertFalse(settings.settings.first().onboardingDone)

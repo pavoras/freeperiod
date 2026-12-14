@@ -6,10 +6,10 @@ import android.content.ContextWrapper
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.ThemeMode
@@ -35,7 +35,7 @@ class DeviceSettingsGoldenTest {
         periodReminder = true,
         periodReminderDaysBefore = 4,
         dailyReminder = true,
-        dailyReminderTime = LocalTime.of(8, 15),
+        dailyReminderTime = LocalTime(8, 15),
         explicitNotifications = true,
         lastNotifiedPeriodId = 42,
         remindersMigrated = true,

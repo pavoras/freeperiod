@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
@@ -68,7 +69,7 @@ fun ImportScreen(state: ImportUiState, onCsv: () -> Unit, onBackup: () -> Unit,
             val first = state.periods.minOf { it.start }
             val last = state.periods.maxOf { it.end ?: it.start }
             SettingsPanel {
-                Text(pluralStringResource(R.plurals.import_preview, state.periods.size, state.periods.size, first.format(dates), last.format(dates)), style = MaterialTheme.typography.titleMedium)
+                Text(pluralStringResource(R.plurals.import_preview, state.periods.size, state.periods.size, first.toJavaLocalDate().format(dates), last.toJavaLocalDate().format(dates)), style = MaterialTheme.typography.titleMedium)
                 if (state.periods.any { it.end == null }) Text(stringResource(R.string.import_ongoing))
                 if (state.imported == null) FpButton(onConfirm, enabled = !state.busy) { Text(stringResource(R.string.import_confirm)) }
                 else Text(listOfNotNull(pluralStringResource(R.plurals.import_imported, state.imported, state.imported),

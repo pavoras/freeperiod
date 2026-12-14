@@ -5,6 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.Repository
 import org.freeperiod.engine.*
@@ -23,7 +27,7 @@ class DayEntryViewModelTest : DatabaseTest() {
     private val models = ViewModelStore()
     @Before fun setMain() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @After fun resetMain() { models.clear(); Dispatchers.resetMain() }
-    private fun viewModel(date: java.time.LocalDate = today) = DayEntryViewModel(date, repository) { today }
+    private fun viewModel(date: LocalDate = today) = DayEntryViewModel(date, repository) { today }
         .also { models.put("day", it) }
 
     @Test fun queuedDischargeChoicesToggleIndividuallyAndOwnItemsClearNone() = runTest {
@@ -68,13 +72,13 @@ class DayEntryViewModelTest : DatabaseTest() {
     }
 
     @Test fun weekStripKnowsNearbyEntriesAndPeriodDays() = runTest {
-        repository.addPeriod(today.minusDays(3), today.minusDays(2)).getOrThrow()
-        repository.saveDayLog(DayLog(today.minusDays(1), mood = Mood.GOOD))
-        repository.saveDayLog(DayLog(today.minusDays(20), mood = Mood.GOOD))
+        repository.addPeriod(today.minus(3, DAY), today.minus(2, DAY)).getOrThrow()
+        repository.saveDayLog(DayLog(today.minus(1, DAY), mood = Mood.GOOD))
+        repository.saveDayLog(DayLog(today.minus(20, DAY), mood = Mood.GOOD))
         val vm = viewModel()
         vm.refresh().join()
-        assertEquals(setOf(today.minusDays(1)), vm.state.value.entryDays)
-        assertEquals(setOf(today.minusDays(3), today.minusDays(2)), vm.state.value.periodDays)
+        assertEquals(setOf(today.minus(1, DAY)), vm.state.value.entryDays)
+        assertEquals(setOf(today.minus(3, DAY), today.minus(2, DAY)), vm.state.value.periodDays)
     }
 
     @Test fun clearDayUndoRestores() = runTest {
@@ -99,7 +103,7 @@ class DayEntryViewModelTest : DatabaseTest() {
     }
 
     @Test fun overlapShowsError() = runTest {
-        repository.addPeriod(today.minusDays(5), null).getOrThrow()
+        repository.addPeriod(today.minus(5, DAY), null).getOrThrow()
         val vm = viewModel()
         vm.startPeriod().join()
         assertEquals(DayEntryError.OVERLAP, vm.state.value.error)
@@ -107,7 +111,7 @@ class DayEntryViewModelTest : DatabaseTest() {
     }
 
     @Test fun futureDayNotEditable() = runTest {
-        val vm = viewModel(today.plusDays(1))
+        val vm = viewModel(today.plus(1, DAY))
         vm.refresh().join()
         assertTrue(vm.state.value.readOnly)
         vm.setMood(Mood.BAD).join()
@@ -131,12 +135,12 @@ class DayEntryViewModelTest : DatabaseTest() {
     }
 
     @Test fun historicalPeriodIsCreatedWithExplicitEnd() = runTest {
-        repository.addPeriod(today.minusDays(2), null).getOrThrow()
-        val date = today.minusDays(30)
+        repository.addPeriod(today.minus(2, DAY), null).getOrThrow()
+        val date = today.minus(30, DAY)
         val vm = viewModel(date)
-        vm.startPeriod(date.plusDays(4)).join()
+        vm.startPeriod(date.plus(4, DAY)).join()
         assertNull(vm.state.value.error)
-        assertEquals(date.plusDays(4), repository.snapshot().periods.first().end)
+        assertEquals(date.plus(4, DAY), repository.snapshot().periods.first().end)
     }
 
     @Test fun archivedTagRemainsLinkedAndCanBeRenamed() = runTest {
@@ -151,8 +155,8 @@ class DayEntryViewModelTest : DatabaseTest() {
     }
 
     @Test fun endToggleAndClearingEndValidateOverlap() = runTest {
-        val first = repository.addPeriod(today.minusDays(30), today.minusDays(26)).getOrThrow()
-        repository.addPeriod(today.minusDays(2), null).getOrThrow()
+        val first = repository.addPeriod(today.minus(30, DAY), today.minus(26, DAY)).getOrThrow()
+        repository.addPeriod(today.minus(2, DAY), null).getOrThrow()
         val vm = viewModel(first.end!!)
         vm.setPeriodEnd(false).join()
         assertEquals(DayEntryError.OVERLAP, vm.state.value.error)
@@ -162,14 +166,14 @@ class DayEntryViewModelTest : DatabaseTest() {
     @Test fun readOnlyRecomputesOnResume() = runTest {
         var date = today
         val clock = { date }
-        val vm = DayEntryViewModel(today.plusDays(1), Repository(db, clock), clock).also { models.put("day", it) }
+        val vm = DayEntryViewModel(today.plus(1, DAY), Repository(db, clock), clock).also { models.put("day", it) }
         vm.refresh().join()
         assertTrue(vm.state.value.readOnly)
-        date = today.plusDays(1)
+        date = today.plus(1, DAY)
         vm.onResume().join()
         assertFalse(vm.state.value.readOnly)
         vm.setMood(Mood.GOOD).join()
-        assertEquals(today.plusDays(1), repository.snapshot().dayLogs.single().date)
+        assertEquals(today.plus(1, DAY), repository.snapshot().dayLogs.single().date)
     }
 
     @Test fun duplicateTagNameShowsErrorWithoutChangingLinks() = runTest {

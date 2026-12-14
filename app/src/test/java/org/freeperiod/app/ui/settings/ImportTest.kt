@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
+import kotlinx.datetime.LocalDate
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import org.freeperiod.app.backup.AppDatabaseReader
@@ -35,7 +36,7 @@ class ImportTest : DatabaseTest() {
     @get:Rule val folder = org.junit.rules.TemporaryFolder()
     private val scratch by lazy { folder.newFolder("import") }
     private fun model() = ImportViewModel(repository, io, { today }, AppDatabaseReader(scratch)).also { models.put("import", it) }
-    private fun day(month: Int, day: Int) = today.withMonth(month).withDayOfMonth(day)
+    private fun day(month: Int, day: Int) = LocalDate(today.year, month, day)
 
     @Test fun csvWithoutSituationKeepsDefaultOnAndRespectsAnExistingOptOut() = runTest {
         val vm = model()
@@ -49,7 +50,7 @@ class ImportTest : DatabaseTest() {
     }
 
     @Test fun previewDoesNotWriteAndImportReportsOverlaps() = runTest {
-        repository.addPeriod(today.withDayOfMonth(1), today.withDayOfMonth(5)).getOrThrow()
+        repository.addPeriod(day(4, 1), day(4, 5)).getOrThrow()
         val before = repository.snapshot()
         val model = model()
         model.read(Uri.parse("content://test/csv")).join()
@@ -68,7 +69,7 @@ class ImportTest : DatabaseTest() {
         assertEquals(2, model.state.value.formats.size)
         assertTrue(model.state.value.periods.isEmpty())
         model.chooseFormat(CsvDateFormat.DAY_MONTH_YEAR).join()
-        assertEquals(Period(0, today.withDayOfMonth(3), today.withDayOfMonth(3)), model.state.value.periods.single())
+        assertEquals(Period(0, day(4, 3), day(4, 3)), model.state.value.periods.single())
     }
     @Test fun floJsonPreviewsThenImports() = runTest {
         content = """{"operationalData": {"cycles": [
@@ -82,8 +83,7 @@ class ImportTest : DatabaseTest() {
         assertTrue(repository.snapshot().periods.isEmpty())
         model.confirm().join()
         assertEquals(2, model.state.value.imported)
-        assertEquals(listOf(today.withMonth(3).withDayOfMonth(2) to today.withMonth(3).withDayOfMonth(6),
-            today.withMonth(3).withDayOfMonth(30) to today.withDayOfMonth(3)),
+        assertEquals(listOf(day(3, 2) to day(3, 6), day(3, 30) to day(4, 3)),
             repository.snapshot().periods.sortedBy { it.start }.map { it.start to it.end })
         // The strength per day comes in too.
         assertEquals(listOf(DayLog(day(3, 2), flow = FlowLevel.HEAVY), DayLog(day(3, 4), flow = FlowLevel.LIGHT)),

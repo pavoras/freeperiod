@@ -2,14 +2,17 @@ package org.freeperiod.app.ui.day
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.app.data.PeriodValidationException
 import org.freeperiod.app.data.Repository
+import org.freeperiod.app.currentDate
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 
@@ -44,7 +47,7 @@ data class DayEntryUiState(
 
 internal fun dayEntryState(data: BackupData, date: LocalDate, today: LocalDate): DayEntryUiState {
     val started = data.periods.filter { it.start <= today }.sortedBy { it.start }
-    val near = (-7L..7L).map { date.plusDays(it) }
+    val near = (-7L..7L).map { date.plus(it, DAY) }
     return DayEntryUiState(
         date, today, log = data.dayLogs.find { it.date == date } ?: DayLog(date), tags = data.tags,
         periodStart = data.periods.any { it.start == date }, periodEnd = data.periods.any { it.end == date },
@@ -59,7 +62,7 @@ internal fun dayEntryState(data: BackupData, date: LocalDate, today: LocalDate):
 class DayEntryViewModel(
     private val date: LocalDate,
     private val repository: Repository,
-    private val clock: () -> LocalDate = { LocalDate.now() },
+    private val clock: () -> LocalDate = { currentDate() },
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DayEntryUiState(date, clock()))
     val state = mutableState.asStateFlow()

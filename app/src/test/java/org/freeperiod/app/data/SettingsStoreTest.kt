@@ -1,10 +1,10 @@
 package org.freeperiod.app.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.ThemeMode
 import java.io.File
-import java.time.LocalTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -43,7 +43,7 @@ class SettingsStoreTest {
         assertFalse(settings.periodReminder)
         assertEquals(2, settings.periodReminderDaysBefore)
         assertFalse(settings.dailyReminder)
-        assertEquals(LocalTime.of(20, 0), settings.dailyReminderTime)
+        assertEquals(LocalTime(20, 0), settings.dailyReminderTime)
         assertFalse(settings.explicitNotifications)
         assertNull(settings.lastNotifiedPeriodId)
     }
@@ -77,7 +77,7 @@ class SettingsStoreTest {
 
     @Test fun updatePersists() = runBlocking {
         val expected = AppSettings(true, Accent.PLUM, true, LockTimeout.FIVE_MINUTES,
-            true, 4, true, LocalTime.of(8, 15), true, 42)
+            true, 4, true, LocalTime(8, 15), true, 42)
         settingsStore.update { expected }
         scope.coroutineContext[Job]!!.cancelAndJoin()
         assertEquals(expected, openStore().settings.first())

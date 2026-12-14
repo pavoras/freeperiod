@@ -157,6 +157,7 @@ dependencies {
     // biometric 1.1.0 pulls fragment 1.2.5, which rejects activity-result request codes (permission crash).
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.coroutines.android)
     "playImplementation"(libs.billing)
     "playImplementation"(libs.play.review)

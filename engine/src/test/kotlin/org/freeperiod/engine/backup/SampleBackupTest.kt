@@ -2,12 +2,16 @@ package org.freeperiod.engine.backup
 
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.temporal.ChronoUnit.DAYS
 import java.util.Collections
 import java.util.Random
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DateTimeUnit.Companion.MONTH
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -15,7 +19,7 @@ import org.junit.Test
 /** Fictional German diary for manual restore, chart, PDF and diary-list testing. */
 class SampleBackupTest {
     @Test fun writesCurrentSampleBackupAndRoundTrips() {
-        val today = LocalDate.now()
+        val today = systemDate()
         val data = sample(today)
         assertEquals("The payload must be repeatable for a given today", data, sample(today))
         assertSample(data, today)
@@ -34,32 +38,32 @@ class SampleBackupTest {
     }
 
     private fun sample(today: LocalDate): BackupData {
-        val random = Random(today.toEpochDay())
-        val starts = mutableListOf(today.minusDays((8 + random.nextInt(13)).toLong()))
-        while (starts.last() > today.minusMonths(14)) {
+        val random = Random(today.epochDay())
+        val starts = mutableListOf(today.minus((8 + random.nextInt(13)).toLong(), DAY))
+        while (starts.last() > today.minus(14, MONTH)) {
             // Exactly one longer interval, well inside the history.
             val length = if (starts.size == 7) 38 else 26 + random.nextInt(6)
-            starts += starts.last().minusDays(length.toLong())
+            starts += starts.last().minus(length.toLong(), DAY)
         }
         val periods = starts.reversed().mapIndexed { index, start ->
-            Period(index + 1L, start, start.plusDays((3 + random.nextInt(3)).toLong()))
+            Period(index + 1L, start, start.plus((3 + random.nextInt(3)).toLong(), DAY))
         }
-        val longCycle = periods.zipWithNext().single { (a, b) -> DAYS.between(a.start, b.start) == 38L }.first
-        val travelNoteDay = longCycle.start.plusDays(38)
-        val dates = generateSequence(periods.first().start) { it.plusDays(1) }.takeWhile { it < today }.toList()
+        val longCycle = periods.zipWithNext().single { (a, b) -> daysBetween(a.start, b.start) == 38L }.first
+        val travelNoteDay = longCycle.start.plus(38, DAY)
+        val dates = generateSequence(periods.first().start) { it.plus(1, DAY) }.takeWhile { it < today }.toList()
         // Keep every period day, yesterday and the travel note. Omit 18% overall, only two days in the last month.
         val candidates = dates.filter { date ->
-            date != today.minusDays(1) && date != travelNoteDay && periods.none { date in it.start..it.end!! }
+            date != today.minus(1, DAY) && date != travelNoteDay && periods.none { date in it.start..it.end!! }
         }
-        val recent = candidates.filter { it >= today.minusDays(30) }.toMutableList()
-        val older = candidates.filter { it < today.minusDays(30) }.toMutableList()
+        val recent = candidates.filter { it >= today.minus(30, DAY) }.toMutableList()
+        val older = candidates.filter { it < today.minus(30, DAY) }.toMutableList()
         Collections.shuffle(recent, random)
         Collections.shuffle(older, random)
         val gaps = (recent.take(2) + older.take((dates.size * 0.18).toInt() - 2)).toSet()
         val logs = dates.filterNot { it in gaps }.map { date ->
             val index = periods.indexOfLast { it.start <= date }
             val period = periods[index]
-            val nextStart = periods.getOrNull(index + 1)?.start ?: period.start.plusDays(29)
+            val nextStart = periods.getOrNull(index + 1)?.start ?: period.start.plus(29, DAY)
             dayLog(date, period, nextStart, longCycle.id, travelNoteDay, random)
         }
 
@@ -114,8 +118,8 @@ class SampleBackupTest {
                     chart = if (key in setOf("customCategory:5", "customCategory:6")) true else null)
             },
             reminders = listOf(
-                Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0), true, 2),
-                Reminder(2, ReminderKind.DAILY_LOG, null, Recurrence.Daily, LocalTime.of(21, 0), true),
+                Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0), true, 2),
+                Reminder(2, ReminderKind.DAILY_LOG, null, Recurrence.Daily, LocalTime(21, 0), true),
             ),
         )
     }
@@ -123,12 +127,12 @@ class SampleBackupTest {
     private fun dayLog(date: LocalDate, period: Period, nextStart: LocalDate, longCycleId: Long,
         travelNoteDay: LocalDate, random: Random): DayLog {
         fun chance(probability: Double) = random.nextDouble() < probability
-        val cycleDay = DAYS.between(period.start, date).toInt()
-        val periodLength = DAYS.between(period.start, period.end!!).toInt() + 1
+        val cycleDay = daysBetween(period.start, date).toInt()
+        val periodLength = daysBetween(period.start, period.end!!).toInt() + 1
         val bleeding = cycleDay < periodLength
-        val beforePeriod = DAYS.between(date, nextStart) in 1..3
-        val midCycle = cycleDay in (DAYS.between(period.start, nextStart).toInt() / 2 - 2)..
-            (DAYS.between(period.start, nextStart).toInt() / 2 + 2)
+        val beforePeriod = daysBetween(date, nextStart) in 1..3
+        val midCycle = cycleDay in (daysBetween(period.start, nextStart).toInt() / 2 - 2)..
+            (daysBetween(period.start, nextStart).toInt() / 2 + 2)
         val travelling = period.id == longCycleId && cycleDay in 24..30
         val pain = when {
             cycleDay < 2 -> if (chance(0.30)) Pain.SEVERE else Pain.MODERATE
@@ -158,7 +162,7 @@ class SampleBackupTest {
         }
         if (chance(0.90)) counted(21, 1 + random.nextInt(8))
         if (!bleeding && chance(0.28)) ids += 1L
-        if (travelling || date.dayOfWeek.value <= 5 && chance(0.16)) ids += 2L
+        if (travelling || date.dayOfWeek.isoDayNumber <= 5 && chance(0.16)) ids += 2L
         if (travelling) ids += 3L
         if (date.dayOfWeek in setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY) && chance(0.28)) ids += 4L
         if (pain != Pain.SEVERE && chance(0.30)) ids += 6L
@@ -176,7 +180,7 @@ class SampleBackupTest {
         if (Symptom.BREAST_TENDERNESS in symptoms) ids += 14L
         if (pain == Pain.SEVERE) {
             ids += 20L
-            if (date.dayOfWeek.value <= 5 && chance(0.45)) ids += 18L
+            if (date.dayOfWeek.isoDayNumber <= 5 && chance(0.45)) ids += 18L
             if (chance(0.60)) ids += 19L
         }
         val note = when {
@@ -235,22 +239,23 @@ class SampleBackupTest {
         val periods = data.periods
         val logs = data.dayLogs
         assertEquals(4, data.schemaVersion)
-        assertTrue(periods.first().start <= today.minusMonths(14))
-        assertTrue(DAYS.between(periods.last().start, today) in 8..20)
-        assertTrue(periods.all { it.end != null && DAYS.between(it.start, it.end) + 1 in 4..6 })
-        val cycles = periods.zipWithNext().map { (a, b) -> DAYS.between(a.start, b.start) }
+        assertTrue(periods.first().start <= today.minus(14, MONTH))
+        assertTrue(daysBetween(periods.last().start, today) in 8..20)
+        assertTrue(periods.all { it.end != null && daysBetween(it.start, it.end) + 1 in 4..6 })
+        val cycles = periods.zipWithNext().map { (a, b) -> daysBetween(a.start, b.start) }
         assertEquals(1, cycles.count { it == 38L })
         assertTrue(cycles.all { it == 38L || it in 26..31 })
-        assertEquals(today.minusDays(1), logs.last().date)
+        assertEquals(today.minus(1, DAY), logs.last().date)
         assertFalse(logs.any { it.isEmpty() })
-        val days = DAYS.between(periods.first().start, today).toDouble()
+        val days = daysBetween(periods.first().start, today).toDouble()
         assertTrue(1 - logs.size / days in 0.15..0.20)
-        assertEquals(28, logs.count { it.date >= today.minusDays(30) })
+        assertEquals(28, logs.count { it.date >= today.minus(30, DAY) })
         assertTrue(logs.count { it.note != null }.toDouble() / logs.size in 0.12..0.28)
         assertTrue(logs.any { (it.note?.lines()?.size ?: 0) in 3..6 })
         periods.forEach { period ->
-            val entries = logs.filter { it.date in period.start..period.end!! }
-            assertEquals((DAYS.between(period.start, period.end) + 1).toInt(), entries.size)
+            val end = requireNotNull(period.end)
+            val entries = logs.filter { it.date in period.start..end }
+            assertEquals((daysBetween(period.start, end) + 1).toInt(), entries.size)
             assertTrue(entries.take(2).all { it.flow in setOf(FlowLevel.MEDIUM, FlowLevel.HEAVY) })
             assertEquals(FlowLevel.SPOTTING, entries.last().flow)
         }

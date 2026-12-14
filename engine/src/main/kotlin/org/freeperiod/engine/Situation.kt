@@ -1,7 +1,8 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit.MONTHS
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
 /** User-selected views; preferences remain stored when a view suppresses them. */
@@ -46,5 +47,8 @@ fun fullMonthsSinceLastPeriodEnded(periods: List<Period>, today: LocalDate): Int
     val history = periods.filter { it.start <= today }
     if (history.any { it.end == null || it.end > today }) return 0
     val lastEnd = history.mapNotNull { it.end }.maxOrNull() ?: return null
-    return Math.toIntExact(maxOf(0L, MONTHS.between(lastEnd.plusDays(1), today)))
+    val firstDay = lastEnd.plus(1, DAY)
+    val months = calendarMonthsBetween(firstDay, today)
+    val completeMonths = if (today.dayOfMonth < firstDay.dayOfMonth) months - 1 else months
+    return Math.toIntExact(completeMonths.coerceAtLeast(0))
 }

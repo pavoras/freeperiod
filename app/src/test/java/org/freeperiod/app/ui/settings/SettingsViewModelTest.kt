@@ -12,6 +12,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.*
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.engine.*
@@ -50,14 +53,14 @@ class SettingsViewModelTest : DatabaseTest() {
 
     @Test fun deleteAllDataClearsEverything() = runTest {
         val tag = repository.addTag("Travel")
-        repository.addPeriod(today.minusDays(8), today.minusDays(4)).getOrThrow()
+        repository.addPeriod(today.minus(8, DAY), today.minus(4, DAY)).getOrThrow()
         repository.saveDayLog(DayLog(today, note = "Test", tagIds = setOf(tag.id)))
         repository.updateDomainSettings(BackupSettings(29, true))
         val category = repository.addCustomCategory("Activities", "leaf")
         repository.addTag("Walk", category.id, "leaf")
         repository.setUiOverride(UiOverride("customCategory:${category.id}", true, 2))
         repository.updateSituation(Situation(phase = LifePhase.POSTPARTUM, fertileWindowEnabled = false))
-        repository.saveReminder(Reminder(0, ReminderKind.CUSTOM, "Check", Recurrence.Once(today), java.time.LocalTime.NOON, true))
+        repository.saveReminder(Reminder(0, ReminderKind.CUSTOM, "Check", Recurrence.Once(today), LocalTime(12, 0), true))
         repository.dismissLongCycleHint(repository.snapshot().periods.single().id)
         model().deleteAllData().join()
         assertEquals(BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(),
@@ -100,12 +103,12 @@ class SettingsViewModelTest : DatabaseTest() {
         vm.setPeriodReminder(true).join()
         vm.setReminderDays(5).join()
         vm.setDailyReminder(true).join()
-        vm.setReminderTime(java.time.LocalTime.of(8, 15)).join()
+        vm.setReminderTime(LocalTime(8, 15)).join()
         vm.setExplicitNotifications(true).join()
         val value = deviceSettings.settings.first()
         assertTrue(value.periodReminder && value.dailyReminder && value.explicitNotifications)
         assertEquals(5, value.periodReminderDaysBefore)
-        assertEquals(java.time.LocalTime.of(8, 15), value.dailyReminderTime)
+        assertEquals(LocalTime(8, 15), value.dailyReminderTime)
         vm.setReminderDays(6).join()
         assertEquals(5, deviceSettings.settings.first().periodReminderDaysBefore)
     }

@@ -1,7 +1,9 @@
 package org.freeperiod.engine.importing
 
 import java.nio.ByteBuffer
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.Period
 
@@ -37,7 +39,7 @@ object PeriodCalendarImport {
         val imported = periods.mapNotNull { row ->
             val start = date(row.date).takeIf { it <= today } ?: return@mapNotNull null
             val length = kotlin.math.abs(row.length).coerceIn(1, 30)
-            val end = start.plusDays(length - 1L)
+            val end = start.plus(length - 1L, DAY)
             Period(0, start, end.takeIf { it < today })
         }.distinctBy { it.start }.sortedBy { it.start }
         val logs = notes.mapNotNull { row ->
@@ -47,7 +49,7 @@ object PeriodCalendarImport {
         AppImport(imported, logs).takeUnless { it.isEmpty() }
     } catch (_: Exception) { null }
 
-    private fun date(value: Int) = LocalDate.of(value / 10000, value / 100 % 100, value % 100)
+    private fun date(value: Int) = LocalDate(value / 10000, value / 100 % 100, value % 100)
 
     /** Joins the block-data records (TC_BLOCKDATA, TC_BLOCKDATALONG) that follow the stream header. */
     private fun blockData(bytes: ByteArray): ByteArray {

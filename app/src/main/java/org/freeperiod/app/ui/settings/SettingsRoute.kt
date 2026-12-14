@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.AppContainer
 import org.freeperiod.app.R
 import org.freeperiod.app.summary.SummaryPdf
@@ -143,7 +144,7 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                 SettingsPage.REMINDERS -> RemindersScreen(trackingState.data.reminders, ::saveReminder,
                     { editReminder(it); page = SettingsPage.REMINDER_EDITOR }, {
                         editReminder(org.freeperiod.engine.Reminder(0, org.freeperiod.engine.ReminderKind.CUSTOM, null,
-                            org.freeperiod.engine.Recurrence.Daily, java.time.LocalTime.of(20, 0), false))
+                            org.freeperiod.engine.Recurrence.Daily, LocalTime(20, 0), false))
                         page = SettingsPage.REMINDER_EDITOR
                     }, { tracking.deleteReminder(it) }, back, settings.device.explicitNotifications, { model.setExplicitNotifications(it) },
                     reminderAccess.available, { openExternal(reminderAccess.settingsIntent) })

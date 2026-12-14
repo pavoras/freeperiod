@@ -19,10 +19,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalTime
 import org.freeperiod.app.R
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.reminders.Notifications
@@ -63,7 +64,7 @@ fun ReminderOptions(settings: AppSettings, enabled: Boolean, notificationsAvaila
     if (showDetails && settings.dailyReminder) {
         val locale = LocalConfiguration.current.locales[0]
         SettingsRow(R.string.daily_reminder_time, enabled, { timeDialog = true },
-            settings.dailyReminderTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
+            settings.dailyReminderTime.toJavaLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
     }
     if (settings.periodReminder || settings.dailyReminder) Text(stringResource(R.string.reminder_timing), style = MaterialTheme.typography.bodySmall)
     if (showDetails) SettingsSwitch(R.string.explicit_notifications, settings.explicitNotifications, enabled, onExplicit)
@@ -91,6 +92,6 @@ private fun ReminderTimeDialog(current: LocalTime, onDismiss: () -> Unit, onSave
     val state = rememberTimePickerState(current.hour, current.minute, android.text.format.DateFormat.is24HourFormat(LocalContext.current))
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.daily_reminder_time)) },
         text = { TimePicker(state) }, confirmButton = {
-            TextButton(onClick = { onSave(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.settings_save)) }
+            TextButton(onClick = { onSave(LocalTime(state.hour, state.minute)) }) { Text(stringResource(R.string.settings_save)) }
         }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

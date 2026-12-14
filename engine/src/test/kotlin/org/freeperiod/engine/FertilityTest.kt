@@ -1,36 +1,39 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.*
 import org.junit.Test
 
 class FertilityTest {
-    private val centre = LocalDate.of(2026, 4, 23)
-    private val range = PredictionState.Range(centre.minusDays(1), centre.plusDays(1), Basis.HISTORY, 3, 5, 10)
+    private val centre = LocalDate(2026, 4, 23)
+    private val range = PredictionState.Range(centre.minus(1, DAY), centre.plus(1, DAY), Basis.HISTORY, 3, 5, 10)
     private val enabled = Situation(fertileWindowEnabled = true)
 
     @Test fun threeDayPredictionSpansEightDays() {
         val window = requireNotNull(fertileWindow(range, enabled))
-        assertEquals(LocalDate.of(2026, 4, 3)..LocalDate.of(2026, 4, 10), window)
-        assertEquals(8L, java.time.temporal.ChronoUnit.DAYS.between(window.start, window.endInclusive) + 1)
+        assertEquals(LocalDate(2026, 4, 3)..LocalDate(2026, 4, 10), window)
+        assertEquals(8L, daysBetween(window.start, window.endInclusive) + 1)
     }
 
     @Test fun wideRangeStaysAtMostEightDaysAroundTheMiddle() {
         // Next period likely Nov 1–7 used to give 12 days; now the middle (Nov 4) decides.
-        val wide = range.copy(earliest = LocalDate.of(2026, 11, 1), latest = LocalDate.of(2026, 11, 7))
-        assertEquals(LocalDate.of(2026, 10, 15)..LocalDate.of(2026, 10, 22), fertileWindow(wide, enabled))
+        val wide = range.copy(earliest = LocalDate(2026, 11, 1), latest = LocalDate(2026, 11, 7))
+        assertEquals(LocalDate(2026, 10, 15)..LocalDate(2026, 10, 22), fertileWindow(wide, enabled))
     }
 
     @Test fun singleDayPredictionSpansSixDays() {
         val window = requireNotNull(fertileWindow(range.copy(earliest = centre, latest = centre), enabled))
-        assertEquals(centre.minusDays(19)..centre.minusDays(14), window)
-        assertEquals(6L, java.time.temporal.ChronoUnit.DAYS.between(window.start, window.endInclusive) + 1)
+        assertEquals(centre.minus(19, DAY)..centre.minus(14, DAY), window)
+        assertEquals(6L, daysBetween(window.start, window.endInclusive) + 1)
     }
 
     @Test fun peakDayIsTheMiddleOfTheRangeMinusFourteenInsideTheWindow() {
-        assertEquals(LocalDate.of(2026, 4, 9), peakDay(range, enabled))
-        val wide = range.copy(earliest = LocalDate.of(2026, 11, 1), latest = LocalDate.of(2026, 11, 7))
-        assertEquals(LocalDate.of(2026, 10, 21), peakDay(wide, enabled))
+        assertEquals(LocalDate(2026, 4, 9), peakDay(range, enabled))
+        val wide = range.copy(earliest = LocalDate(2026, 11, 1), latest = LocalDate(2026, 11, 7))
+        assertEquals(LocalDate(2026, 10, 21), peakDay(wide, enabled))
         assertTrue(requireNotNull(peakDay(wide, enabled)) in requireNotNull(fertileWindow(wide, enabled)))
         assertNull(peakDay(PredictionState.NoData, enabled))
     }

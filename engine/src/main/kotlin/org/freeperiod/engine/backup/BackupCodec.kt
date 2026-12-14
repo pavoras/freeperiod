@@ -6,14 +6,14 @@ import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets.UTF_8
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
-import java.time.DateTimeException
-import java.time.LocalDate
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.builtInField
+import org.freeperiod.engine.systemDate
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -73,7 +73,7 @@ object BackupCodec {
     }
 
     /** Decodes using the system calendar date; use the clock overload for injected app time. */
-    fun decode(bytes: ByteArray, password: CharArray): DecodeResult = decode(bytes, password) { LocalDate.now() }
+    fun decode(bytes: ByteArray, password: CharArray): DecodeResult = decode(bytes, password) { systemDate() }
 
     /** Decodes and validates against the date supplied by the caller's clock. */
     fun decode(bytes: ByteArray, password: CharArray, clock: () -> LocalDate): DecodeResult =
@@ -118,8 +118,6 @@ object BackupCodec {
             }) else data
             return if (validBackup(current, today)) DecodeResult.Ok(current) else DecodeResult.InvalidContent
         } catch (_: SerializationException) {
-            return DecodeResult.InvalidContent
-        } catch (_: DateTimeException) {
             return DecodeResult.InvalidContent
         } catch (_: CharacterCodingException) {
             return DecodeResult.InvalidContent

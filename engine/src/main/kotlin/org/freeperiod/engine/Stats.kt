@@ -1,7 +1,7 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
 import kotlin.math.abs
+import kotlinx.datetime.LocalDate
 
 /** Statistical helpers shared by predictions and history. */
 object Stats {

@@ -1,7 +1,9 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.Period
 
@@ -36,7 +38,7 @@ object BleedingDays {
         val runs = mutableListOf<MutableList<LocalDate>>()
         for (day in bleeding.keys) {
             val run = runs.lastOrNull()
-            if (run != null && day <= run.last().plusDays(2)) run += day else runs += mutableListOf(day)
+            if (run != null && day <= run.last().plus(2, DAY)) run += day else runs += mutableListOf(day)
         }
         return runs.mapNotNull { run ->
             val core = run.filter { bleeding[it] != FlowLevel.SPOTTING }

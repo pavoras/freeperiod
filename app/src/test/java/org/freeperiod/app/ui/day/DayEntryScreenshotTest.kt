@@ -11,8 +11,10 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.app.R
@@ -34,7 +36,7 @@ class DayEntryScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Before fun setHostTheme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
     private val originalLocale = Locale.getDefault()
-    private val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    private val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
 
     @Test fun sixMoods_enLargeLight() = captureSixMoods("sixMoods_enLargeLight", false)
@@ -109,7 +111,7 @@ class DayEntryScreenshotTest {
                 "fr" -> "Une journée calme."
                 else -> "A quiet day."
             }, setOf(1))
-        val data = BackupData(periods = if (empty) emptyList() else listOf(Period(1, today.minusDays(2), null)),
+        val data = BackupData(periods = if (empty) emptyList() else listOf(Period(1, today.minus(2, DAY), null)),
             dayLogs = if (empty) emptyList() else listOf(log),
             tags = if (empty) emptyList() else listOf(Tag(1, when (locale.language) {
                 "de" -> "Bewegung"

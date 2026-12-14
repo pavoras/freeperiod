@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.data.LockTimeout
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.ui.theme.FreePeriodTheme
@@ -16,7 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
@@ -79,7 +79,7 @@ class SettingsClarityTest {
         val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false),
             customCategories = listOf(sport))
         compose.setContent { FreePeriodTheme { Surface {
-            DayEntrySettingsScreen(data, LocalDate.of(2026, 4, 12), {}, { _, _, _ -> }, {}, {}, {}, { _, _, _, _ -> },
+            DayEntrySettingsScreen(data, LocalDate(2026, 4, 12), {}, { _, _, _ -> }, {}, {}, {}, { _, _, _, _ -> },
                 onRestore = { restored = it })
         } } }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Restore"))
@@ -94,7 +94,7 @@ class SettingsClarityTest {
         var chart: Pair<String, Boolean>? = null
         val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false))
         compose.setContent { FreePeriodTheme { Surface {
-            DayEntrySettingsScreen(data, LocalDate.of(2026, 4, 12), {}, { _, _, _ -> }, { order = it }, {}, {}, { _, _, _, _ -> },
+            DayEntrySettingsScreen(data, LocalDate(2026, 4, 12), {}, { _, _, _ -> }, { order = it }, {}, {}, { _, _, _, _ -> },
                 onChart = { category, on -> chart = category.overrideKey to on })
         } } }
         compose.onNodeWithText("Pain").performClick()

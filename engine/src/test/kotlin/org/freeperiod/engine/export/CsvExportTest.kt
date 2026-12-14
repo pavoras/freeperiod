@@ -1,29 +1,31 @@
 package org.freeperiod.engine.export
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test
 
 class CsvExportTest {
-    private val date = LocalDate.of(2026, 3, 1)
+    private val date = LocalDate(2026, 3, 1)
     private val header = "date,period_day,flow,mood,pain,sex,discharge,symptoms,tags,note,ovulation_test,custom_items,medication,appetite,libido\r\n"
     private fun csv(logs: List<DayLog>, tags: List<Tag> = emptyList(), periods: List<Period> = emptyList(),
-        categories: List<CustomCategory> = emptyList()) = CsvExport.export(periods, logs, tags, categories, today = date.plusDays(29))
+        categories: List<CustomCategory> = emptyList()) = CsvExport.export(periods, logs, tags, categories, today = date.plus(29, DAY))
 
     @Test fun csvQuotesCommasQuotesAndNewlines() {
         assertEquals(header + "2026-03-01,,,,,,,,,\"a,\"\"b\"\"\nc\",,,,,\r\n", csv(listOf(DayLog(date, note = "a,\"b\"\nc"))))
     }
 
     @Test fun csvHeaderAndOrder() {
-        val logs = listOf(DayLog(date.plusDays(1), flow = FlowLevel.NONE), DayLog(date, flow = FlowLevel.LIGHT))
+        val logs = listOf(DayLog(date.plus(1, DAY), flow = FlowLevel.NONE), DayLog(date, flow = FlowLevel.LIGHT))
         assertEquals(header + "2026-03-01,,light,,,,,,,,,,,,\r\n2026-03-02,,none,,,,,,,,,,,,\r\n", csv(logs))
     }
 
     @Test fun periodsBecomeDaysInTheSameFileAndAnOngoingPeriodRunsToToday() {
-        val periods = listOf(Period(2, date.plusDays(28), null, CycleUse.EXCLUDE), Period(1, date, date.plusDays(2)))
-        val logs = listOf(DayLog(date.plusDays(1), flow = FlowLevel.MEDIUM), DayLog(date.plusDays(10), mood = Mood.GOOD))
+        val periods = listOf(Period(2, date.plus(28, DAY), null, CycleUse.EXCLUDE), Period(1, date, date.plus(2, DAY)))
+        val logs = listOf(DayLog(date.plus(1, DAY), flow = FlowLevel.MEDIUM), DayLog(date.plus(10, DAY), mood = Mood.GOOD))
         assertEquals(header +
             "2026-03-01,yes,,,,,,,,,,,,,\r\n" +
             "2026-03-02,yes,medium,,,,,,,,,,,,\r\n" +

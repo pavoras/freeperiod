@@ -3,8 +3,8 @@ package org.freeperiod.app.ui.today
 import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test

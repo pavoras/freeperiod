@@ -1,7 +1,9 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /**
  * Calendar estimate only for statistical ranges with the display preference enabled in a
@@ -12,14 +14,14 @@ import java.time.temporal.ChronoUnit
  */
 fun fertileWindow(state: PredictionState, situation: Situation): ClosedRange<LocalDate>? {
     if (state !is PredictionState.Range || !situation.fertileWindowAllowed()) return null
-    val span = ChronoUnit.DAYS.between(state.earliest, state.latest)
-    val middle = state.earliest.plusDays(span / 2)
+    val span = daysBetween(state.earliest, state.latest)
+    val middle = state.earliest.plus(span / 2, DAY)
     val pad = if (span >= 2) 1L else 0L
-    return middle.minusDays(19 + pad)..middle.minusDays(14 - pad)
+    return middle.minus(19 + pad, DAY)..middle.minus(14 - pad, DAY)
 }
 
 /** The single most likely day inside [fertileWindow] (middle of the predicted range âˆ’ 14 days); null when there is no window. */
 fun peakDay(state: PredictionState, situation: Situation): LocalDate? {
     if (state !is PredictionState.Range || !situation.fertileWindowAllowed()) return null
-    return state.earliest.plusDays(ChronoUnit.DAYS.between(state.earliest, state.latest) / 2).minusDays(14)
+    return state.earliest.plus(daysBetween(state.earliest, state.latest) / 2, DAY).minus(14, DAY)
 }

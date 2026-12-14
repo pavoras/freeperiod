@@ -1,6 +1,6 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -61,7 +61,7 @@ class EntrySelectionTest {
         assertTrue(EntrySelection.builtIn(several, "discharge", "STICKY", moreTags, one).tagIds.isEmpty())
     }
 
-    private val date = LocalDate.of(2026, 10, 10)
+    private val date = LocalDate(2026, 10, 10)
     private val categories = listOf(
         CustomCategory(1, "Mood items", "builtin:mood", 0, false),
         CustomCategory(2, "Pain items", "builtin:pain", 0, false),

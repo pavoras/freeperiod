@@ -3,7 +3,9 @@ package org.freeperiod.app.ui.history
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
@@ -20,7 +22,7 @@ class HistoryScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Before fun theme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
     @Test fun diaryShowsAllSexAndDischargeValuesInItemOrderIncludingOwnItems() {
-        val today = LocalDate.of(2026, 4, 12)
+        val today = LocalDate(2026, 4, 12)
         val data = BackupData(periods = emptyList(), settings = BackupSettings(null, false),
             dayLogs = listOf(DayLog(today, sex = setOf(Sex.UNPROTECTED, Sex.PROTECTED),
                 discharge = setOf(Discharge.CREAMY, Discharge.UNUSUAL), tagIds = setOf(7))),
@@ -35,7 +37,7 @@ class HistoryScreenTest {
         compose.onNodeWithText("Sex: Protected, Unprotected").assertIsDisplayed()
     }
     @Test fun hiddenAndArchivedSymptomsUseNamesAndItemOrder() {
-        val today = LocalDate.of(2026, 4, 12)
+        val today = LocalDate(2026, 4, 12)
         val state = HistoryUiState(today, loading = false, symptomCounts = mapOf(Symptom.CRAMPS to 1),
             ownSymptomCounts = mapOf(1L to 2), tags = listOf(Tag(1, "Own note", archived = true, categoryId = 1, iconKey = "leaf")),
             customCategories = listOf(CustomCategory(1, "Own symptoms", "builtin:symptoms", 0, false)),
@@ -49,9 +51,9 @@ class HistoryScreenTest {
         assertTrue(own.top < builtIn.top)
     }
     @Test fun barTapOpensSheet() {
-        val today = LocalDate.of(2026, 4, 12)
-        val state = historyState(BackupData(periods = listOf(Period(1, today.minusDays(35), today.minusDays(31)),
-            Period(2, today.minusDays(7), today.minusDays(3))), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false)), today)
+        val today = LocalDate(2026, 4, 12)
+        val state = historyState(BackupData(periods = listOf(Period(1, today.minus(35, DAY), today.minus(31, DAY)),
+            Period(2, today.minus(7, DAY), today.minus(3, DAY))), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false)), today)
         compose.setContent { FreePeriodTheme { HistoryScreen(state, { _, _ -> }) } }
         compose.waitForIdle()
         compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("cycle-chart"))
@@ -66,11 +68,11 @@ class HistoryScreenTest {
     }
 
     @Test fun entriesTabListsDaysAndOpensTheTappedOne() {
-        val today = LocalDate.of(2026, 4, 12)
+        val today = LocalDate(2026, 4, 12)
         val note = "A long walk by the river, then tea with a friend. ".repeat(6).trim()
-        val state = historyState(BackupData(periods = listOf(Period(1, today.minusDays(3), today.minusDays(1))),
-            dayLogs = listOf(DayLog(today.minusDays(2), mood = Mood.GOOD, flow = FlowLevel.MEDIUM, pain = Pain.MILD,
-                symptoms = setOf(Symptom.CRAMPS), note = note), DayLog(today.minusDays(40), note = "Quiet day")),
+        val state = historyState(BackupData(periods = listOf(Period(1, today.minus(3, DAY), today.minus(1, DAY))),
+            dayLogs = listOf(DayLog(today.minus(2, DAY), mood = Mood.GOOD, flow = FlowLevel.MEDIUM, pain = Pain.MILD,
+                symptoms = setOf(Symptom.CRAMPS), note = note), DayLog(today.minus(40, DAY), note = "Quiet day")),
             tags = emptyList(), settings = BackupSettings(null, false)), today)
         val opened = mutableListOf<LocalDate>()
         compose.setContent { FreePeriodTheme { HistoryScreen(state, { _, _ -> }, onOpenDay = { opened += it }) } }
@@ -83,6 +85,6 @@ class HistoryScreenTest {
         compose.onNodeWithTag("diary-list").performScrollToNode(hasText("Quiet day"))
         compose.onNodeWithText("March 2026").assertIsDisplayed()
         compose.onNodeWithText("Quiet day").performClick()
-        Assert.assertEquals(listOf(today.minusDays(40)), opened)
+        Assert.assertEquals(listOf(today.minus(40, DAY)), opened)
     }
 }

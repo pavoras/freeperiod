@@ -1,12 +1,12 @@
 package org.freeperiod.app.ui.today
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PredictionRangeFormatterTest {
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
 
     @Test fun sameMonthEnglish() = assertEquals("Apr 28–30", range("2026-04-28", "2026-04-30", Locale.US))
     @Test fun sameMonthGerman() = assertEquals("28.–30. Apr.", range("2026-04-28", "2026-04-30", Locale.GERMANY))

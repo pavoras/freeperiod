@@ -15,13 +15,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
-import java.time.LocalDate
 
 private data class EntryEditor(val key: String, val appearance: ResolvedEntryAppearance,
     val override: UiOverride, val tag: Tag? = null)

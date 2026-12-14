@@ -9,12 +9,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.*
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
 import org.junit.*
 import org.junit.runner.RunWith
@@ -28,13 +29,13 @@ import org.robolectric.annotation.GraphicsMode
 class RemindersScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
     @Before fun setup() { compose.activity.setTheme(R.style.Theme_FreePeriod); Locale.setDefault(Locale.US) }
     @After fun reset() { Locale.setDefault(originalLocale) }
     @Test fun list_enLight() {
-        val reminders = listOf(Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0), false, 2),
-            Reminder(2, ReminderKind.DAILY_LOG, null, Recurrence.Daily, LocalTime.of(20, 0), false),
-            Reminder(3, ReminderKind.CUSTOM, "A little time outside", Recurrence.Weekly(java.time.DayOfWeek.SUNDAY), LocalTime.of(10, 0), true))
+        val reminders = listOf(Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0), false, 2),
+            Reminder(2, ReminderKind.DAILY_LOG, null, Recurrence.Daily, LocalTime(20, 0), false),
+            Reminder(3, ReminderKind.CUSTOM, "A little time outside", Recurrence.Weekly(DayOfWeek.SUNDAY), LocalTime(10, 0), true))
         compose.setContent { FreePeriodTheme(darkTheme = false) { Surface { RemindersScreen(reminders, {}, {}, {}, {}, {}) } } }
         compose.waitForIdle()
         val card = compose.onNodeWithTag("reminder_1").getUnclippedBoundsInRoot()
@@ -51,7 +52,7 @@ class RemindersScreenshotTest {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
                 FreePeriodTheme(darkTheme = true) { Surface { ReminderEditor(
-                    Reminder(0, ReminderKind.CUSTOM, null, Recurrence.Daily, LocalTime.of(20, 0), false), today, {}, {}) } }
+                    Reminder(0, ReminderKind.CUSTOM, null, Recurrence.Daily, LocalTime(20, 0), false), today, {}, {}) } }
             }
         }
         compose.waitForIdle()
@@ -59,7 +60,7 @@ class RemindersScreenshotTest {
     }
     @Test fun editor_enLight() {
         compose.setContent { FreePeriodTheme(darkTheme = false) { Surface { ReminderEditor(
-            Reminder(0, ReminderKind.CUSTOM, null, Recurrence.Daily, LocalTime.of(20, 0), false), today, {}, {}) } } }
+            Reminder(0, ReminderKind.CUSTOM, null, Recurrence.Daily, LocalTime(20, 0), false), today, {}, {}) } } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/reminders/editor_enLight.png")
     }
