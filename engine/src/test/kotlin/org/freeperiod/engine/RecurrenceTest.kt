@@ -2,12 +2,31 @@ package org.freeperiod.engine
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
 class RecurrenceTest {
     private fun d(value: String) = LocalDate.parse(value)
     private val anchor = d("2026-01-31")
+
+    @Test fun persistedSubtypeJson() {
+        val cases = listOf(
+            Recurrence.Daily to """{"type":"org.freeperiod.engine.Recurrence.Daily"}""",
+            Recurrence.EveryNDays(3, anchor) to
+                """{"type":"org.freeperiod.engine.Recurrence.EveryNDays","n":3,"anchor":"2026-01-31"}""",
+            Recurrence.Weekly(DayOfWeek.MONDAY) to
+                """{"type":"org.freeperiod.engine.Recurrence.Weekly","day":"MONDAY"}""",
+            Recurrence.MonthlyOnDay(31) to """{"type":"org.freeperiod.engine.Recurrence.MonthlyOnDay","day":31}""",
+            Recurrence.EveryNMonths(3, anchor) to
+                """{"type":"org.freeperiod.engine.Recurrence.EveryNMonths","n":3,"anchor":"2026-01-31"}""",
+            Recurrence.Once(anchor) to """{"type":"org.freeperiod.engine.Recurrence.Once","date":"2026-01-31"}""",
+        )
+        cases.forEach { (recurrence, expected) ->
+            assertEquals(expected, Json.encodeToString<Recurrence>(recurrence))
+        }
+    }
 
     @Test fun dailyInclusiveAndExclusive() {
         assertEquals(anchor, Recurrence.Daily.nextDate(anchor, true))
