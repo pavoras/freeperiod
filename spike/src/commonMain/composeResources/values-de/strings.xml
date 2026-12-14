@@ -4,6 +4,10 @@
     <string name="day_entry">Tageseintrag</string>
     <string name="back">Zurück</string>
     <string name="day_period_heading">Periode</string>
+    <string name="accessibility_on">Ein</string>
+    <string name="accessibility_off">Aus</string>
+    <string name="accessibility_selected">Ausgewählt</string>
+    <string name="accessibility_not_selected">Nicht ausgewählt</string>
     <string name="entry_flow">Blutung</string>
     <string name="entry_none">Keine</string>
     <string name="flow_spotting">Spotting</string>

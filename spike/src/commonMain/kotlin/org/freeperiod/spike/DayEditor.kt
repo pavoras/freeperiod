@@ -30,6 +30,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.freeperiod.spike.resources.Res
+import org.freeperiod.spike.resources.accessibility_not_selected
+import org.freeperiod.spike.resources.accessibility_off
+import org.freeperiod.spike.resources.accessibility_on
+import org.freeperiod.spike.resources.accessibility_selected
 import org.freeperiod.spike.resources.back
 import org.freeperiod.spike.resources.day_entry
 import org.freeperiod.spike.resources.day_period_heading
@@ -105,13 +109,17 @@ internal fun DayEditor(date: String, editor: DayEditorViewModel, close: () -> Un
 @Composable
 private fun EntryFields(draft: DayLogEntity, enabled: Boolean, edit: ((DayLogEntity) -> DayLogEntity) -> Unit) {
     val period = stringResource(Res.string.day_period_heading)
+    val periodState = stringResource(if (draft.period) Res.string.accessibility_on else Res.string.accessibility_off)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(period, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Switch(
             checked = draft.period,
             onCheckedChange = { checked -> edit { it.copy(period = checked) } },
             enabled = enabled,
-            modifier = Modifier.testTag(stateTag("period", draft.period)).semantics { contentDescription = period },
+            modifier = Modifier.testTag("period").semantics {
+                contentDescription = period
+                stateDescription = periodState
+            },
         )
     }
 
@@ -167,18 +175,17 @@ private fun EntryFields(draft: DayLogEntity, enabled: Boolean, edit: ((DayLogEnt
 @Composable
 private fun EntryChip(id: String, label: StringResource, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val text = stringResource(label)
+    val state = stringResource(if (selected) Res.string.accessibility_selected else Res.string.accessibility_not_selected)
     FilterChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
         label = { Text(text) },
-        modifier = Modifier.testTag(stateTag(id, selected)).semantics(mergeDescendants = true) {
+        modifier = Modifier.testTag(id).semantics(mergeDescendants = true) {
             contentDescription = text
+            stateDescription = state
         },
     )
 }
 
 private fun DayLogEntity.symptomNames(): Set<String> = symptoms.split(';').filter(String::isNotEmpty).toSet()
-
-// Compose exposes test tags as accessibility identifiers on iOS.
-private fun stateTag(id: String, selected: Boolean): String = "$id-${if (selected) "on" else "off"}"
