@@ -1,0 +1,1 @@
+• The setup calendar now shows periods you already saved, for example from an import.

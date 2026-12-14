@@ -8,23 +8,43 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit.DAYS
 import java.time.temporal.ChronoUnit.MONTHS
 import java.time.temporal.TemporalAdjusters.nextOrSame
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Calendar recurrence, independent of local notification time and time zone. */
+/**
+ * Calendar recurrence, independent of local notification time and time zone.
+ * Subtype serial names are part of the backup format.
+ */
 @Serializable
 sealed interface Recurrence {
-    @Serializable data object Daily : Recurrence
-    @Serializable data class EveryNDays(val n: Int, val anchor: LocalDate) : Recurrence {
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.Daily")
+    data object Daily : Recurrence
+
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.EveryNDays")
+    data class EveryNDays(val n: Int, val anchor: LocalDate) : Recurrence {
         init { require(n in 1..999) { "Day interval must be in 1..999" } }
     }
-    @Serializable data class Weekly(val day: DayOfWeek) : Recurrence
-    @Serializable data class MonthlyOnDay(val day: Int) : Recurrence {
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.Weekly")
+    data class Weekly(val day: DayOfWeek) : Recurrence
+
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.MonthlyOnDay")
+    data class MonthlyOnDay(val day: Int) : Recurrence {
         init { require(day in 1..31) { "Month day must be in 1..31" } }
     }
-    @Serializable data class EveryNMonths(val n: Int, val anchor: LocalDate) : Recurrence {
+
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.EveryNMonths")
+    data class EveryNMonths(val n: Int, val anchor: LocalDate) : Recurrence {
         init { require(n in 1..999) { "Month interval must be in 1..999" } }
     }
-    @Serializable data class Once(val date: LocalDate) : Recurrence
+
+    @Serializable
+    @SerialName("org.freeperiod.engine.Recurrence.Once")
+    data class Once(val date: LocalDate) : Recurrence
 }
 
 /** First occurrence at/after the threshold; month intervals always derive from the anchor. */

@@ -1,0 +1,59 @@
+
+
+onboarding_done
+
+accent*PLUM
+
+lock_enabled
+
+lock_timeout*FIVE_MINUTES
+
+period_reminder
+!
+period_reminder_days_before
+
+daily_reminder
+
+daily_reminder_time*08:15
+
+explicit_notifications
+
+last_notified_period_id *
+
+reminders_migrated
+=
+auto_backup_folder'*%content://example.invalid/tree/golden
+3
+auto_backup_folder_name*Archiv für Café 🌙
+
+auto_backup_interval*DAILY
+0
+auto_backup_password*synthetic-sealed-value
+ 
+auto_backup_last*
+2024-02-29
+
+auto_backup_failed
+
+	home_ring
+
+	supported
+
+
+theme_mode*DARK
+
+	first_use*
+2024-02-28
+
+rating_asked*
+2024-04-04
+
+rating_asks
+
+home_card_folded
+
+	tips_seen
+
+asked_end_for 
+
+asked_start_after +
