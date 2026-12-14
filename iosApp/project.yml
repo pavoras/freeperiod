@@ -16,20 +16,39 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         CODE_SIGNING_ALLOWED: "NO"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
-        FRAMEWORK_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"'
-        OTHER_LDFLAGS: "$(inherited) -framework FreePeriodShared"
+        FRAMEWORK_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/../spike/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"'
+        OTHER_LDFLAGS: "$(inherited) -framework FreePeriodSpike"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     preBuildScripts:
       - name: Build and embed Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/.."
-          ./gradlew -Pfreeperiod.ios=true :shared:embedAndSignAppleFrameworkForXcode
+          ./gradlew -Pfreeperiod.ios=true :spike:embedAndSignAppleFrameworkForXcode
+  FreePeriodUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: FreePeriod
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.freeperiod.app.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGNING_ALLOWED: "NO"
+        TEST_TARGET_NAME: FreePeriod
 schemes:
   FreePeriod:
     build:
       targets:
         FreePeriod: all
+    test:
+      targets:
+        - FreePeriodUITests

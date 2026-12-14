@@ -21,15 +21,6 @@ jobs:
         run: ./gradlew -Pfreeperiod.ios=true :shared:buildCryptoKitIosArm64 :shared:buildCryptoKitIosSimulatorArm64
       - name: Run shared tests and link the device framework
         run: ./gradlew --continue -Pfreeperiod.ios=true :shared:iosSimulatorArm64Test :shared:jvmTest :shared:linkDebugFrameworkIosArm64
-      - name: Generate the Xcode project
-        working-directory: iosApp
-        run: |
-          brew install xcodegen
-          xcodegen generate
-      - name: Build the simulator app
-        run: |
-          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
       - name: Upload shared test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -38,4 +29,89 @@ jobs:
           path: |
             shared/build/reports/tests/
             shared/build/test-results/
+          if-no-files-found: ignore
+
+  day-editor:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: en
+            test: testDayEditorSurvivesRestartInEnglish
+          - language: de
+            test: testDayEditorSurvivesRestartInGerman
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate the Xcode project
+        working-directory: iosApp
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Select and boot an iPhone simulator
+        id: simulator
+        run: |
+          simulator_id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(
+              device["udid"]
+              for runtime, simulators in devices.items() if ".iOS-" in runtime
+              for device in simulators if device["name"].startswith("iPhone")
+          ))
+          ')
+          echo "id=$simulator_id" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$simulator_id" -b
+      - name: Build the simulator app and UI tests
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
+            -destination 'id=${{ steps.simulator.outputs.id }}' \
+            -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Verify the day editor after restart
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
+            -destination 'id=${{ steps.simulator.outputs.id }}' \
+            -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData" \
+            -parallel-testing-enabled NO \
+            -only-testing:FreePeriodUITests/DayEditorTests/${{ matrix.test }} \
+            -resultBundlePath "$RUNNER_TEMP/DayEditor.xcresult" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test-without-building
+      - name: Print simulator crash reports
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results details --path "$RUNNER_TEMP/DayEditor.xcresult" 2>&1 | head -c 6000 || true
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 12000 "$f"
+          done
+          ls -la ~/Library/Logs/DiagnosticReports/ || true
+      - name: Export the editor screenshot
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/DayEditor.xcresult" \
+            --output-path "$RUNNER_TEMP/editor-attachments"
+      - name: Upload the editor screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-editor-${{ matrix.language }}
+          path: ${{ runner.temp }}/editor-attachments/*.png
+          if-no-files-found: error
+      - name: Upload failed UI test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-editor-results-${{ matrix.language }}
+          path: ${{ runner.temp }}/DayEditor.xcresult/
+          if-no-files-found: ignore
+      - name: Upload crash reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-editor-crashes-${{ matrix.language }}
+          path: ~/Library/Logs/DiagnosticReports/
           if-no-files-found: ignore

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_tab_entries">Einträge</string>
+    <string name="day_entry">Tageseintrag</string>
+    <string name="back">Zurück</string>
+    <string name="day_period_heading">Periode</string>
+    <string name="accessibility_on">Ein</string>
+    <string name="accessibility_off">Aus</string>
+    <string name="accessibility_selected">Ausgewählt</string>
+    <string name="accessibility_not_selected">Nicht ausgewählt</string>
+    <string name="entry_flow">Blutung</string>
+    <string name="entry_none">Keine</string>
+    <string name="flow_spotting">Spotting</string>
+    <string name="flow_light">Leicht</string>
+    <string name="flow_medium">Mittel</string>
+    <string name="flow_heavy">Stark</string>
+    <string name="entry_symptoms">Symptome</string>
+    <string name="symptom_cramps">Krämpfe</string>
+    <string name="symptom_headache">Kopf­schmerzen</string>
+    <string name="symptom_fatigue">Müdigkeit</string>
+    <string name="entry_note">Notiz</string>
+    <string name="settings_save">Speichern</string>
+    <string name="error_storage">Deine Daten konnten nicht geladen oder gespeichert werden. Versuche es bitte erneut.</string>
+    <plurals name="restore_days">
+        <item quantity="one">%1$d Tag erfasst</item>
+        <item quantity="other">%1$d Tage erfasst</item>
+    </plurals>
+</resources>
