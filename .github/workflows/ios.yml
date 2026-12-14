@@ -31,7 +31,7 @@ jobs:
       - name: Build the simulator app
         run: |
           xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -arch arm64 CODE_SIGNING_ALLOWED=NO build
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
       - name: Upload shared test reports
         if: failure()
         uses: actions/upload-artifact@v4
