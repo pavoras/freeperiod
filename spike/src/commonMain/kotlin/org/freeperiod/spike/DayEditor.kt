@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.freeperiod.spike.resources.Res
 import org.freeperiod.spike.resources.back
@@ -45,6 +46,7 @@ import org.freeperiod.spike.resources.settings_save
 import org.freeperiod.spike.resources.symptom_cramps
 import org.freeperiod.spike.resources.symptom_fatigue
 import org.freeperiod.spike.resources.symptom_headache
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val flowOptions = listOf(
@@ -117,13 +119,12 @@ private fun EntryFields(draft: DayLogEntity, enabled: Boolean, edit: ((DayLogEnt
         Text(stringResource(Res.string.entry_flow), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             flowOptions.forEach { (key, label) ->
-                FilterChip(
+                EntryChip(
+                    id = "flow-${key ?: "NONE"}",
+                    label = label,
                     selected = draft.flow == key,
-                    onClick = { edit { it.copy(flow = key) } },
                     enabled = enabled,
-                    label = { Text(stringResource(label)) },
-                    modifier = Modifier.testTag(stateTag("flow-${key ?: "NONE"}", draft.flow == key)),
-                )
+                ) { edit { it.copy(flow = key) } }
             }
         }
     }
@@ -133,20 +134,18 @@ private fun EntryFields(draft: DayLogEntity, enabled: Boolean, edit: ((DayLogEnt
         Text(stringResource(Res.string.entry_symptoms), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             symptomOptions.forEach { (key, label) ->
-                val selected = key in symptoms
-                FilterChip(
-                    selected = selected,
-                    onClick = {
-                        edit { entry ->
-                            val current = entry.symptomNames()
-                            val updated = if (key in current) current - key else current + key
-                            entry.copy(symptoms = updated.sorted().joinToString(";"))
-                        }
-                    },
+                EntryChip(
+                    id = "symptom-$key",
+                    label = label,
+                    selected = key in symptoms,
                     enabled = enabled,
-                    label = { Text(stringResource(label)) },
-                    modifier = Modifier.testTag(stateTag("symptom-$key", selected)),
-                )
+                ) {
+                    edit { entry ->
+                        val current = entry.symptomNames()
+                        val updated = if (key in current) current - key else current + key
+                        entry.copy(symptoms = updated.sorted().joinToString(";"))
+                    }
+                }
             }
         }
     }
@@ -159,7 +158,23 @@ private fun EntryFields(draft: DayLogEntity, enabled: Boolean, edit: ((DayLogEnt
         label = { Text(stringResource(Res.string.entry_note)) },
         enabled = enabled,
         minLines = 2,
-        modifier = Modifier.fillMaxWidth().testTag("entry-note"),
+        modifier = Modifier.fillMaxWidth().testTag("entry-note").semantics {
+            draft.note?.let { stateDescription = it }
+        },
+    )
+}
+
+@Composable
+private fun EntryChip(id: String, label: StringResource, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val text = stringResource(label)
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(text) },
+        modifier = Modifier.testTag(stateTag(id, selected)).semantics(mergeDescendants = true) {
+            contentDescription = text
+        },
     )
 }
 

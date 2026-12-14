@@ -1,8 +1,6 @@
 name: F-Droid APK comparison
 
 on:
-  push:
-    branches: ['ios*']
   pull_request:
     branches: [main]
   workflow_dispatch:
