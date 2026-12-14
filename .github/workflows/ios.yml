@@ -1,0 +1,41 @@
+name: iOS
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build CryptoKit bridges
+        run: ./gradlew -Pfreeperiod.ios=true :shared:buildCryptoKitIosArm64 :shared:buildCryptoKitIosSimulatorArm64
+      - name: Run shared tests and link the device framework
+        run: ./gradlew --continue -Pfreeperiod.ios=true :shared:iosSimulatorArm64Test :shared:jvmTest :shared:linkDebugFrameworkIosArm64
+      - name: Generate the Xcode project
+        working-directory: iosApp
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build the simulator app
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Upload shared test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-test-reports
+          path: |
+            shared/build/reports/tests/
+            shared/build/test-results/
+          if-no-files-found: ignore
