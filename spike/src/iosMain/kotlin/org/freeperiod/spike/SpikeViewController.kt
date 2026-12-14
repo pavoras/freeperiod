@@ -28,10 +28,10 @@ fun makeSpikeViewController(): UIViewController {
 
     val formatter = NSDateFormatter().apply {
         dateStyle = NSDateFormatterMediumStyle
-        timeZone = NSTimeZone.timeZoneWithName("UTC")
+        timeZone = NSTimeZone(name = "UTC")
     }
     val days = (20_800L downTo 20_798L).associateWith { epochDay ->
-        formatter.stringFromDate(NSDate(timeIntervalSince1970 = epochDay * 86_400.0))
+        formatter.stringFromDate(NSDate(timeIntervalSinceReferenceDate = epochDay * 86_400.0 - 978_307_200.0))
     }
     return ComposeUIViewController { SpikeApp(database.dayLogDao(), days) }
 }
