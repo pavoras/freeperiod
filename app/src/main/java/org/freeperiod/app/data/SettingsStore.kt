@@ -4,8 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
-import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDate as JavaLocalDate
+import java.time.LocalTime as JavaLocalTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.toKotlinLocalTime
 import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.ThemeMode
@@ -29,7 +35,7 @@ data class AppSettings(
     val periodReminder: Boolean = false,
     val periodReminderDaysBefore: Int = 2,
     val dailyReminder: Boolean = false,
-    val dailyReminderTime: LocalTime = LocalTime.of(20, 0),
+    val dailyReminderTime: LocalTime = LocalTime(20, 0),
     val explicitNotifications: Boolean = false,
     val lastNotifiedPeriodId: Long? = null,
     val remindersMigrated: Boolean = false,
@@ -82,7 +88,7 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
             prefs[periodReminder] = value.periodReminder
             prefs[periodReminderDaysBefore] = value.periodReminderDaysBefore
             prefs[dailyReminder] = value.dailyReminder
-            prefs[dailyReminderTime] = value.dailyReminderTime.toString()
+            prefs[dailyReminderTime] = value.dailyReminderTime.toJavaLocalTime().toString()
             prefs[explicitNotifications] = value.explicitNotifications
             value.lastNotifiedPeriodId?.let { prefs[lastNotifiedPeriodId] = it }
                 ?: prefs.remove(lastNotifiedPeriodId)
@@ -91,13 +97,13 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
             prefs.set(autoBackupFolderName, value.autoBackupFolderName)
             prefs[autoBackupInterval] = value.autoBackupInterval.name
             prefs.set(autoBackupPassword, value.autoBackupPassword)
-            prefs.set(autoBackupLast, value.autoBackupLast?.toString())
+            prefs.set(autoBackupLast, value.autoBackupLast?.toJavaLocalDate()?.toString())
             prefs[autoBackupFailed] = value.autoBackupFailed
             prefs[homeRing] = value.homeRing
             prefs[supported] = value.supported
             prefs[themeMode] = value.themeMode.name
-            prefs.set(firstUse, value.firstUse?.toString())
-            prefs.set(ratingAsked, value.ratingAsked?.toString())
+            prefs.set(firstUse, value.firstUse?.toJavaLocalDate()?.toString())
+            prefs.set(ratingAsked, value.ratingAsked?.toJavaLocalDate()?.toString())
             prefs[ratingAsks] = value.ratingAsks
             prefs[homeCardFolded] = value.homeCardFolded
             prefs[tipsSeen] = value.tipsSeen
@@ -127,7 +133,7 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
                 prefs[periodReminder] = period?.enabled ?: false
                 prefs[periodReminderDaysBefore] = period?.daysBefore ?: 2
                 prefs[dailyReminder] = daily?.enabled ?: false
-                prefs[dailyReminderTime] = (daily?.time ?: LocalTime.of(20, 0)).toString()
+                prefs[dailyReminderTime] = (daily?.time ?: LocalTime(20, 0)).toJavaLocalTime().toString()
             }
         }
     }
@@ -140,7 +146,7 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
         periodReminder = prefs[periodReminder] ?: false,
         periodReminderDaysBefore = prefs[periodReminderDaysBefore] ?: 2,
         dailyReminder = prefs[dailyReminder] ?: false,
-        dailyReminderTime = prefs[dailyReminderTime]?.let(LocalTime::parse) ?: LocalTime.of(20, 0),
+        dailyReminderTime = prefs[dailyReminderTime]?.let { JavaLocalTime.parse(it).toKotlinLocalTime() } ?: LocalTime(20, 0),
         explicitNotifications = prefs[explicitNotifications] ?: false,
         lastNotifiedPeriodId = prefs[lastNotifiedPeriodId],
         remindersMigrated = prefs[remindersMigrated] ?: false,
@@ -148,13 +154,13 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
         autoBackupFolderName = prefs[autoBackupFolderName],
         autoBackupInterval = AutoBackupInterval.entries.firstOrNull { it.name == prefs[autoBackupInterval] } ?: AutoBackupInterval.WEEKLY,
         autoBackupPassword = prefs[autoBackupPassword],
-        autoBackupLast = prefs[autoBackupLast]?.let(LocalDate::parse),
+        autoBackupLast = prefs[autoBackupLast]?.let(::parseDate),
         autoBackupFailed = prefs[autoBackupFailed] ?: false,
         homeRing = prefs[homeRing] ?: false,
         supported = prefs[supported] ?: false,
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs[themeMode] } ?: ThemeMode.SYSTEM,
-        firstUse = prefs[firstUse]?.let(LocalDate::parse),
-        ratingAsked = prefs[ratingAsked]?.let(LocalDate::parse),
+        firstUse = prefs[firstUse]?.let(::parseDate),
+        ratingAsked = prefs[ratingAsked]?.let(::parseDate),
         ratingAsks = prefs[ratingAsks] ?: 0,
         homeCardFolded = prefs[homeCardFolded] ?: false,
         tipsSeen = prefs[tipsSeen] ?: false,
@@ -165,6 +171,8 @@ class SettingsStore internal constructor(private val store: DataStore<Preference
     private fun MutablePreferences.set(key: Preferences.Key<String>, value: String?) {
         if (value == null) remove(key) else this[key] = value
     }
+
+    private fun parseDate(text: String): LocalDate = JavaLocalDate.parse(text).toKotlinLocalDate()
 
     private companion object {
         val onboardingDone = booleanPreferencesKey("onboarding_done")

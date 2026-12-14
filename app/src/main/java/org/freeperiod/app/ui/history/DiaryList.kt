@@ -23,13 +23,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpCard
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.app.ui.theme.*
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 
 /** One logged item on a diary card: its words and how it is drawn (an icon, or the flow and pain glyphs). */
@@ -41,7 +43,7 @@ internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, mo
     contentTop: Dp = 0.dp, list: LazyListState = rememberLazyListState()) {
     val locale = LocalConfiguration.current.locales[0]
     val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
-    val months = remember(state.diary) { state.diary.groupBy { YearMonth.from(it.log.date) } }
+    val months = remember(state.diary) { state.diary.groupBy { YearMonth.from(it.log.date.toJavaLocalDate()) } }
     val scope = rememberCoroutineScope()
     // Further down the list, one tap goes back to the newest entries.
     val scrolled by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 3 } }
@@ -95,7 +97,7 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
-                    Text(log.date.format(date), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
+                    Text(log.date.toJavaLocalDate().format(date), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
                     if (day.periodDay) Text(stringResource(R.string.diary_period_day),
                         Modifier.background(tones.accent.periodFill.copy(alpha = 0.25f), FpShapes.chip).padding(horizontal = 8.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall)

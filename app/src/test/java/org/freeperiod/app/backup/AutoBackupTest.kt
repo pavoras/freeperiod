@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.engine.DayLog
@@ -75,7 +76,7 @@ class AutoBackupTest : DatabaseTest() {
         assertEquals("Backups", device.autoBackupFolderName)
         assertEquals(AutoBackupInterval.DAILY, device.autoBackupInterval)
         assertNotEquals("secret-pass", device.autoBackupPassword)
-        assertEquals(now.toLocalDate(), device.autoBackupLast)
+        assertEquals(now.toLocalDate().toKotlinLocalDate(), device.autoBackupLast)
         assertFalse(device.autoBackupFailed)
         assertEquals(listOf("freeperiod-auto-2026-04-12-0900.fpbackup"), files.keys.toList())
         val decoded = BackupCodec.decode(files.values.single(), "secret-pass".toCharArray()) { today }
@@ -95,7 +96,7 @@ class AutoBackupTest : DatabaseTest() {
         now = now.plusDays(7)
         assertFalse(backup.run())
         assertTrue(settings.settings.first().autoBackupFailed)
-        assertEquals(LocalDateTime.of(2026, 4, 12, 9, 0).toLocalDate(), settings.settings.first().autoBackupLast)
+        assertEquals(LocalDateTime.of(2026, 4, 12, 9, 0).toLocalDate().toKotlinLocalDate(), settings.settings.first().autoBackupLast)
         keyLost = false
         unreachable = true
         assertFalse(backup.run())

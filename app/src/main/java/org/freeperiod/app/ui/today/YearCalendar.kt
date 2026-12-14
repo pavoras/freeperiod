@@ -23,12 +23,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
@@ -94,7 +95,7 @@ private fun MiniMonth(month: YearMonth, days: Map<LocalDate, DayMarks>, locale: 
                     val number = week * 7 + column - offset + 1
                     Box(Modifier.weight(1f).height(cell), contentAlignment = Alignment.Center) {
                         if (week < weeks && number in 1..month.lengthOfMonth()) {
-                            val marks = days[month.atDay(number)] ?: DayMarks(false, false, false, false)
+                            val marks = days[month.atDay(number).toKotlinLocalDate()] ?: DayMarks(false, false, false, false)
                             Canvas(Modifier.fillMaxSize()) {
                                 // A small gap between neighbours; expected days get a soft fill, as a dashed ring this
                                 // small would run through the numbers.

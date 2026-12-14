@@ -1,7 +1,7 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

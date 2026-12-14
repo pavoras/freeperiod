@@ -1,6 +1,8 @@
 package org.freeperiod.app.ui.settings
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.Period
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,14 +17,14 @@ class ImportScreenshotTest : SettingsScreenshotFixture() {
     @Test fun preview_enLight() = capture("import/preview_enLight", "Choose CSV file") {
         val periods = listOf("2026-01-02", "2026-02-01", "2026-03-03").map {
             val start = LocalDate.parse(it)
-            Period(0, start, start.plusDays(4))
+            Period(0, start, start.plus(4, DAY))
         }
         ImportScreen(ImportUiState(periods = periods), {}, {}, {}, {}, {})
     }
 
     @Test fun periodCalendar_enLight() = capture("import/periodCalendar_enLight", "File from another app") {
         val start = LocalDate.parse("2026-03-02")
-        ImportUiState(periods = listOf(Period(0, start, start.plusDays(4))), dayLogs = listOf(org.freeperiod.engine.DayLog(start, note = "tired")),
+        ImportUiState(periods = listOf(Period(0, start, start.plus(4, DAY))), dayLogs = listOf(org.freeperiod.engine.DayLog(start, note = "tired")),
             notice = org.freeperiod.app.R.string.import_period_calendar_partial, merges = true).let { ImportScreen(it, {}, {}, {}, {}, {}) }
     }
 

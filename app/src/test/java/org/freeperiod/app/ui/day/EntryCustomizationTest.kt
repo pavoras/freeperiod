@@ -9,7 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 class EntryCustomizationTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @Before fun theme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
-    private val today = LocalDate.of(2026, 10, 10)
+    private val today = LocalDate(2026, 10, 10)
 
     @Test fun oneToTenMoodsFitWithLargeText() = choicesFit("mood")
     @Test fun oneToTenPainItemsFitWithLargeText() = choicesFit("pain")

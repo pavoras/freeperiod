@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.settings
 
 import android.content.res.Resources
+import kotlinx.datetime.toJavaLocalTime
 import org.freeperiod.app.R
 import org.freeperiod.engine.*
 
@@ -15,5 +16,5 @@ internal fun reminderSummary(reminder: Reminder, resources: Resources): String {
         is Recurrence.EveryNMonths -> R.string.recurrence_months
         is Recurrence.Once -> R.string.recurrence_once
     })
-    return resources.getString(R.string.reminder_summary_time, rhythm, reminder.time.toString())
+    return resources.getString(R.string.reminder_summary_time, rhythm, reminder.time.toJavaLocalTime().toString())
 }

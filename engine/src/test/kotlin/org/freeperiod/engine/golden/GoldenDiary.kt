@@ -1,9 +1,12 @@
 package org.freeperiod.engine.golden
 
 import java.io.File
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 import org.freeperiod.engine.backup.BackupSettings
@@ -18,16 +21,16 @@ internal object GoldenDiary {
 
     val data = BackupData(
         periods = listOf(
-            Period(7, leapDay, leapDay.plusDays(2), CycleUse.EXCLUDE),
-            Period(42, today.minusDays(1), null, CycleUse.INCLUDE),
+            Period(7, leapDay, leapDay.plus(2, DAY), CycleUse.EXCLUDE),
+            Period(42, today.minus(1, DAY), null, CycleUse.INCLUDE),
         ),
         dayLogs = listOf(
             DayLog(leapDay, FlowLevel.HEAVY, Mood.GOOD, setOf(Symptom.CRAMPS, Symptom.BLOATING),
                 Pain.MODERATE, setOf(Sex.PROTECTED, Sex.UNPROTECTED), setOf(Discharge.CREAMY, Discharge.UNUSUAL),
                 "Café, \"déjà vu\" 🌙\nZeile 2 — it's fine.", setOf(11, 12, 14, 15), OvulationTest.NEGATIVE,
                 tagCounts = mapOf(12L to 3, 14L to 2), appetite = Appetite.HIGH, libido = Libido.LOW),
-            DayLog(leapDay.plusDays(1), flow = FlowLevel.LIGHT, mood = Mood.OKAY, note = "雨の日 ☔"),
-            DayLog(leapDay.plusDays(3), flow = FlowLevel.NONE, pain = Pain.NONE,
+            DayLog(leapDay.plus(1, DAY), flow = FlowLevel.LIGHT, mood = Mood.OKAY, note = "雨の日 ☔"),
+            DayLog(leapDay.plus(3, DAY), flow = FlowLevel.NONE, pain = Pain.NONE,
                 sex = setOf(Sex.NONE), discharge = setOf(Discharge.NONE), tagIds = setOf(13)),
         ),
         tags = listOf(
@@ -52,12 +55,12 @@ internal object GoldenDiary {
             UiOverride("category:ovulation_test", false, 6, chart = true),
         ),
         reminders = listOf(
-            Reminder(31, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(8, 15), true, daysBefore = 4),
-            Reminder(32, ReminderKind.CUSTOM, "Alle drei Tage", Recurrence.EveryNDays(3, leapDay), LocalTime.of(9, 0), false),
-            Reminder(33, ReminderKind.CUSTOM, "Wöchentlich", Recurrence.Weekly(DayOfWeek.THURSDAY), LocalTime.of(10, 5), true),
-            Reminder(34, ReminderKind.CUSTOM, "Monatsende", Recurrence.MonthlyOnDay(31), LocalTime.of(11, 30), true),
-            Reminder(35, ReminderKind.METHOD, null, Recurrence.EveryNMonths(2, leapDay), LocalTime.of(12, 0), true),
-            Reminder(36, ReminderKind.CUSTOM, "Einmal 🌙", Recurrence.Once(today), LocalTime.of(19, 40), true),
+            Reminder(31, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(8, 15), true, daysBefore = 4),
+            Reminder(32, ReminderKind.CUSTOM, "Alle drei Tage", Recurrence.EveryNDays(3, leapDay), LocalTime(9, 0), false),
+            Reminder(33, ReminderKind.CUSTOM, "Wöchentlich", Recurrence.Weekly(DayOfWeek.THURSDAY), LocalTime(10, 5), true),
+            Reminder(34, ReminderKind.CUSTOM, "Monatsende", Recurrence.MonthlyOnDay(31), LocalTime(11, 30), true),
+            Reminder(35, ReminderKind.METHOD, null, Recurrence.EveryNMonths(2, leapDay), LocalTime(12, 0), true),
+            Reminder(36, ReminderKind.CUSTOM, "Einmal 🌙", Recurrence.Once(today), LocalTime(19, 40), true),
         ),
         hintDismissals = setOf(7),
     )

@@ -12,12 +12,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.*
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
 import org.junit.*
 import org.junit.runner.RunWith
@@ -31,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 class SituationScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
     @Before fun setup() { compose.activity.setTheme(R.style.Theme_FreePeriod); Locale.setDefault(Locale.US) }
     @After fun reset() { Locale.setDefault(originalLocale) }
     @Test fun situationFertile_enLight() {

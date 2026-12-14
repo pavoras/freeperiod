@@ -22,11 +22,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.LocalDate as JavaLocalDate
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
@@ -121,8 +126,8 @@ private fun HistoryOverview(state: HistoryUiState, onInclude: (Long, Boolean) ->
                 if (excluded.isNotEmpty()) item {
                     Text(stringResource(R.string.history_visible_excluded), style = MaterialTheme.typography.titleMedium)
                     excluded.forEach { cycle ->
-                        FpSwitchRow(stringResource(R.string.history_excluded_row, cycle.start.format(dateFormat), cycle.length), false, !state.writing,
-                            { onInclude(cycle.startPeriodId, it) }, stringResource(R.string.history_toggle_label, cycle.start.format(dateFormat)))
+                        FpSwitchRow(stringResource(R.string.history_excluded_row, cycle.start.toJavaLocalDate().format(dateFormat), cycle.length), false, !state.writing,
+                            { onInclude(cycle.startPeriodId, it) }, stringResource(R.string.history_toggle_label, cycle.start.toJavaLocalDate().format(dateFormat)))
                     }
                 }
                 state.cycles.filter { it.startPeriodId in state.longCycleHintIds && it.startPeriodId in visibleIds }.forEach { cycle -> item(key = "hint:${cycle.startPeriodId}") {
@@ -163,15 +168,15 @@ internal fun CycleDetailsSheet(cycle: Cycle, enabled: Boolean, onInclude: (Long,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(FpSpacing.screen), verticalArrangement = Arrangement.spacedBy(FpSpacing.section)) {
             Text(stringResource(R.string.history_cycle_details), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.history_cycle_dates, cycle.start.format(date), cycle.nextStart.minusDays(1).format(date)))
+            Text(stringResource(R.string.history_cycle_dates, cycle.start.toJavaLocalDate().format(date), cycle.nextStart.minus(1, DAY).toJavaLocalDate().format(date)))
             Text(stringResource(R.string.history_cycle_days, cycle.length))
             cycle.periodLength?.let { length ->
                 Text(pluralStringResource(R.plurals.history_period_days, length, length))
-                Text(stringResource(R.string.history_period_dates, cycle.start.format(date), cycle.start.plusDays(length.toLong() - 1).format(date)))
+                Text(stringResource(R.string.history_period_dates, cycle.start.toJavaLocalDate().format(date), cycle.start.plus(length.toLong() - 1, DAY).toJavaLocalDate().format(date)))
             }
             cycle.ineligibleReason?.let { Text(stringResource(reasonLabel(it)), color = LocalDaylight.current.muted) }
             FpSwitchRow(stringResource(R.string.history_use_predictions), cycle.eligible, enabled, { onInclude(cycle.startPeriodId, it) },
-                stringResource(R.string.history_toggle_label, cycle.start.format(date)))
+                stringResource(R.string.history_toggle_label, cycle.start.toJavaLocalDate().format(date)))
             FpButton(onDismiss, Modifier.fillMaxWidth(), primary = false) { Text(stringResource(R.string.close)) }
         }
     }
@@ -179,8 +184,8 @@ internal fun CycleDetailsSheet(cycle: Cycle, enabled: Boolean, onInclude: (Long,
 
 @Composable
 private fun MonthlySymptoms(state: HistoryUiState) {
-    var monthDay by rememberSaveable { mutableLongStateOf(state.today.withDayOfMonth(1).toEpochDay()) }
-    val month = YearMonth.from(LocalDate.ofEpochDay(monthDay))
+    var monthDay by rememberSaveable { mutableLongStateOf(state.today.toJavaLocalDate().withDayOfMonth(1).toEpochDay()) }
+    val month = YearMonth.from(JavaLocalDate.ofEpochDay(monthDay))
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -188,7 +193,7 @@ private fun MonthlySymptoms(state: HistoryUiState) {
                 Icon(painterResource(R.drawable.ic_fp_previous), stringResource(R.string.history_previous_month))
             }
             Text(month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = { monthDay = month.plusMonths(1).atDay(1).toEpochDay() }, enabled = month < YearMonth.from(state.today)) {
+            IconButton(onClick = { monthDay = month.plusMonths(1).atDay(1).toEpochDay() }, enabled = month < YearMonth.from(state.today.toJavaLocalDate())) {
                 Icon(painterResource(R.drawable.ic_fp_next), stringResource(R.string.history_next_month))
             }
         }

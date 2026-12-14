@@ -4,7 +4,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.junit.Assert.*
 import org.junit.Rule
@@ -17,7 +20,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "en-rUS-w360dp-h800dp-xxhdpi")
 class OnboardingScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
     @Test fun welcomeShowsMedicalDisclaimerWithoutOpeningALink() {
         compose.setContent { FreePeriodTheme { OnboardingScreen(OnboardingUiState(today = today), OnboardingActions()) } }
         compose.waitForIdle()
@@ -29,7 +32,7 @@ class OnboardingScreenTest {
         compose.setContent { FreePeriodTheme {
             OnboardingScreen(state.value, OnboardingActions(range = { from, to ->
                 val start = minOf(from, to)
-                val days = generateSequence(start) { it.plusDays(1) }.takeWhile { it <= maxOf(from, to) }.toSet()
+                val days = generateSequence(start) { it.plus(1, DAY) }.takeWhile { it <= maxOf(from, to) }.toSet()
                 state.value = state.value.copy(selectedDays = state.value.selectedDays + days)
             }))
         } }
@@ -53,18 +56,18 @@ class OnboardingScreenTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(6, state.value.selectedDays.size)
-        assertEquals(LocalDate.of(2026, 3, 29), state.value.draftPeriods.single().start)
-        assertEquals(LocalDate.of(2026, 4, 3), state.value.draftPeriods.single().end)
+        assertEquals(LocalDate(2026, 3, 29), state.value.draftPeriods.single().start)
+        assertEquals(LocalDate(2026, 4, 3), state.value.draftPeriods.single().end)
     }
     @Test fun importedPeriodShowsMarkedInThePicker() {
-        val imported = org.freeperiod.engine.Period(0, today.minusDays(5), today.minusDays(3))
+        val imported = org.freeperiod.engine.Period(0, today.minus(5, DAY), today.minus(3, DAY))
         compose.setContent { FreePeriodTheme {
             OnboardingScreen(OnboardingUiState(page = 3, today = today, existingPeriods = listOf(imported)), OnboardingActions())
         } }
         compose.waitForIdle()
         compose.onNodeWithText("Your periods are saved.").assertExists()
-        compose.onNodeWithTag("picker-day-${today.minusDays(4)}").assertIsSelected().assertIsNotEnabled()
-        compose.onNodeWithTag("picker-day-${today.minusDays(2)}").assertIsNotSelected().assertIsEnabled()
+        compose.onNodeWithTag("picker-day-${today.minus(4, DAY)}").assertIsSelected().assertIsNotEnabled()
+        compose.onNodeWithTag("picker-day-${today.minus(2, DAY)}").assertIsNotSelected().assertIsEnabled()
     }
     @Test fun importActionOnPastPeriodsStep() {
         var imported = false

@@ -2,7 +2,7 @@
 
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 

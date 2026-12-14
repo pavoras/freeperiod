@@ -1,13 +1,13 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 import org.freeperiod.engine.export.CsvExport
 import org.junit.Assert.*
 import org.junit.Test
 
 class CsvDiaryTest {
-    private val today = LocalDate.of(2026, 10, 10)
+    private val today = LocalDate(2026, 10, 10)
     @Test fun severalBuiltInsAndEscapedOwnItemsRoundTripRegardlessOfChoiceSetting() {
         val categories = listOf(CustomCategory(1, "Sex", "builtin:sex", 0, false, singleChoice = true),
             CustomCategory(2, "Discharge", "builtin:discharge", 0, false, singleChoice = true))
@@ -46,7 +46,7 @@ class CsvDiaryTest {
         assertEquals(setOf(CsvDateFormat.DAY_MONTH_YEAR, CsvDateFormat.MONTH_DAY_YEAR),
             (CsvImport.parse(csv) as CsvImportResult.NeedsFormat).formats.toSet())
         val restored = CsvImport.parse(csv, CsvDateFormat.DAY_MONTH_YEAR) as CsvImportResult.Parsed
-        assertEquals(LocalDate.of(2026, 4, 3), restored.dayLogs.single().date)
+        assertEquals(LocalDate(2026, 4, 3), restored.dayLogs.single().date)
     }
 
     @Test fun notesAndNamesWithSeparatorsOrEnumNamesRoundTrip() {

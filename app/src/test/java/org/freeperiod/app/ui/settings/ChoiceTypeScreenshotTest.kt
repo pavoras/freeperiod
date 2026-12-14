@@ -6,8 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.day.DayEntryActions
 import org.freeperiod.app.ui.day.DayEntrySheet
@@ -33,7 +33,7 @@ class ChoiceTypeScreenshotTest {
     @Before fun theme() { compose.activity.setTheme(R.style.Theme_FreePeriod); Locale.setDefault(Locale.US) }
     private val originalLocale = Locale.getDefault()
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
 
     @Test fun dischargeEditor_enLight() = editor("enLight", "en-US")
 

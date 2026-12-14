@@ -1,12 +1,12 @@
 package org.freeperiod.engine.backup
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test
 
 class BackupValidationTest {
-    private val today = LocalDate.of(2026, 4, 12)
+    private val today = LocalDate(2026, 4, 12)
     private val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false))
     @Test fun validatesSchemaTwoAndThreeForRepositoryRestore() {
         assertTrue(validBackup(data, today))

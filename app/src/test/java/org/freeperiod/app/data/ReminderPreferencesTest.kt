@@ -2,9 +2,11 @@ package org.freeperiod.app.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
-import java.time.LocalTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 import org.junit.*
 import org.junit.Assert.*
@@ -29,12 +31,12 @@ class ReminderPreferencesTest : DatabaseTest() {
 
     @Test fun reminderPrefsMigrateOnce() = runBlocking {
         settings.update { it.copy(periodReminder = true, periodReminderDaysBefore = 4,
-            dailyReminder = true, dailyReminderTime = LocalTime.of(8, 15)) }
+            dailyReminder = true, dailyReminderTime = LocalTime(8, 15)) }
         settings.migrateReminders(repository)
         val before = repository.snapshot().reminders
         assertEquals(2, before.size)
         assertEquals(4, before.single { it.kind == ReminderKind.PERIOD_DUE }.daysBefore)
-        assertEquals(LocalTime.of(8, 15), before.single { it.kind == ReminderKind.DAILY_LOG }.time)
+        assertEquals(LocalTime(8, 15), before.single { it.kind == ReminderKind.DAILY_LOG }.time)
         assertTrue(before.all { it.enabled })
         assertTrue(settings.settings.first().remindersMigrated)
         settings.migrateReminders(repository)
@@ -52,7 +54,7 @@ class ReminderPreferencesTest : DatabaseTest() {
 
     @Test fun legacyControlsUpdateTableWithoutRevertingRestore() = runBlocking {
         settings.migrateReminders(repository)
-        settings.update { it.copy(dailyReminder = true, dailyReminderTime = LocalTime.of(9, 30)) }
+        settings.update { it.copy(dailyReminder = true, dailyReminderTime = LocalTime(9, 30)) }
         assertTrue(repository.snapshot().reminders.single { it.kind == ReminderKind.DAILY_LOG }.enabled)
         val restored = repository.snapshot().copy(reminders = emptyList())
         repository.replaceAll(restored)
@@ -71,17 +73,17 @@ class ReminderPreferencesTest : DatabaseTest() {
     @Test fun restoreSynchronizesLegacyControlsWithoutChangingRows() = runBlocking {
         settings.migrateReminders(repository)
         val data = repository.snapshot().copy(reminders = listOf(
-            Reminder(8, ReminderKind.DAILY_LOG, "Diary", Recurrence.Weekly(java.time.DayOfWeek.MONDAY), LocalTime.of(8, 15), true),
+            Reminder(8, ReminderKind.DAILY_LOG, "Diary", Recurrence.Weekly(DayOfWeek.MONDAY), LocalTime(8, 15), true),
         ))
         val restoring = Repository(db, clock = { today }, afterRestore = { restored -> settings.resetReminderDelivery(restored.reminders) })
         restoring.replaceAll(data)
         assertEquals(data, repository.snapshot())
         assertTrue(settings.settings.first().dailyReminder)
-        assertEquals(LocalTime.of(8, 15), settings.settings.first().dailyReminderTime)
+        assertEquals(LocalTime(8, 15), settings.settings.first().dailyReminderTime)
         assertFalse(settings.settings.first().periodReminder)
         settings.update { it.copy(dailyReminder = false) }
         assertFalse(repository.snapshot().reminders.single().enabled)
-        assertEquals(Recurrence.Weekly(java.time.DayOfWeek.MONDAY), repository.snapshot().reminders.single().recurrence)
+        assertEquals(Recurrence.Weekly(DayOfWeek.MONDAY), repository.snapshot().reminders.single().recurrence)
     }
 
     @Test fun failedReminderWriteKeepsPreferences() = runBlocking {

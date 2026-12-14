@@ -2,7 +2,7 @@ package org.freeperiod.app
 
 import android.content.Context
 import androidx.room.Room
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.data.db.FreePeriodDatabase
@@ -25,7 +25,7 @@ import org.freeperiod.engine.predictionMode
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
-    val clock: () -> LocalDate = { LocalDate.now() }
+    val clock: () -> LocalDate = { currentDate() }
     private val database = Room.databaseBuilder(context.applicationContext,
         FreePeriodDatabase::class.java, "freeperiod.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
     val settings = SettingsStore(context)

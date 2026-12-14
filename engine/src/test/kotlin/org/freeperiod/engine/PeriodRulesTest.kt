@@ -1,6 +1,8 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -8,7 +10,7 @@ class PeriodRulesTest {
     private fun d(value: String) = LocalDate.parse("2026-$value")
     private fun p(id: Long, start: String, end: String? = null, use: CycleUse = CycleUse.AUTO) =
         Period(id, d(start), end?.let(::d), use)
-    private fun today(periods: List<Period>) = periods.maxOf { it.start }.plusDays(10)
+    private fun today(periods: List<Period>) = periods.maxOf { it.start }.plus(10, DAY)
 
     @Test fun overlapIsRejected() {
         val periods = listOf(p(1, "03-01", "03-05"))
@@ -54,7 +56,7 @@ class PeriodRulesTest {
         )
         cases.forEach { (length, use, reason) ->
             val start = d("01-01")
-            val cycle = PeriodRules.cycles(listOf(Period(1, start, start.plusDays(4), use), Period(2, start.plusDays(length.toLong()), null))).single()
+            val cycle = PeriodRules.cycles(listOf(Period(1, start, start.plus(4, DAY), use), Period(2, start.plus(length.toLong(), DAY), null))).single()
             assertEquals(reason, cycle.ineligibleReason)
             assertEquals(reason == null, cycle.eligible)
         }
@@ -99,7 +101,7 @@ class PeriodRulesTest {
         assertEquals(periods[0], PeriodRules.periodOn(periods, d("03-05"), today(periods)))
         assertNull(PeriodRules.periodOn(periods, d("03-06"), today(periods)))
         assertEquals(periods[1], PeriodRules.periodOn(periods, today(periods), today(periods)))
-        assertNull(PeriodRules.periodOn(periods, today(periods).plusDays(1), today(periods)))
+        assertNull(PeriodRules.periodOn(periods, today(periods).plus(1, DAY), today(periods)))
     }
 
     @Test fun usualLimitIsMeanPlusTwoSigmaWithTwoDaysAtLeast() {

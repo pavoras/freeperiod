@@ -2,6 +2,9 @@ package org.freeperiod.app.data
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.minus
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -44,10 +47,10 @@ class DayLogDaoTest : DatabaseTest() {
         val a = repository.addTag("Exercise")
         val b = repository.addTag("Travel")
         repository.saveDayLog(DayLog(today, tagIds = setOf(a.id, b.id)))
-        repository.saveDayLog(DayLog(today.minusDays(1), tagIds = setOf(b.id)))
+        repository.saveDayLog(DayLog(today.minus(1, DAY), tagIds = setOf(b.id)))
         val logs = repository.dayLogs.first()
         assertEquals(setOf(a.id, b.id), logs[today]?.tagIds)
-        assertEquals(setOf(b.id), logs[today.minusDays(1)]?.tagIds)
+        assertEquals(setOf(b.id), logs[today.minus(1, DAY)]?.tagIds)
         repository.saveDayLog(DayLog(today, tagIds = setOf(a.id)))
         assertEquals(setOf(a.id), repository.dayLogs.first()[today]?.tagIds)
     }

@@ -1,6 +1,8 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -68,7 +70,7 @@ object FloImport {
         days.mapNotNull { (day, level) ->
             val flow = when ((level as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt()) {
                 1 -> FlowLevel.LIGHT; 2 -> FlowLevel.MEDIUM; 3 -> FlowLevel.HEAVY; else -> null }
-            val date = day.toLongOrNull()?.takeIf { it in 0..60 }?.let { start.plusDays(it) }
+            val date = day.toLongOrNull()?.takeIf { it in 0..60 }?.let { start.plus(it, DAY) }
             if (flow == null || date == null || date > today) null else DayLog(date, flow = flow)
         }
     }.distinctBy { it.date }.sortedBy { it.date }

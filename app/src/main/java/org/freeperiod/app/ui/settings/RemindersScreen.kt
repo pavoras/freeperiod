@@ -12,11 +12,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaDayOfWeek
+import kotlinx.datetime.toJavaLocalTime
+import kotlinx.datetime.toKotlinLocalTime
 import org.freeperiod.app.ui.theme.LocalDaylight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import java.time.*
 import java.time.format.TextStyle
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
@@ -106,10 +110,10 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
     var dateText by rememberSaveable(reminder.id) { mutableStateOf((reminder.recurrence as? Recurrence.Once)?.date?.takeIf { reminder.id != 0L }?.toString().orEmpty()) }
     var day by rememberSaveable(reminder.id) { mutableStateOf(((reminder.recurrence as? Recurrence.MonthlyOnDay)?.day ?: today.dayOfMonth).toString()) }
     var weekday by rememberSaveable(reminder.id) { mutableStateOf((reminder.recurrence as? Recurrence.Weekly)?.day ?: today.dayOfWeek) }
-    var time by rememberSaveable(reminder.id) { mutableStateOf(reminder.time.toString()) }
+    var time by rememberSaveable(reminder.id) { mutableStateOf(reminder.time.toJavaLocalTime().toString()) }
     var before by rememberSaveable(reminder.id) { mutableStateOf((reminder.daysBefore ?: 2).toString()) }
     var enabled by rememberSaveable(reminder.id) { mutableStateOf(reminder.enabled) }
-    val parsedTime = runCatching { LocalTime.parse(time) }.getOrNull()
+    val parsedTime = runCatching { java.time.LocalTime.parse(time).toKotlinLocalTime() }.getOrNull()
     val recurrence = if (kind == ReminderKind.PERIOD_DUE) Recurrence.Daily else runCatching {
         when (rhythm) {
             Rhythm.DAILY -> Recurrence.Daily
@@ -152,7 +156,7 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
                         Text(stringResource(R.string.date_format_hint), style = MaterialTheme.typography.bodySmall, color = t.muted)
                     }
                     if (rhythm == Rhythm.WEEKLY) SettingsPickerRow(stringResource(R.string.reminder_weekday),
-                        weekday.getDisplayName(TextStyle.FULL, locale), { picker = ReminderPicker.WEEKDAY })
+                        weekday.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale), { picker = ReminderPicker.WEEKDAY })
                 }
                 SettingsTextField(time, { time = it }, stringResource(R.string.reminder_time_format), KeyboardType.Ascii)
             }
@@ -170,7 +174,7 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
         ReminderPicker.RHYTHM -> SettingsChoiceSheet(stringResource(R.string.reminder_recurrence), Rhythm.entries, rhythm,
             { stringResource(it.label()) }, { picker = null }) { rhythm = it; picker = null }
         ReminderPicker.WEEKDAY -> SettingsChoiceSheet(stringResource(R.string.reminder_weekday), DayOfWeek.entries, weekday,
-            { it.getDisplayName(TextStyle.FULL, locale) }, { picker = null }) { weekday = it; picker = null }
+            { it.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale) }, { picker = null }) { weekday = it; picker = null }
         null -> Unit
     }
 }

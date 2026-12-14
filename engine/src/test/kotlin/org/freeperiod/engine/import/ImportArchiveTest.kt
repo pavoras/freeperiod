@@ -1,6 +1,6 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.FlowLevel
 import org.freeperiod.engine.Mood
 import org.freeperiod.engine.Period

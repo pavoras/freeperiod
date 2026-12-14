@@ -1,11 +1,11 @@
 ﻿package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
 
 class ModelTest {
-    private val date = LocalDate.of(2026, 3, 1)
+    private val date = LocalDate(2026, 3, 1)
 
     @Test fun emptyDayHasNoLoggedFields() {
         assertTrue(DayLog(date).isEmpty())

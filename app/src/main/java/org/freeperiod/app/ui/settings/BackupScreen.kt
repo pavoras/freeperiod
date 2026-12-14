@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.ui.components.*
@@ -139,7 +140,7 @@ private fun AutoBackupSection(state: AutoBackupUiState, actions: AutoBackupActio
         Text(stringResource(R.string.auto_backup_status, stringResource(intervalLabel(state.interval)), state.folderName.orEmpty()),
             style = MaterialTheme.typography.bodyLarge)
         Text(state.last?.let { stringResource(R.string.auto_backup_last,
-            it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))) }
+            it.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))) }
             ?: stringResource(R.string.auto_backup_none_yet), style = MaterialTheme.typography.bodyMedium, color = t.muted)
         if (state.failed) Text(stringResource(R.string.auto_backup_failed), color = MaterialTheme.colorScheme.error)
     } else {

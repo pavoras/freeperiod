@@ -8,11 +8,22 @@ import androidx.work.*
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.io.File
-import java.time.*
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlinx.coroutines.*
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.toKotlinLocalTime
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.FreePeriodApp
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupSettings
 import org.junit.*
@@ -49,11 +60,11 @@ class ReminderWorkerTest : DatabaseTest() {
                 if (notificationsEnabled) posted += reminder.id
                 return notificationsEnabled
             }
-        }) { now.toLocalDate() }
+        }) { now.toLocalDate().toKotlinLocalDate() }
     }
     @After fun closeStore() = runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
     private suspend fun daily(recurrence: Recurrence = Recurrence.Daily) = repository.saveReminder(
-        Reminder(0, ReminderKind.DAILY_LOG, null, recurrence, LocalTime.of(20, 0), true))
+        Reminder(0, ReminderKind.DAILY_LOG, null, recurrence, LocalTime(20, 0), true))
     private fun active() = work.getWorkInfosByTag(ReminderScheduler.TAG).get().filter { !it.state.isFinished }
     private fun worker(id: Long, date: LocalDate): ScheduledReminderWorker = TestListenableWorkerBuilder<ScheduledReminderWorker>(context)
         .setInputData(workDataOf("reminderId" to id, "date" to date.toEpochDay()))
@@ -68,18 +79,18 @@ class ReminderWorkerTest : DatabaseTest() {
         assertEquals(ListenableWorker.Result.success(), worker(reminder.id, today).doWork())
         assertEquals(listOf(reminder.id), posted)
         assertEquals(today, repository.lastDeliveredDate(reminder.id))
-        assertTrue(active().single().tags.contains(ReminderScheduler.workName(reminder.id, today.plusDays(1))))
+        assertTrue(active().single().tags.contains(ReminderScheduler.workName(reminder.id, today.plus(1, DAY))))
         worker(reminder.id, today).doWork()
         assertEquals(1, posted.size)
     }
     @Test fun everyNMonthsNoDrift() = runBlocking {
-        val recurrence = Recurrence.EveryNMonths(3, LocalDate.of(2026, 1, 31))
+        val recurrence = Recurrence.EveryNMonths(3, LocalDate(2026, 1, 31))
         val reminder = daily(recurrence)
-        val expected = listOf(LocalDate.of(2026, 4, 30), LocalDate.of(2026, 7, 31), LocalDate.of(2026, 10, 31))
+        val expected = listOf(LocalDate(2026, 4, 30), LocalDate(2026, 7, 31), LocalDate(2026, 10, 31))
         for (date in expected) {
             scheduler.reconcile(repository)
             assertTrue(active().single().tags.contains(ReminderScheduler.workName(reminder.id, date)))
-            now = date.atTime(20, 1).atZone(now.zone)
+            now = date.toJavaLocalDate().atTime(20, 1).atZone(now.zone)
             worker(reminder.id, date).doWork()
         }
         assertEquals(3, posted.size)
@@ -103,13 +114,13 @@ class ReminderWorkerTest : DatabaseTest() {
         assertTrue(active().isEmpty())
     }
     @Test fun periodSuppressedForEveryIncompatibleSituation() = runBlocking {
-        repository.addPeriod(today.minusDays(23), today.minusDays(19)).getOrThrow()
+        repository.addPeriod(today.minus(23, DAY), today.minus(19, DAY)).getOrThrow()
         repository.updateDomainSettings(BackupSettings(28, false))
-        val reminder = repository.saveReminder(Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0), true, 2))
+        val reminder = repository.saveReminder(Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0), true, 2))
         val situations = listOf(Situation(phase = LifePhase.PREGNANT), Situation(phase = LifePhase.POSTPARTUM),
             Situation(phase = LifePhase.MENOPAUSE), Situation(method = Method.PILL_COMBINED),
-            Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.minusDays(1), 21, 7)),
-            Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.minusDays(1), 28, 0)))
+            Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.minus(1, DAY), 21, 7)),
+            Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today.minus(1, DAY), 28, 0)))
         for (situation in situations) {
             repository.updateSituation(situation); scheduler.reconcile(repository)
             assertTrue(active().isEmpty())
@@ -118,9 +129,9 @@ class ReminderWorkerTest : DatabaseTest() {
         assertTrue(posted.isEmpty())
     }
     @Test fun periodPostsOncePerOccurrence() = runBlocking {
-        repository.addPeriod(today.minusDays(23), today.minusDays(19)).getOrThrow()
+        repository.addPeriod(today.minus(23, DAY), today.minus(19, DAY)).getOrThrow()
         repository.updateDomainSettings(BackupSettings(28, false))
-        val reminder = repository.saveReminder(Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(20, 0), true, 2))
+        val reminder = repository.saveReminder(Reminder(0, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(20, 0), true, 2))
         val occurrence = requireNotNull(reminderOccurrence(reminder, repository.snapshot(), now, null))
         delivery.deliver(reminder.id, occurrence.date); delivery.deliver(reminder.id, occurrence.date)
         assertEquals(listOf(reminder.id), posted)
@@ -140,9 +151,9 @@ class ReminderWorkerTest : DatabaseTest() {
     }
     @Test fun dstGapAndOverlapUseCalendarRules() {
         val berlin = ZoneId.of("Europe/Berlin")
-        val gap = nextReminderTime(Recurrence.Daily, LocalTime.of(2, 30), ZonedDateTime.of(2026, 3, 28, 21, 0, 0, 0, berlin))!!
-        assertEquals(LocalTime.of(3, 30), gap.toLocalTime())
-        val overlap = nextReminderTime(Recurrence.Daily, LocalTime.of(2, 30), ZonedDateTime.of(2026, 10, 24, 21, 0, 0, 0, berlin))!!
+        val gap = nextReminderTime(Recurrence.Daily, LocalTime(2, 30), ZonedDateTime.of(2026, 3, 28, 21, 0, 0, 0, berlin))!!
+        assertEquals(LocalTime(3, 30), gap.toLocalTime().toKotlinLocalTime())
+        val overlap = nextReminderTime(Recurrence.Daily, LocalTime(2, 30), ZonedDateTime.of(2026, 10, 24, 21, 0, 0, 0, berlin))!!
         assertEquals(ZoneOffset.ofHours(2), overlap.offset)
     }
 }

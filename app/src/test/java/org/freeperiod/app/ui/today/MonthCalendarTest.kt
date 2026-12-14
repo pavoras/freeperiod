@@ -5,9 +5,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.junit.Assert.*
 import org.junit.Rule
@@ -22,11 +24,11 @@ class MonthCalendarTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun independentFlagsAreDescribedAndDayIsClickable() {
-        val date = LocalDate.of(2026, 4, 12)
+        val date = LocalDate(2026, 4, 12)
         var selected: LocalDate? = null
         compose.setContent {
             FreePeriodTheme {
-                MonthCalendar(YearMonth.from(date), mapOf(date to DayMarks(true, true, true, true, higherChance = true)),
+                MonthCalendar(YearMonth.from(date.toJavaLocalDate()), mapOf(date to DayMarks(true, true, true, true, higherChance = true)),
                     {}, { selected = it }, locale = Locale.US)
             }
         }
@@ -37,11 +39,11 @@ class MonthCalendarTest {
     }
 
     @Test fun jumpScrollsBackToToday() {
-        val today = LocalDate.of(2026, 4, 12)
-        val days = calendarMonths(YearMonth.from(today)).flatMap { month -> (1..month.lengthOfMonth()).map { month.atDay(it) } }
+        val today = LocalDate(2026, 4, 12)
+        val days = calendarMonths(YearMonth.from(today.toJavaLocalDate())).flatMap { month -> (1..month.lengthOfMonth()).map { month.atDay(it).toKotlinLocalDate() } }
             .associateWith { DayMarks(false, false, false, it == today) }
         var jump by androidx.compose.runtime.mutableIntStateOf(0)
-        compose.setContent { FreePeriodTheme { MonthCalendar(YearMonth.from(today).minusMonths(5), days, {}, {}, locale = Locale.US, jump = jump) } }
+        compose.setContent { FreePeriodTheme { MonthCalendar(YearMonth.from(today.toJavaLocalDate()).minusMonths(5), days, {}, {}, locale = Locale.US, jump = jump) } }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("12 April 2026, today").assertDoesNotExist()
         jump = 1

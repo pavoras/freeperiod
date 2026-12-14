@@ -1,6 +1,8 @@
 package org.freeperiod.app.data
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.minus
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.engine.*
 import org.freeperiod.engine.export.CsvExport
@@ -24,7 +26,7 @@ class CustomizationV3Test : DatabaseTest() {
     @Test fun deletingUsedItemsArchivesAndUnusedItemsAreRemoved() = runBlocking {
         val used = repository.addBuiltInItem("mood", "Calm", "calm", "Mood")
         val unused = repository.addBuiltInItem("mood", "Excited", "sparkles", "Mood")
-        repository.saveDayLog(DayLog(today.minusDays(1), tagIds = setOf(used.id)))
+        repository.saveDayLog(DayLog(today.minus(1, DAY), tagIds = setOf(used.id)))
         repository.setUiOverride(UiOverride("tag:${unused.id}", false, 2))
         repository.deleteItem(used.id)
         repository.deleteItem(unused.id)
@@ -33,7 +35,7 @@ class CustomizationV3Test : DatabaseTest() {
         assertTrue(data.overrides.isEmpty())
         val current = dayEntryState(data, today, today)
         assertTrue(current.visibleTags(builtInCategories.first { it.key == "mood" }).isEmpty())
-        val past = dayEntryState(data, today.minusDays(1), today)
+        val past = dayEntryState(data, today.minus(1, DAY), today)
         assertEquals(used.id, past.visibleTags(builtInCategories.first { it.key == "mood" }).single().id)
     }
 
@@ -66,12 +68,12 @@ class CustomizationV3Test : DatabaseTest() {
 
     @Test fun deletingForeverRemovesItemsFromPastDaysAndDropsEmptyDays() = runBlocking {
         val calm = repository.addBuiltInItem("mood", "Calm", "calm", "Mood")
-        repository.saveDayLog(DayLog(today.minusDays(2), tagIds = setOf(calm.id)))
-        repository.saveDayLog(DayLog(today.minusDays(1), symptoms = setOf(Symptom.CRAMPS), tagIds = setOf(calm.id)))
+        repository.saveDayLog(DayLog(today.minus(2, DAY), tagIds = setOf(calm.id)))
+        repository.saveDayLog(DayLog(today.minus(1, DAY), symptoms = setOf(Symptom.CRAMPS), tagIds = setOf(calm.id)))
         repository.deleteItem(calm.id)
         repository.deleteItemsForever(setOf(calm.id))
         val data = repository.snapshot()
-        assertEquals(listOf(DayLog(today.minusDays(1), symptoms = setOf(Symptom.CRAMPS))), data.dayLogs)
+        assertEquals(listOf(DayLog(today.minus(1, DAY), symptoms = setOf(Symptom.CRAMPS))), data.dayLogs)
         assertTrue(data.tags.isEmpty())
     }
 
@@ -79,7 +81,7 @@ class CustomizationV3Test : DatabaseTest() {
         val category = repository.addCustomCategory("Activities")
         val walk = repository.addTag("Walk", category.id)
         val other = repository.addTag("Read")
-        repository.saveDayLog(DayLog(today.minusDays(1), tagIds = setOf(walk.id, other.id)))
+        repository.saveDayLog(DayLog(today.minus(1, DAY), tagIds = setOf(walk.id, other.id)))
         repository.setUiOverride(UiOverride("customCategory:${category.id}", true, 3))
         repository.updateCustomCategory(category.copy(archived = true))
         repository.deleteCustomCategory(category.id)
@@ -106,12 +108,12 @@ class CustomizationV3Test : DatabaseTest() {
 
     @Test fun hiddenPastItemsAndCategoriesRemainReadableInUserOrder() = runBlocking {
         val own = repository.addBuiltInItem("mood", "Calm", "calm", "Mood")
-        repository.saveDayLog(DayLog(today.minusDays(1), mood = Mood.GOOD, symptoms = setOf(Symptom.CRAMPS)))
+        repository.saveDayLog(DayLog(today.minus(1, DAY), mood = Mood.GOOD, symptoms = setOf(Symptom.CRAMPS)))
         repository.setUiOverride(UiOverride("category:mood", true, 0, "Feelings", "calm"))
         repository.setUiOverride(UiOverride("item:mood:GOOD", true, -1, "Content", "leaf"))
         repository.setUiOverride(UiOverride("tag:${own.id}", false, -2))
         val data = repository.snapshot()
-        val past = dayEntryState(data, today.minusDays(1), today)
+        val past = dayEntryState(data, today.minus(1, DAY), today)
         val mood = entryCategories(past).single { it.key == "mood" }
         assertEquals(listOf("tag:${own.id}", "item:mood:GOOD"), past.entryItems(mood).take(2).map { it.key })
         assertFalse(entryCategories(dayEntryState(data, today, today)).any { it.key == "mood" })
@@ -121,7 +123,7 @@ class CustomizationV3Test : DatabaseTest() {
         val category = repository.addCustomCategory("Activities")
         val walk = repository.addTag("Walk", category.id)
         val run = repository.addTag("Run", category.id)
-        val log = DayLog(today.minusDays(1), tagIds = setOf(walk.id, run.id))
+        val log = DayLog(today.minus(1, DAY), tagIds = setOf(walk.id, run.id))
         repository.saveDayLog(log)
         repository.updateCustomCategory(category.copy(singleChoice = true))
         assertEquals(log, repository.snapshot().dayLogs.single())

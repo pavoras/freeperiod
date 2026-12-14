@@ -1,6 +1,6 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
 

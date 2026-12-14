@@ -1,6 +1,8 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -21,8 +23,8 @@ class PillScheduleTest {
     }
 
     @Test fun futurePackStartHasNoBreakYet() {
-        assertNull(pill.breakDaysAround(d("01-01").minusDays(1)))
-        assertNull(pill.packDay(d("01-01").minusDays(1)))
+        assertNull(pill.breakDaysAround(d("01-01").minus(1, DAY)))
+        assertNull(pill.packDay(d("01-01").minus(1, DAY)))
     }
 
     @Test fun validatesRanges() {

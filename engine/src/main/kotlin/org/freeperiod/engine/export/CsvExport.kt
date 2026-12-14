@@ -1,7 +1,9 @@
 package org.freeperiod.engine.export
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.CustomCategory
 import org.freeperiod.engine.Period
@@ -22,7 +24,7 @@ object CsvExport {
     fun export(periods: List<Period>, logs: List<DayLog>, tags: List<Tag>, customCategories: List<CustomCategory> = emptyList(),
         today: LocalDate): String {
         val periodDays = periods.flatMap { period ->
-            generateSequence(period.start) { it.plusDays(1) }.takeWhile { it <= (period.end ?: today) }.toList()
+            generateSequence(period.start) { it.plus(1, DAY) }.takeWhile { it <= (period.end ?: today) }.toList()
         }.toSet()
         val byDate = logs.associateBy { it.date }
         val byId = tags.associateBy { it.id }
@@ -39,7 +41,7 @@ object CsvExport {
                 fun several(field: String, values: Set<Enum<*>>) = (values.sortedBy { it.ordinal }.map(::name) +
                     own(field).map { csvItemName(it.name, builtInNames(field)) }).joinToString(";")
                 appendRow(listOf(
-                    date.toString(), if (date in periodDays) "yes" else "", name(log.flow), single("mood", log.mood), single("pain", log.pain),
+                    date.isoDate(), if (date in periodDays) "yes" else "", name(log.flow), single("mood", log.mood), single("pain", log.pain),
                     several("sex", log.sex), several("discharge", log.discharge),
                     (log.symptoms.sortedBy { it.name }.map(::name) + own("symptoms").map { csvItemName(it.name, builtInNames("symptoms")) }).joinToString(";"),
                     log.tagIds.sorted().mapNotNull { byId[it]?.takeIf { it.categoryId == null }?.name?.let { csvItemName(it) } }.joinToString(";"), log.note.orEmpty(),

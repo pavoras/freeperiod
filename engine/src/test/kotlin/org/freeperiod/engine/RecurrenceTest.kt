@@ -1,7 +1,10 @@
 package org.freeperiod.engine
 
-import java.time.DayOfWeek
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -30,15 +33,15 @@ class RecurrenceTest {
 
     @Test fun dailyInclusiveAndExclusive() {
         assertEquals(anchor, Recurrence.Daily.nextDate(anchor, true))
-        assertEquals(anchor.plusDays(1), Recurrence.Daily.nextDate(anchor, false))
+        assertEquals(anchor.plus(1, DAY), Recurrence.Daily.nextDate(anchor, false))
     }
 
     @Test fun everyThreeDaysAndFutureAnchor() {
         val recurrence = Recurrence.EveryNDays(3, anchor)
-        assertEquals(anchor, recurrence.nextDate(anchor.minusDays(10), false))
-        assertEquals(anchor.plusDays(3), recurrence.nextDate(anchor, false))
-        assertEquals(anchor.plusDays(3), recurrence.nextDate(anchor.plusDays(3), true))
-        assertEquals(anchor.plusDays(6), recurrence.nextDate(anchor.plusDays(3), false))
+        assertEquals(anchor, recurrence.nextDate(anchor.minus(10, DAY), false))
+        assertEquals(anchor.plus(3, DAY), recurrence.nextDate(anchor, false))
+        assertEquals(anchor.plus(3, DAY), recurrence.nextDate(anchor.plus(3, DAY), true))
+        assertEquals(anchor.plus(6, DAY), recurrence.nextDate(anchor.plus(3, DAY), false))
     }
 
     @Test fun weeklyMonday() {
@@ -57,7 +60,7 @@ class RecurrenceTest {
 
     @Test fun everyThreeMonthsKeepsAnchor() {
         val recurrence = Recurrence.EveryNMonths(3, anchor)
-        assertEquals(anchor, recurrence.nextDate(anchor.minusDays(1), false))
+        assertEquals(anchor, recurrence.nextDate(anchor.minus(1, DAY), false))
         assertEquals(d("2026-04-30"), recurrence.nextDate(anchor, false))
         assertEquals(d("2026-04-30"), recurrence.nextDate(d("2026-04-30"), true))
         assertEquals(d("2026-07-31"), recurrence.nextDate(d("2026-04-30"), false))
@@ -65,10 +68,29 @@ class RecurrenceTest {
         assertEquals(d("2050-01-31"), recurrence.nextDate(d("2049-12-31"), false))
     }
 
+    @Test fun yearlyRecurrenceClampsLeapDayAndReturnsToIt() {
+        val recurrence = Recurrence.EveryNMonths(12, d("2024-02-29"))
+        assertEquals(d("2025-02-28"), recurrence.nextDate(d("2025-02-28"), true))
+        assertEquals(d("2026-02-28"), recurrence.nextDate(d("2025-02-28"), false))
+        assertEquals(d("2028-02-29"), recurrence.nextDate(d("2027-02-28"), false))
+    }
+
+    @Test fun dayIntervalsCrossAShortMonthAndLeapDay() {
+        val recurrence = Recurrence.EveryNDays(2, d("2024-02-27"))
+        assertEquals(d("2024-02-29"), recurrence.nextDate(d("2024-02-28"), true))
+        assertEquals(d("2024-03-02"), recurrence.nextDate(d("2024-02-29"), false))
+    }
+
+    @Test fun dayIntervalsKeepTheirRemainderAcrossWideEpochDays() {
+        val recurrence = Recurrence.EveryNDays(3, LocalDate(-6_000_000, 1, 1))
+        // 15,000 Gregorian blocks of 146,097 days put Jan 1 of year zero on the same interval.
+        assertEquals(d("0000-01-04"), recurrence.nextDate(d("0000-01-02"), true))
+    }
+
     @Test fun oncePastReturnsNull() {
         val recurrence = Recurrence.Once(anchor)
         assertEquals(anchor, recurrence.nextDate(anchor, true))
-        assertEquals(anchor, recurrence.nextDate(anchor.minusDays(1), false))
+        assertEquals(anchor, recurrence.nextDate(anchor.minus(1, DAY), false))
         assertNull(recurrence.nextDate(anchor, false))
     }
 

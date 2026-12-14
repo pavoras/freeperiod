@@ -1,6 +1,9 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /** Inclusive calendar segments for the current cycle or pill pack. */
 data class CycleTimeline(
@@ -35,18 +38,18 @@ fun cycleTimeline(periods: List<Period>, state: PredictionState, pill: PillSched
     last ?: return null
     val recorded = last.start..minOf(last.end ?: today, today)
     val periodLength = (state as? PredictionState.Range)?.periodLength ?: PeriodRules.typicalPeriodLength(periods.filter { it.start <= today })
-    val expectedEnd = last.start.plusDays(periodLength.toLong() - 1)
-    val rest = if (last.end == null && expectedEnd > today) today.plusDays(1)..expectedEnd else null
+    val expectedEnd = last.start.plus(periodLength.toLong() - 1, DAY)
+    val rest = if (last.end == null && expectedEnd > today) today.plus(1, DAY)..expectedEnd else null
     val bracket = when (state) {
         is PredictionState.Range -> state.earliest..state.latest
         is PredictionState.RangePassed -> state.earliest..state.latest
         else -> null
     }
     val axisEnd = maxOf(today, recorded.endInclusive, rest?.endInclusive ?: today,
-        bracket?.endInclusive ?: today.plusDays(3), last.start.plusDays(fallbackLength.toLong() - 1))
+        bracket?.endInclusive ?: today.plus(3, DAY), last.start.plus(fallbackLength.toLong() - 1, DAY))
     return CycleTimeline(last.start, axisEnd, today, recorded, rest, bracket,
         if (bracket != null) BracketKind.LIKELY else null)
 }
 
 /** Today is the first day without bleeding; same-day periods retain their start day. */
-fun periodEndForTapToday(ongoing: Period, today: LocalDate): LocalDate = maxOf(ongoing.start, today.minusDays(1))
+fun periodEndForTapToday(ongoing: Period, today: LocalDate): LocalDate = maxOf(ongoing.start, today.minus(1, DAY))

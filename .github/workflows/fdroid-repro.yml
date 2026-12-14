@@ -1,4 +1,4 @@
-name: F-Droid APK comparison
+name: F-Droid reproducible build
 
 on:
   pull_request:
@@ -12,17 +12,19 @@ jobs:
   compare:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out the candidate
+      # F-Droid rebuilds the release from source and must get the same bytes. Build this commit twice in two
+      # different folders and require byte-identical unsigned APKs.
+      - name: Check out (first copy)
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: candidate
+          path: first
           persist-credentials: false
-      - name: Check out the base
+      - name: Check out (second copy)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || 'refs/heads/main' }}
-          path: base
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: second-copy
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -31,18 +33,18 @@ jobs:
       - name: Install Android SDK packages
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;35.0.0'
-      - name: Build the candidate APK
-        working-directory: candidate
-        run: ./gradlew -q --no-daemon -p app assembleFdroidRelease
-      - name: Build the base APK
-        working-directory: base
-        run: ./gradlew -q --no-daemon -p app assembleFdroidRelease
+      - name: Build the first APK
+        working-directory: first
+        run: ./gradlew -q --no-daemon --no-build-cache -p app assembleFdroidRelease
+      - name: Build the second APK
+        working-directory: second-copy
+        run: ./gradlew -q --no-daemon --no-build-cache -p app assembleFdroidRelease
       - name: Compare unsigned APKs
-        # Compares every entry's name, size and CRC. The VCS-info entry holds the commit hash and differs by design.
         run: |
           apk=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
-          list() { unzip -lv "$1" | awk 'NR>3 && $8 != "" {print $8, $1, $7}' | grep -v '^META-INF/version-control-info.textproto ' | sort; }
-          list "candidate/$apk" > c.txt
-          list "base/$apk" > b.txt
-          wc -l c.txt b.txt
-          diff b.txt c.txt
+          sha256sum "first/$apk" "second-copy/$apk"
+          if ! cmp "first/$apk" "second-copy/$apk"; then
+            list() { unzip -lv "$1" | awk 'NR>3 && $8 != "" {print $8, $1, $7}' | sort; }
+            diff <(list "first/$apk") <(list "second-copy/$apk") | head -40
+            exit 1
+          fi

@@ -6,8 +6,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.junit.After
 import org.junit.Rule
@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 abstract class SettingsScreenshotFixture {
     @get:Rule val compose = createComposeRule()
     private val originalLocale = Locale.getDefault()
-    protected val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    protected val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
     protected fun capture(path: String, title: String, locale: Locale = Locale.US,
         dark: Boolean = false, content: @Composable () -> Unit) {

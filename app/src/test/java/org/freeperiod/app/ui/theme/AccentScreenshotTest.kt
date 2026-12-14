@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.app.ui.settings.AppearanceScreen
@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 class AccentScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    private val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
     @Before fun setup() { Locale.setDefault(Locale.US); compose.activity.setTheme(R.style.Theme_FreePeriod) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
 

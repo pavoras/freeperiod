@@ -1,6 +1,6 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.CycleUse
 import org.freeperiod.engine.Period
 import org.freeperiod.engine.export.CsvExport
@@ -49,6 +49,22 @@ class CsvImportTest {
             "date\n2026-01-01\ngarbage", "date,note\n2026-01-01,\"unclosed").forEach {
             assertTrue(it, CsvImport.parse(it) is CsvImportResult.Invalid)
         }
+    }
+    @Test fun strictDateWidthsAndProlepticYears() {
+        val leapDay = LocalDate.parse("2024-02-29")
+        assertEquals(leapDay, parsed("date\n29.02.2024").single().start)
+        assertEquals(leapDay, parsed("date\n29/02/2024").single().start)
+        assertEquals(leapDay, parsed("date\n02/29/2024").single().start)
+        listOf("2026-02-29", "2024-2-29", "9.02.2024", "02/9/2024", "+2024-02-29",
+            "10000-02-29", "-0000-02-29", "２０２４-02-29").forEach {
+            assertTrue(it, CsvImport.parse("date\n$it") is CsvImportResult.Invalid)
+        }
+        val periods = listOf("-0001-01-02", "0000-02-29", "+10000-02-29").map {
+            val date = LocalDate.parse(it)
+            Period(0, date, date)
+        }
+        val export = CsvExport.export(periods, emptyList(), emptyList(), today = periods.last().start)
+        assertEquals(periods, parsed(export))
     }
     @Test fun dailyExportOnlyImportsBleedingRows() {
         val periods = parsed("date,flow,note\n2026-01-01,none,x\n2026-01-02,light,x\n2026-01-03,heavy,x\n2026-01-04,,x")

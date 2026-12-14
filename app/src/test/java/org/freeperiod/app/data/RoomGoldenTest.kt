@@ -4,10 +4,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.data.db.*
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupSettings
@@ -58,8 +61,8 @@ class RoomGoldenTest {
         val source = "Room v$version"
         val snapshot = repository.snapshot()
         assertEquals("$source periods", listOf(
-            Period(7, leapDay, leapDay.plusDays(2), CycleUse.EXCLUDE),
-            Period(42, today.minusDays(1), null, CycleUse.INCLUDE),
+            Period(7, leapDay, leapDay.plus(2, DAY), CycleUse.EXCLUDE),
+            Period(42, today.minus(1, DAY), null, CycleUse.INCLUDE),
         ), snapshot.periods)
         assertEquals("$source settings", BackupSettings(31, true), snapshot.settings)
         val fullLog = DayLog(leapDay, FlowLevel.HEAVY, Mood.GOOD, setOf(Symptom.BLOATING, Symptom.CRAMPS),
@@ -71,8 +74,8 @@ class RoomGoldenTest {
             appetite = Appetite.HIGH.takeIf { version >= 5 }, libido = Libido.LOW.takeIf { version >= 5 })
         assertEquals("$source day logs", listOf(
             fullLog,
-            DayLog(leapDay.plusDays(1), note = "雨の日 ☔"),
-            DayLog(leapDay.plusDays(3), flow = FlowLevel.NONE, pain = Pain.NONE,
+            DayLog(leapDay.plus(1, DAY), note = "雨の日 ☔"),
+            DayLog(leapDay.plus(3, DAY), flow = FlowLevel.NONE, pain = Pain.NONE,
                 sex = setOf(Sex.NONE), discharge = setOf(Discharge.NONE)),
         ), snapshot.dayLogs)
         val standaloneTag = Tag(11, "Spaziergang; 50%", archived = true)
@@ -97,12 +100,12 @@ class RoomGoldenTest {
         ), snapshot.situation)
         assertEquals("$source hint dismissals", if (version == 1) emptySet<Long>() else setOf(7L), snapshot.hintDismissals)
         assertEquals("$source reminders", if (version == 1) emptyList() else listOf(
-            Reminder(31, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(8, 15), true, daysBefore = 4),
-            Reminder(32, ReminderKind.CUSTOM, "Alle drei Tage", Recurrence.EveryNDays(3, leapDay), LocalTime.of(9, 0), false),
-            Reminder(33, ReminderKind.CUSTOM, "Wöchentlich", Recurrence.Weekly(DayOfWeek.THURSDAY), LocalTime.of(10, 5), true),
-            Reminder(34, ReminderKind.CUSTOM, "Monatsende", Recurrence.MonthlyOnDay(31), LocalTime.of(11, 30), true),
-            Reminder(35, ReminderKind.METHOD, null, Recurrence.EveryNMonths(2, leapDay), LocalTime.of(12, 0), true),
-            Reminder(36, ReminderKind.CUSTOM, "Einmal 🌙", Recurrence.Once(today), LocalTime.of(19, 40), true),
+            Reminder(31, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(8, 15), true, daysBefore = 4),
+            Reminder(32, ReminderKind.CUSTOM, "Alle drei Tage", Recurrence.EveryNDays(3, leapDay), LocalTime(9, 0), false),
+            Reminder(33, ReminderKind.CUSTOM, "Wöchentlich", Recurrence.Weekly(DayOfWeek.THURSDAY), LocalTime(10, 5), true),
+            Reminder(34, ReminderKind.CUSTOM, "Monatsende", Recurrence.MonthlyOnDay(31), LocalTime(11, 30), true),
+            Reminder(35, ReminderKind.METHOD, null, Recurrence.EveryNMonths(2, leapDay), LocalTime(12, 0), true),
+            Reminder(36, ReminderKind.CUSTOM, "Einmal 🌙", Recurrence.Once(today), LocalTime(19, 40), true),
         ), snapshot.reminders)
         assertEquals("$source last delivery", leapDay.takeIf { version >= 2 }, repository.lastDeliveredDate(31))
         assertNull(repository.lastDeliveredDate(32))

@@ -1,10 +1,11 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit.DAYS
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** Pure rules for period validation and derived calendar information. */
 object PeriodRules {
@@ -21,7 +22,7 @@ object PeriodRules {
 
     /** Derives completed start-to-start cycles in ascending date order. */
     fun cycles(periods: List<Period>): List<Cycle> = periods.sortedBy { it.start }.zipWithNext { period, next ->
-        val length = Math.toIntExact(DAYS.between(period.start, next.start))
+        val length = Math.toIntExact(daysBetween(period.start, next.start))
         val reason = when {
             period.cycleUse == CycleUse.EXCLUDE -> IneligibleReason.EXCLUDED_BY_USER
             period.cycleUse == CycleUse.INCLUDE -> null
@@ -50,7 +51,7 @@ object PeriodRules {
     fun endQuestion(periods: List<Period>, today: LocalDate): LocalDate? {
         val ongoing = periods.filter { it.end == null && it.start <= today }.maxByOrNull { it.start } ?: return null
         val length = typicalPeriodLength(periods)
-        return if (inclusiveLength(ongoing.start, today) > length.toLong() + 3) ongoing.start.plusDays(length.toLong() - 1) else null
+        return if (inclusiveLength(ongoing.start, today) > length.toLong() + 3) ongoing.start.plus(length.toLong() - 1, DAY) else null
     }
 
     /**
@@ -76,7 +77,7 @@ object PeriodRules {
         val last = periods.filter { it.start <= today }.maxByOrNull { it.start } ?: return null
         if (last.end == null) return null
         val limit = usualLimit(cycles(periods).filter { it.eligible }.takeLast(12).map { it.length }) ?: return null
-        return last.takeIf { DAYS.between(it.start, today) + 1 > limit }
+        return last.takeIf { daysBetween(it.start, today) + 1 > limit }
     }
 
     /** Offers a start for LIGHT or heavier flow outside a period on a nonfuture day. */
@@ -84,5 +85,5 @@ object PeriodRules {
         log.date <= today && log.flow in setOf(FlowLevel.LIGHT, FlowLevel.MEDIUM, FlowLevel.HEAVY) &&
             periodOn(periods, log.date, today) == null
 
-    private fun inclusiveLength(start: LocalDate, end: LocalDate): Int = Math.toIntExact(DAYS.between(start, end) + 1)
+    private fun inclusiveLength(start: LocalDate, end: LocalDate): Int = Math.toIntExact(daysBetween(start, end) + 1)
 }

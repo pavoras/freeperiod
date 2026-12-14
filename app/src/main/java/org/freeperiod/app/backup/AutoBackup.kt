@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.engine.backup.BackupCodec
@@ -75,7 +76,7 @@ class AutoBackup(
             autoBackupsToDelete(target.names()).forEach { target.delete(it) }
             true
         } catch (_: Exception) { false }
-        val date = now().toLocalDate()
+        val date = now().toLocalDate().toKotlinLocalDate()
         settings.update { it.copy(autoBackupLast = if (ok) date else it.autoBackupLast, autoBackupFailed = !ok) }
         ok
     }

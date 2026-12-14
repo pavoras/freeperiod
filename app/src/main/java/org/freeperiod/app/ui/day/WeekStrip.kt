@@ -22,10 +22,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FpShapes
 import org.freeperiod.app.ui.theme.LocalDaylight
@@ -39,16 +41,17 @@ internal fun WeekStrip(date: LocalDate, today: LocalDate, entryDays: Set<LocalDa
     onSelect: (LocalDate) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val t = LocalDaylight.current
-    val first = date.with(WeekFields.of(locale).dayOfWeek(), 1)
+    val first = date.toJavaLocalDate().with(WeekFields.of(locale).dayOfWeek(), 1)
     val spoken = DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")).withLocale(locale)
     val periodLabel = stringResource(R.string.legend_period)
     val entryLabel = stringResource(R.string.legend_entry)
     val todayLabel = stringResource(R.string.legend_today)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        (0L..6L).map { first.plusDays(it) }.forEach { day ->
+        (0L..6L).map(first::plusDays).forEach { javaDay ->
+            val day = javaDay.toKotlinLocalDate()
             val selected = day == date
             val period = day in periodDays
-            val description = listOfNotNull(day.format(spoken), todayLabel.takeIf { day == today },
+            val description = listOfNotNull(javaDay.format(spoken), todayLabel.takeIf { day == today },
                 periodLabel.takeIf { period }, entryLabel.takeIf { day in entryDays }).joinToString(", ")
             Column(Modifier.weight(1f).clip(FpShapes.chip)
                 .background(if (selected) t.accent.selectedChipBackground else Color.Transparent)
@@ -56,7 +59,7 @@ internal fun WeekStrip(date: LocalDate, today: LocalDate, entryDays: Set<LocalDa
                 .clearAndSetSemantics { contentDescription = description; this.selected = selected; role = Role.Tab }
                 .testTag("week-day-$day").padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(day.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale).trimEnd('.'),
+                Text(javaDay.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale).trimEnd('.'),
                     style = MaterialTheme.typography.labelSmall, color = if (selected) t.accent.selectedChipText else t.muted, maxLines = 1)
                 var circle = Modifier.size(32.dp)
                 if (period) circle = circle.background(t.accent.periodFill, CircleShape).border(1.dp, t.accent.periodBorder, CircleShape)

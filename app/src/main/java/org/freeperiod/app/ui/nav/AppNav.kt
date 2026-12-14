@@ -19,7 +19,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
-import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.Duration
 import kotlinx.coroutines.delay
@@ -41,6 +40,8 @@ import org.freeperiod.app.ui.settings.ImportRoute
 import org.freeperiod.app.ui.settings.SettingsRoute
 import org.freeperiod.app.ui.settings.rememberReminderAccess
 import org.freeperiod.app.ui.onboarding.*
+import org.freeperiod.app.dateFromEpochDay
+import org.freeperiod.app.toEpochDay
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
@@ -142,7 +143,7 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
                                 (slideInHorizontally { if (forward) it else -it } togetherWith slideOutHorizontally { if (forward) -it else it })
                                     .using(SizeTransform(clip = true))
                             }, label = "day") { epochDay ->
-                                val date = LocalDate.ofEpochDay(epochDay)
+                                val date = dateFromEpochDay(epochDay)
                                 val model: DayEntryViewModel = viewModel(key = "day-$epochDay", factory = viewModelFactory {
                                     initializer { DayEntryViewModel(date, container.repository, container.clock) }
                                 })

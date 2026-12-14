@@ -2,7 +2,7 @@ package org.freeperiod.app.backup
 
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.importing.AppImport
 import org.freeperiod.engine.importing.BluemoonImport
 import org.freeperiod.engine.importing.BluemoonSex

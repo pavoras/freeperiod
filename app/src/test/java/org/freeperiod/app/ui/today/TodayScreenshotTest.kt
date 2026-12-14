@@ -14,8 +14,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.FreePeriodTheme
@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 class TodayScreenshotTest {
     @get:Rule val compose = createComposeRule()
     private val originalLocale = Locale.getDefault()
-    private val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    private val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
 
     @Test fun regular_enLight() = capture("regular_enLight", "regular")
@@ -107,7 +107,7 @@ class TodayScreenshotTest {
     // The round of 2026-11-10: folded card, entering a past period, the home question, the year view and the tips.
     @Test fun folded_enLight() = capture("folded_enLight", "fertile") { it.copy(cardFolded = true) }
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
-    fun picking_deLight() = capture("picking_deLight", "regular", Locale.GERMANY) { it.copy(pick = RangePick(LocalDate.of(2026, 4, 8), canContinue = true)) }
+    fun picking_deLight() = capture("picking_deLight", "regular", Locale.GERMANY) { it.copy(pick = RangePick(LocalDate(2026, 4, 8), canContinue = true)) }
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
     fun question_deLight() = capture("question_deLight", "rangePassed", Locale.GERMANY) {
         it.copy(question = HomeQuestion.PERIOD_STARTED, questionPeriodId = 1) }

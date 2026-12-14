@@ -14,7 +14,7 @@ import org.freeperiod.app.ui.day.builtInCategories
 import org.freeperiod.app.ui.day.dayEntryState
 import org.freeperiod.app.ui.day.entryCategories
 import org.freeperiod.app.ui.day.hiddenByDefault
-import java.time.LocalDate
+import org.freeperiod.app.dateFromEpochDay
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 import org.freeperiod.engine.backup.BackupSettings
@@ -116,7 +116,7 @@ class TrackingSettingsViewModel(private val repository: Repository) : ViewModel(
 
     /** Moves [key] right after the first of [anchors] that is shown; no shown anchor leaves the order as it is. */
     private suspend fun placeAfter(key: String, anchors: List<String>) {
-        val epoch = LocalDate.ofEpochDay(0)
+        val epoch = dateFromEpochDay(0)
         val categories = entryCategories(dayEntryState(repository.snapshot(), epoch, epoch), includeHidden = true)
         val anchor = anchors.firstOrNull { anchor -> categories.any { it.overrideKey == anchor && !it.hidden } } ?: return
         val rest = categories.map { it.overrideKey } - key
@@ -142,7 +142,7 @@ class TrackingSettingsViewModel(private val repository: Repository) : ViewModel(
         repository.turnOnPainDiary(categories, show)
         // Pain, medication and where/during stand together, where pain was; effect on your day follows symptoms.
         val after = repository.snapshot()
-        val ordered = entryCategories(dayEntryState(after, LocalDate.ofEpochDay(0), LocalDate.ofEpochDay(0)), includeHidden = true).map { it.overrideKey }
+        val ordered = entryCategories(dayEntryState(after, dateFromEpochDay(0), dateFromEpochDay(0)), includeHidden = true).map { it.overrideKey }
         val group = listOf("category:pain", "category:medication") + categories.filter { it.key != PAIN_DIARY_DAILY }.mapNotNull { set ->
             after.customCategories.find { it.itemSet == set.key }?.let { "customCategory:${it.id}" } }
         val rest = ordered.filterNot { it in group }

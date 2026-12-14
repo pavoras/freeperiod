@@ -2,7 +2,9 @@ package org.freeperiod.app.summary
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.*
 import org.junit.Assert.*
@@ -16,15 +18,15 @@ import org.robolectric.annotation.Config
 /** Rows only: Robolectric has no working PdfDocument, so drawing is checked on a device. */
 class SummaryPdfTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val today = LocalDate.of(2026, 4, 12)
-    private val data = BackupData(periods = listOf(Period(1, today.minusDays(3), today.minusDays(1))),
-        dayLogs = listOf(DayLog(today.minusDays(2), flow = FlowLevel.MEDIUM, mood = Mood.GOOD, symptoms = setOf(Symptom.CRAMPS),
+    private val today = LocalDate(2026, 4, 12)
+    private val data = BackupData(periods = listOf(Period(1, today.minus(3, DAY), today.minus(1, DAY))),
+        dayLogs = listOf(DayLog(today.minus(2, DAY), flow = FlowLevel.MEDIUM, mood = Mood.GOOD, symptoms = setOf(Symptom.CRAMPS),
             pain = Pain.MILD, note = " Private ", tagIds = setOf(5, 6), tagCounts = mapOf(5L to 2))),
         tags = listOf(Tag(5, "My pills", categoryId = 1), Tag(6, "Back", categoryId = 2)), settings = BackupSettings(null, false),
         customCategories = listOf(CustomCategory(1, "Medication", "builtin:medication", 0, false),
             CustomCategory(2, "Where it hurts", "person", 100, false)),
         overrides = listOf(UiOverride("item:mood:GOOD", false, 3, label = "Content")))
-    private val facts = summary(data.periods, data.dayLogs, today.minusDays(30), today)
+    private val facts = summary(data.periods, data.dayLogs, today.minus(30, DAY), today)
 
     @Test fun rowsIncludeAllSexAndDischargeValuesAndOwnItemsInItemOrder() {
         val input = data.copy(dayLogs = listOf(DayLog(today, sex = setOf(Sex.UNPROTECTED, Sex.PROTECTED),
@@ -38,7 +40,7 @@ class SummaryPdfTest {
 
     @Test fun rowsUseTheUsersNamesAndCountsAndLeaveNotesOutUnlessAsked() {
         val rows = summaryRows(facts, data, context::getString, notes = false)
-        assertEquals(listOf(today.minusDays(3), today.minusDays(2), today.minusDays(1)), rows.map { it.date })
+        assertEquals(listOf(today.minus(3, DAY), today.minus(2, DAY), today.minus(1, DAY)), rows.map { it.date })
         assertEquals("Period", rows[0].bleeding)
         val row = rows[1]
         assertEquals("Medium", row.bleeding)

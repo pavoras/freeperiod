@@ -26,9 +26,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.time.*
+import java.time.YearMonth
 import java.time.format.*
 import java.time.temporal.WeekFields
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpSwitchRow
 import org.freeperiod.app.ui.theme.*
@@ -41,8 +44,8 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
     // Six months, or back to the earliest saved period (at most two years) so imported periods can be seen.
     val earliest = state.existingPeriods.minOfOrNull { it.start }
     val months = remember(state.today, earliest) {
-        val back = earliest?.let { java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(it), YearMonth.from(state.today)) } ?: 0
-        (back.coerceIn(5, 23) downTo 0).map { YearMonth.from(state.today).minusMonths(it) }
+        val back = earliest?.let { java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(it.toJavaLocalDate()), YearMonth.from(state.today.toJavaLocalDate())) } ?: 0
+        (back.coerceIn(5, 23) downTo 0).map { YearMonth.from(state.today.toJavaLocalDate()).minusMonths(it) }
     }
     // A fresh position when months are added, so the list opens at the current month again.
     val list = key(months.size) { rememberLazyListState(initialFirstVisibleItemIndex = months.lastIndex * 2) }
@@ -113,7 +116,7 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
                             val number = row * 7 + column - offset + 1
                             if (number !in 1..month.lengthOfMonth()) Spacer(Modifier.weight(1f).height(FpSpacing.touch))
                             else {
-                                val date = month.atDay(number)
+                                val date = month.atDay(number).toKotlinLocalDate()
                                 val saved = state.saved(date)
                                 val chosen = saved || date in state.selectedDays || date == state.rangeStart
                                 val tones = LocalDaylight.current
@@ -122,7 +125,7 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
                                     .onGloballyPositioned { boxes[date] = it.boundsInRoot() }
                                     .background(if (chosen) tones.accent.selectedChipBackground else tones.background, FpShapes.chip)
                                     .selectable(chosen, enabled && (!saved || date in state.selectedDays) && date <= state.today, Role.Button, onClick = { actions.day(date) })
-                                    .semantics { contentDescription = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)) },
+                                    .semantics { contentDescription = date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)) },
                                     contentAlignment = Alignment.Center) {
                                     Text(number.toString(), style = MaterialTheme.typography.bodyMedium,
                                         color = if (chosen) tones.accent.selectedChipText else if (date > state.today) tones.muted else tones.ink)

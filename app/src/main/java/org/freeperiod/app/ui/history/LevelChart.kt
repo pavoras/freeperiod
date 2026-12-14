@@ -17,13 +17,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.temporal.ChronoUnit.DAYS
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpChip
 import org.freeperiod.app.ui.theme.*
+import org.freeperiod.app.daysBetween
 
 /** Time spans the History charts can show; [days] ends today. */
 enum class ChartRange(val days: Int, val label: Int) {
@@ -60,7 +64,7 @@ internal fun ChartRangePicker(range: ChartRange, onRange: (ChartRange) -> Unit) 
 internal fun LevelChart(title: String, levels: List<Pair<String, Int>>, values: Map<LocalDate, Int>,
     periodDays: Set<LocalDate>, to: LocalDate, icons: Boolean, days: Int, rowHeight: Dp = 28.dp) {
     val t = LocalDaylight.current
-    val from = to.minusDays(days - 1L)
+    val from = to.minus(days - 1L, DAY)
     val shown = values.filterKeys { it in from..to }.toSortedMap()
     val locale = LocalConfiguration.current.locales[0]
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
@@ -83,11 +87,11 @@ internal fun LevelChart(title: String, levels: List<Pair<String, Int>>, values: 
                 // A year has ~1 px per day: dots and lines shrink with the day width instead of merging.
                 val dot = (step * 0.42f).coerceIn(1.2.dp.toPx(), 4.dp.toPx())
                 val stroke = (step * 0.3f).coerceIn(0.8.dp.toPx(), 1.5.dp.toPx())
-                fun x(date: LocalDate) = (DAYS.between(from, date) + 0.5f) * step
+                fun x(date: LocalDate) = (daysBetween(from, date) + 0.5f) * step
                 fun y(level: Int) = size.height - (level + 0.5f) * row
                 // One band per run of period days (no seams between days).
                 periodDays.filter { it in from..to }.sorted().fold(mutableListOf<MutableList<LocalDate>>()) { runs, day ->
-                    if (runs.lastOrNull()?.last()?.plusDays(1) == day) runs.last() += day else runs += mutableListOf(day)
+                    if (runs.lastOrNull()?.last()?.plus(1, DAY) == day) runs.last() += day else runs += mutableListOf(day)
                     runs
                 }.forEach { run ->
                     drawRect(t.accent.container, Offset(x(run.first()) - step / 2, 0f), Size(step * run.size, size.height))
@@ -96,14 +100,14 @@ internal fun LevelChart(title: String, levels: List<Pair<String, Int>>, values: 
                 // Lines only join neighbouring days; a gap stays a gap. Over months the days are too narrow
                 // for lines to read as more than noise, so only the dots stay.
                 if (step >= 4.dp.toPx()) shown.entries.zipWithNext().forEach { (a, b) ->
-                    if (DAYS.between(a.key, b.key) == 1L)
+                    if (daysBetween(a.key, b.key) == 1L)
                         drawLine(t.accent.periodBorder, Offset(x(a.key), y(a.value)), Offset(x(b.key), y(b.value)), stroke)
                 }
                 shown.forEach { (day, level) -> drawCircle(t.accent.periodBorder, dot, Offset(x(day), y(level))) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = axisWidth)) {
-            Text(from.format(dates), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = t.muted)
+            Text(from.toJavaLocalDate().format(dates), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = t.muted)
             Text(stringResource(R.string.history_chart_today), style = MaterialTheme.typography.labelSmall, color = t.muted)
         }
         Text(spoken, style = MaterialTheme.typography.bodySmall, color = t.muted)

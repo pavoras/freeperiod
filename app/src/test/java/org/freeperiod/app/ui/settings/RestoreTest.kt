@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.minus
 import org.freeperiod.app.R
 import org.freeperiod.app.backup.DocumentIo
 import org.freeperiod.app.data.DatabaseTest
@@ -31,7 +33,7 @@ class RestoreTest : DatabaseTest() {
     private fun model() = BackupViewModel(repository, io) { today }.also { models.put("backup", it) }
 
     @Test fun failedRestoreKeepsExistingData() = runTest {
-        repository.addPeriod(today.minusDays(10), today.minusDays(6)).getOrThrow()
+        repository.addPeriod(today.minus(10, DAY), today.minus(6, DAY)).getOrThrow()
         repository.saveDayLog(DayLog(today, mood = Mood.GOOD))
         repository.updateDomainSettings(BackupSettings(29, true))
         val before = repository.snapshot()
@@ -47,7 +49,7 @@ class RestoreTest : DatabaseTest() {
     }
 
     @Test fun emptyPasswordMeansTheDefaultBothWays() = runTest {
-        repository.addPeriod(today.minusDays(10), today.minusDays(6)).getOrThrow()
+        repository.addPeriod(today.minus(10, DAY), today.minus(6, DAY)).getOrThrow()
         val vm = model()
         vm.createBackup("", "").join()
         assertTrue(vm.state.value.awaitingDocument)
@@ -97,8 +99,8 @@ class RestoreTest : DatabaseTest() {
     }
 
     @Test fun restoreReplacesDataAndSettings() = runTest {
-        repository.addPeriod(today.minusDays(30), today.minusDays(26)).getOrThrow()
-        val replacement = BackupData(periods = listOf(Period(8, today.minusDays(8), today.minusDays(4))),
+        repository.addPeriod(today.minus(30, DAY), today.minus(26, DAY)).getOrThrow()
+        val replacement = BackupData(periods = listOf(Period(8, today.minus(8, DAY), today.minus(4, DAY))),
             dayLogs = listOf(DayLog(today, mood = Mood.OKAY, tagIds = setOf(7))),
             tags = listOf(Tag(7, "Travel")), settings = BackupSettings(31, true))
         io.bytes = BackupCodec.encode(replacement, password.toCharArray(), iterations = 100_000)

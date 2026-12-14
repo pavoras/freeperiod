@@ -1,13 +1,16 @@
 ﻿package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.*
 import org.junit.Test
 
 class StatsTest {
     private fun hintCycles(vararg lengths: Int): List<Cycle> {
-        val dates = lengths.runningFold(LocalDate.of(2026, 1, 1)) { date, length -> date.plusDays(length.toLong()) }
-        return PeriodRules.cycles(dates.mapIndexed { index, date -> Period(index + 1L, date, date.plusDays(4)) })
+        val dates = lengths.runningFold(LocalDate(2026, 1, 1)) { date, length -> date.plus(length.toLong(), DAY) }
+        return PeriodRules.cycles(dates.mapIndexed { index, date -> Period(index + 1L, date, date.plus(4, DAY)) })
     }
 
     @Test fun longCycleHintBoundary44Vs45AndAutoExcludedCandidate() {
@@ -44,12 +47,12 @@ class StatsTest {
     }
 
     @Test fun symptomCountsInRange() {
-        val from = LocalDate.of(2026, 1, 1)
-        val to = LocalDate.of(2026, 3, 26)
+        val from = LocalDate(2026, 1, 1)
+        val to = LocalDate(2026, 3, 26)
         val logs = listOf(
-            DayLog(from.minusDays(1), symptoms = setOf(Symptom.CRAMPS)),
+            DayLog(from.minus(1, DAY), symptoms = setOf(Symptom.CRAMPS)),
             DayLog(from, symptoms = setOf(Symptom.CRAMPS, Symptom.HEADACHE)),
-            DayLog(to.minusDays(1), symptoms = setOf(Symptom.CRAMPS)),
+            DayLog(to.minus(1, DAY), symptoms = setOf(Symptom.CRAMPS)),
             DayLog(to, symptoms = setOf(Symptom.HEADACHE)),
         )
         assertEquals(mapOf(Symptom.CRAMPS to 2, Symptom.HEADACHE to 1), Stats.symptomCounts(logs, from, to))

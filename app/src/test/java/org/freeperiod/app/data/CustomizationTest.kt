@@ -1,6 +1,8 @@
 package org.freeperiod.app.data
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.minus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.export.CsvExport
 import org.freeperiod.app.ui.day.entryCategories
@@ -15,7 +17,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class CustomizationTest : DatabaseTest() {
     @Test fun phaseChangeKeepsData() = runBlocking {
-        repository.addPeriod(today.minusDays(10), today.minusDays(6)).getOrThrow()
+        repository.addPeriod(today.minus(10, DAY), today.minus(6, DAY)).getOrThrow()
         repository.saveDayLog(DayLog(today, note = "Keep this"))
         val before = repository.snapshot()
         for (phase in LifePhase.entries) repository.updateSituation(Situation(phase = phase))

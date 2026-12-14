@@ -1,7 +1,9 @@
 package org.freeperiod.app.ui.onboarding
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.app.ui.settings.SettingsScreenshotFixture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,7 +70,7 @@ class OnboardingScreenshotTest : SettingsScreenshotFixture() {
         OnboardingScreen(OnboardingUiState(page = 3, today = clock()), OnboardingActions())
     }
     private fun pastPeriods(): OnboardingUiState {
-        val first = LocalDate.of(2026, 3, 29)
-        return OnboardingUiState(page = 3, today = clock(), selectedDays = generateSequence(first) { it.plusDays(1) }.take(6).toSet())
+        val first = LocalDate(2026, 3, 29)
+        return OnboardingUiState(page = 3, today = clock(), selectedDays = generateSequence(first) { it.plus(1, DAY) }.take(6).toSet())
     }
 }

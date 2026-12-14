@@ -2,15 +2,19 @@ package org.freeperiod.app.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.ui.day.*
+import org.freeperiod.app.currentDate
+import org.freeperiod.app.daysBetween
 import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 
@@ -74,16 +78,16 @@ internal fun historyState(data: BackupData, today: LocalDate): HistoryUiState {
     val cycles = PeriodRules.cycles(periods)
     val eligible = cycles.filter { it.eligible }
     val lengths = periods.mapNotNull { period ->
-        period.end?.let { Math.toIntExact(ChronoUnit.DAYS.between(period.start, it) + 1) }
+        period.end?.let { Math.toIntExact(daysBetween(period.start, it) + 1) }
     }
     val window = cycles.takeLast(3)
     val symptomCategories = data.customCategories.filter { it.builtInField() == "symptoms" }.map { it.id }.toSet()
     val ownSymptoms = data.tags.filter { it.categoryId in symptomCategories }.map { it.id }.toSet()
     fun ownCounts(logs: List<DayLog>) = logs.flatMap { it.tagIds.intersect(ownSymptoms) }.groupingBy { it }.eachCount()
-    val recent = summary(periods, data.dayLogs, today.minusDays(CHART_DAYS - 1L), today).days
+    val recent = summary(periods, data.dayLogs, today.minus(CHART_DAYS - 1L, DAY), today).days
     return HistoryUiState(today = today, phase = data.situation.phase,
         fullMonthsSinceLastEnd = fullMonthsSinceLastPeriodEnded(periods, today),
-        monthlySymptoms = data.dayLogs.filter { it.date <= today }.groupBy { YearMonth.from(it.date) }.mapValues { (_, logs) ->
+        monthlySymptoms = data.dayLogs.filter { it.date <= today }.groupBy { YearMonth.from(it.date.toJavaLocalDate()) }.mapValues { (_, logs) ->
             logs.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         }, longCycleHintIds = longCycleHints(cycles) - data.hintDismissals, cycles = cycles,
         cycleLength = eligible.takeIf { it.isNotEmpty() }?.let { Stats.median(it.map { cycle -> cycle.length }) },
@@ -92,7 +96,7 @@ internal fun historyState(data: BackupData, today: LocalDate): HistoryUiState {
         symptomCounts = if (window.isEmpty()) emptyMap() else Stats.symptomCounts(data.dayLogs, window.first().start, window.last().nextStart),
         symptomCycles = window.size, loading = false, overrides = data.overrides, tags = data.tags, customCategories = data.customCategories,
         ownSymptomCounts = if (window.isEmpty()) emptyMap() else ownCounts(data.dayLogs.filter { it.date >= window.first().start && it.date < window.last().nextStart }),
-        monthlyOwnSymptoms = data.dayLogs.filter { it.date <= today }.groupBy { YearMonth.from(it.date) }.mapValues { (_, logs) -> ownCounts(logs) },
+        monthlyOwnSymptoms = data.dayLogs.filter { it.date <= today }.groupBy { YearMonth.from(it.date.toJavaLocalDate()) }.mapValues { (_, logs) -> ownCounts(logs) },
         charts = charts(data, recent, today),
         recentPeriodDays = recent.filter { it.periodDay }.map { it.date }.toSet(),
         diary = data.dayLogs.filter { it.date <= today && !it.isEmpty() }.sortedByDescending { it.date }.map { log ->
@@ -100,7 +104,7 @@ internal fun historyState(data: BackupData, today: LocalDate): HistoryUiState {
         }, situation = data.situation)
 }
 
-class HistoryViewModel(private val repository: Repository, private val clock: () -> LocalDate = { LocalDate.now() }) : ViewModel() {
+class HistoryViewModel(private val repository: Repository, private val clock: () -> LocalDate = { currentDate() }) : ViewModel() {
     private val mutableState = MutableStateFlow(HistoryUiState(today = clock()))
     val state = mutableState.asStateFlow()
     private var pending: Job? = null

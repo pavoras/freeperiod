@@ -8,10 +8,11 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import java.io.ByteArrayOutputStream
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.day.builtInCategories
 import org.freeperiod.app.ui.day.builtInEntryItems
@@ -81,15 +82,15 @@ internal object SummaryPdf {
         val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
         val writer = Writer(text)
         writer.line(text(R.string.summary_title), writer.title)
-        writer.line("${summary.from.format(dates)} – ${summary.to.format(dates)}", writer.heading)
-        writer.line(text(R.string.summary_created).format(created.format(dates)), writer.small)
+        writer.line("${summary.from.toJavaLocalDate().format(dates)} – ${summary.to.toJavaLocalDate().format(dates)}", writer.heading)
+        writer.line(text(R.string.summary_created).format(created.toJavaLocalDate().format(dates)), writer.small)
         writer.space(12f)
 
         writer.line(text(R.string.summary_periods), writer.heading)
         if (summary.periods.isEmpty()) writer.line(text(R.string.summary_no_periods), writer.body)
         else writer.table(listOf(110f, 110f, 80f, 215f),
             listOf(text(R.string.summary_start), text(R.string.summary_end), text(R.string.summary_days), text(R.string.summary_cycle)),
-            summary.periods.map { period -> listOf(period.start.format(dates), period.end?.format(dates) ?: text(R.string.summary_ongoing),
+            summary.periods.map { period -> listOf(period.start.toJavaLocalDate().format(dates), period.end?.toJavaLocalDate()?.format(dates) ?: text(R.string.summary_ongoing),
                 period.days?.toString().orEmpty(), period.cycleDays?.toString().orEmpty()) to null })
         writer.space(12f)
 
@@ -98,7 +99,7 @@ internal object SummaryPdf {
         else writer.table(listOf(70f, 66f, 62f, 112f, 205f),
             listOf(text(R.string.summary_date), text(R.string.summary_bleeding), text(R.string.entry_pain),
                 text(R.string.entry_medication), text(R.string.summary_other)),
-            rows.map { row -> listOf(row.date.format(dates), row.bleeding, row.pain, row.medication, row.other) to
+            rows.map { row -> listOf(row.date.toJavaLocalDate().format(dates), row.bleeding, row.pain, row.medication, row.other) to
                 row.note?.let { text(R.string.summary_note).format(it) } })
         return writer.finish()
     }

@@ -1,9 +1,9 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.ResolverStyle
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.freeperiod.engine.*
 import org.freeperiod.engine.Period
 
@@ -90,7 +90,7 @@ object CsvImport {
         var from = days.first()
         var to = from
         for (day in days.drop(1)) {
-            if (day != to.plusDays(1)) { blocks += Period(0, from, to); from = day }
+            if (day != to.plus(1, DAY)) { blocks += Period(0, from, to); from = day }
             to = day
         }
         blocks += Period(0, from, to)
@@ -186,14 +186,31 @@ object CsvImport {
         } catch (_: IllegalArgumentException) { null }
     }
 
-    private fun date(value: String, format: CsvDateFormat): LocalDate? = runCatching {
+    private const val YEAR_PATTERN = "([0-9]{4}|[+][0-9]{5,19}|-[0-9]{4,19})"
+    private val iso = Regex("$YEAR_PATTERN-([0-9]{2})-([0-9]{2})")
+    private val dotted = Regex("([0-9]{2})[.]([0-9]{2})[.]$YEAR_PATTERN")
+    private val slashed = Regex("([0-9]{2})/([0-9]{2})/$YEAR_PATTERN")
+
+    private fun date(value: String, format: CsvDateFormat): LocalDate? {
         val pattern = when (format) {
-            CsvDateFormat.ISO -> "uuuu-MM-dd"
-            CsvDateFormat.DAY_MONTH_YEAR -> if ('.' in value) "dd.MM.uuuu" else "dd/MM/uuuu"
-            CsvDateFormat.MONTH_DAY_YEAR -> "MM/dd/uuuu"
+            CsvDateFormat.ISO -> iso
+            CsvDateFormat.DAY_MONTH_YEAR -> if ('.' in value) dotted else slashed
+            CsvDateFormat.MONTH_DAY_YEAR -> slashed
         }
-        LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern(pattern, Locale.ROOT).withResolverStyle(ResolverStyle.STRICT))
-    }.getOrNull()
+        val (first, second, third) = pattern.matchEntire(value.trim())?.destructured ?: return null
+        val (yearText, month, day) = when (format) {
+            CsvDateFormat.ISO -> Triple(first, second, third)
+            CsvDateFormat.DAY_MONTH_YEAR -> Triple(third, second, first)
+            CsvDateFormat.MONTH_DAY_YEAR -> Triple(third, first, second)
+        }
+        val year = yearText.toIntOrNull() ?: return null
+        if (year == 0 && yearText.startsWith('-')) return null
+        return try {
+            LocalDate(year, month.toInt(), day.toInt())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
 
     /** RFC 4180 quotes, escaped quotes and multiline fields; also accepts semicolon/tab files. */
     private fun records(text: String): List<List<String>>? {

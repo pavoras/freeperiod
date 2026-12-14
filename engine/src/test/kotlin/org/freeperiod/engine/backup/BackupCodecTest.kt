@@ -2,13 +2,16 @@
 
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.LocalDate
-import java.time.LocalTime
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.freeperiod.engine.*
@@ -17,14 +20,14 @@ import org.junit.Test
 
 class BackupCodecTest {
     private val password = "test password".toCharArray()
-    private val today = LocalDate.of(2026, 3, 11)
+    private val today = LocalDate(2026, 3, 11)
     private val data = BackupData(
         periods = listOf(
-            Period(1, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 5), CycleUse.EXCLUDE),
-            Period(2, LocalDate.of(2026, 3, 1), null, CycleUse.INCLUDE),
+            Period(1, LocalDate(2026, 2, 1), LocalDate(2026, 2, 5), CycleUse.EXCLUDE),
+            Period(2, LocalDate(2026, 3, 1), null, CycleUse.INCLUDE),
         ),
         dayLogs = listOf(DayLog(
-            LocalDate.of(2026, 3, 1), FlowLevel.HEAVY, Mood.LOW,
+            LocalDate(2026, 3, 1), FlowLevel.HEAVY, Mood.LOW,
             setOf(Symptom.CRAMPS, Symptom.FATIGUE), Pain.MODERATE, setOf(Sex.PROTECTED),
             setOf(Discharge.CREAMY), "A note: Ã¤, æ°´", setOf(1, 2),
         )),
@@ -134,7 +137,7 @@ class BackupCodecTest {
     }
 
     @Test fun overlappingPeriodsRejected() {
-        assertInvalid(data.copy(periods = listOf(data.periods[0], data.periods[1].copy(start = LocalDate.of(2026, 2, 5)))))
+        assertInvalid(data.copy(periods = listOf(data.periods[0], data.periods[1].copy(start = LocalDate(2026, 2, 5)))))
     }
 
     @Test fun duplicateDayDatesRejected() {
@@ -163,9 +166,9 @@ class BackupCodecTest {
     }
 
     @Test fun futureAndReversedPeriodDatesRejected() {
-        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(start = today.plusDays(1)))))
-        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(end = today.plusDays(1)))))
-        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(end = data.periods[1].start.minusDays(1)))))
+        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(start = today.plus(1, DAY)))))
+        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(end = today.plus(1, DAY)))))
+        assertInvalid(data.copy(periods = listOf(data.periods[1].copy(end = data.periods[1].start.minus(1, DAY)))))
     }
 
     @Test fun multipleOngoingPeriodsRejected() {
@@ -199,8 +202,8 @@ class BackupCodecTest {
 
     @Test fun roundTripV2() {
         val recurrences = listOf(Recurrence.Daily, Recurrence.EveryNDays(3, today),
-            Recurrence.Weekly(java.time.DayOfWeek.MONDAY), Recurrence.MonthlyOnDay(31),
-            Recurrence.EveryNMonths(3, LocalDate.of(2026, 1, 31)), Recurrence.Once(today.plusDays(90)))
+            Recurrence.Weekly(kotlinx.datetime.DayOfWeek.MONDAY), Recurrence.MonthlyOnDay(31),
+            Recurrence.EveryNMonths(3, LocalDate(2026, 1, 31)), Recurrence.Once(today.plus(90, DAY)))
         val input = data.copy(
             situation = Situation(LifePhase.PERIMENOPAUSE, Method.PILL_COMBINED, PillSchedule(today, 24, 4), true),
             customCategories = listOf(CustomCategory(9, "Activities", "leaf", 3, true)),
@@ -208,8 +211,8 @@ class BackupCodecTest {
             overrides = listOf(UiOverride("category:flow", true, 2), UiOverride("item:symptoms:HOT_FLUSHES", false, 1),
                 UiOverride("customCategory:9", false, 4), UiOverride("tag:1", true, 5)),
             reminders = recurrences.mapIndexed { index, recurrence ->
-                Reminder(index + 1L, ReminderKind.CUSTOM, "My reminder", recurrence, LocalTime.of(9, 30), index % 2 == 0)
-            } + Reminder(7, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.of(8, 0), true, 2),
+                Reminder(index + 1L, ReminderKind.CUSTOM, "My reminder", recurrence, LocalTime(9, 30), index % 2 == 0)
+            } + Reminder(7, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(8, 0), true, 2),
             hintDismissals = setOf(1),
             dayLogs = listOf(data.dayLogs.single().copy(ovulationTest = OvulationTest.POSITIVE,
                 symptoms = setOf(Symptom.HOT_FLUSHES, Symptom.NIGHT_SWEATS, Symptom.BRAIN_FOG, Symptom.JOINT_PAIN))),
@@ -219,7 +222,7 @@ class BackupCodecTest {
 
     @Test fun invalidRecurrenceAndPillConfigRejected() {
         val input = data.copy(situation = Situation(method = Method.PILL_COMBINED, pill = PillSchedule(today, 21, 7)),
-            reminders = listOf(Reminder(1, ReminderKind.CUSTOM, null, Recurrence.EveryNDays(3, today), LocalTime.NOON, true)))
+            reminders = listOf(Reminder(1, ReminderKind.CUSTOM, null, Recurrence.EveryNDays(3, today), LocalTime(12, 0), true)))
         val text = Json { encodeDefaults = true }.encodeToString(input)
         listOf(text.replace("\"n\":3", "\"n\":0"), text.replace("\"n\":3", "\"n\":1000"),
             text.replace("\"activeDays\":21", "\"activeDays\":0"), text.replace("\"breakDays\":7", "\"breakDays\":31"),
@@ -237,7 +240,7 @@ class BackupCodecTest {
         assertInvalid(data.copy(overrides = listOf(UiOverride("customCategory:99", false, 0))))
         assertInvalid(data.copy(overrides = listOf(UiOverride("tag:99", false, 0))))
         assertInvalid(data.copy(overrides = List(2) { UiOverride("category:flow", false, it) }))
-        val reminder = Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime.NOON, true, 2)
+        val reminder = Reminder(1, ReminderKind.PERIOD_DUE, null, Recurrence.Daily, LocalTime(12, 0), true, 2)
         assertInvalid(data.copy(reminders = listOf(reminder, reminder)))
         assertInvalid(data.copy(reminders = listOf(reminder.copy(daysBefore = null))))
         assertInvalid(data.copy(reminders = listOf(reminder.copy(daysBefore = -1))))

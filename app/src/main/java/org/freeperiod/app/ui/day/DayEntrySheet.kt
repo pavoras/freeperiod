@@ -19,13 +19,18 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
+import org.freeperiod.app.toEpochDay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import org.freeperiod.engine.*
@@ -70,7 +75,7 @@ fun DayEntrySheet(
     inSheet: Boolean = true,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val dateText = state.date.format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd")).withLocale(locale))
+    val dateText = state.date.toJavaLocalDate().format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd")).withLocale(locale))
     var sexOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     var dischargeOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     var tagsOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
@@ -133,10 +138,10 @@ fun DayEntrySheet(
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(dateText, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                        IconButton(onClick = { onDateChange(state.date.minusDays(1)) }) {
+                        IconButton(onClick = { onDateChange(state.date.minus(1, DAY)) }) {
                             Icon(painterResource(R.drawable.ic_fp_previous), stringResource(R.string.previous_day))
                         }
-                        IconButton(onClick = { onDateChange(state.date.plusDays(1)) }, enabled = state.date < state.today) {
+                        IconButton(onClick = { onDateChange(state.date.plus(1, DAY)) }, enabled = state.date < state.today) {
                             Icon(painterResource(R.drawable.ic_fp_next), stringResource(R.string.next_day))
                         }
                         IconButton(onClick = onDismiss) {

@@ -1,12 +1,14 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit.DAYS
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /** Domain settings for a user-entered fallback and prediction pause. */
 data class PredictionSettings(val typicalCycleLength: Int? = null, val paused: Boolean = false)
@@ -93,10 +95,10 @@ fun predict(periods: List<Period>, settings: PredictionSettings, situation: Situ
         }
     }
     if (halfWidth > 7) return PredictionState.Varies(lengths.min(), lengths.max(), lengths.size, cycleDay)
-    val centre = last.start.plusDays(centreOffset.toLong())
-    val earliest = centre.minusDays(halfWidth.toLong())
-    val latest = centre.plusDays(halfWidth.toLong())
-    if (today > latest) return PredictionState.RangePassed(latest, Math.toIntExact(DAYS.between(latest, today)), cycleDay, earliest)
+    val centre = last.start.plus(centreOffset.toLong(), DAY)
+    val earliest = centre.minus(halfWidth.toLong(), DAY)
+    val latest = centre.plus(halfWidth.toLong(), DAY)
+    if (today > latest) return PredictionState.RangePassed(latest, Math.toIntExact(daysBetween(latest, today)), cycleDay, earliest)
     return PredictionState.Range(earliest, latest, basis, lengths.size, PeriodRules.typicalPeriodLength(history), cycleDay,
         centreOffset, spread)
 }
@@ -115,12 +117,12 @@ enum class PeriodChance { POSSIBLE, LIKELY }
  */
 fun periodChances(state: PredictionState): Map<LocalDate, PeriodChance> {
     if (state !is PredictionState.Range) return emptyMap()
-    val centre = state.earliest.plusDays(DAYS.between(state.earliest, state.latest) / 2)
+    val centre = state.earliest.plus(daysBetween(state.earliest, state.latest) / 2, DAY)
     val next = periodDayChances(centre, state.spread, state.periodLength).ifEmpty {
-        generateSequence(state.earliest) { it.plusDays(1) }.takeWhile { it <= state.latest }.associateWith { PeriodChance.POSSIBLE }
+        generateSequence(state.earliest) { it.plus(1, DAY) }.takeWhile { it <= state.latest }.associateWith { PeriodChance.POSSIBLE }
     }
     val following = if (state.basis == Basis.USER_ENTERED) emptyMap()
-        else periodDayChances(centre.plusDays(state.cycleLength.toLong()), state.spread * sqrt(2.0), state.periodLength, possibleFrom = 0.2)
+        else periodDayChances(centre.plus(state.cycleLength.toLong(), DAY), state.spread * sqrt(2.0), state.periodLength, possibleFrom = 0.2)
     return following + next
 }
 
@@ -136,6 +138,6 @@ private fun periodDayChances(centre: LocalDate, spread: Double, length: Int, pos
             chance >= possibleFrom -> PeriodChance.POSSIBLE
             else -> null
         }
-        level?.let { centre.plusDays(offset.toLong()) to it }
+        level?.let { centre.plus(offset.toLong(), DAY) to it }
     }.toMap()
 }

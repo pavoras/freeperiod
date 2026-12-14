@@ -1,7 +1,7 @@
 package org.freeperiod.engine.importing
 
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
 
 /** One row of Bluemoon's Sex table (type SOLO, PARTNER or GROUP) with the contraceptives logged for it. */

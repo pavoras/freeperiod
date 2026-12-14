@@ -2,12 +2,12 @@
 
 package org.freeperiod.engine
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit.DAYS
-import java.time.temporal.ChronoUnit.MONTHS
-import java.time.temporal.TemporalAdjusters.nextOrSame
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DateTimeUnit.Companion.MONTH
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -49,26 +49,26 @@ sealed interface Recurrence {
 
 /** First occurrence at/after the threshold; month intervals always derive from the anchor. */
 fun Recurrence.nextDate(after: LocalDate, inclusive: Boolean): LocalDate? {
-    val threshold = if (inclusive) after else after.plusDays(1)
+    val threshold = if (inclusive) after else after.plus(1, DAY)
     return when (this) {
         Recurrence.Daily -> threshold
         is Recurrence.EveryNDays -> {
             if (threshold <= anchor) anchor else {
-                val elapsed = DAYS.between(anchor, threshold)
-                anchor.plusDays(((elapsed + n - 1) / n) * n)
+                val elapsed = daysBetween(anchor, threshold)
+                anchor.plus(((elapsed + n - 1) / n) * n, DAY)
             }
         }
-        is Recurrence.Weekly -> threshold.with(nextOrSame(day))
+        is Recurrence.Weekly -> threshold.plus((day.isoDayNumber - threshold.dayOfWeek.isoDayNumber + 7) % 7, DAY)
         is Recurrence.MonthlyOnDay -> {
-            val month = YearMonth.from(threshold)
-            val candidate = month.atDay(minOf(day, month.lengthOfMonth()))
-            if (candidate >= threshold) candidate else month.plusMonths(1).let { it.atDay(minOf(day, it.lengthOfMonth())) }
+            val january = LocalDate(threshold.year, 1, day)
+            val candidate = january.plus(threshold.monthNumber - 1, MONTH)
+            if (candidate >= threshold) candidate else january.plus(threshold.monthNumber, MONTH)
         }
         is Recurrence.EveryNMonths -> {
             if (threshold <= anchor) anchor else {
-                val k = MONTHS.between(YearMonth.from(anchor), YearMonth.from(threshold)) / n
-                val candidate = anchor.plusMonths(k * n)
-                if (candidate >= threshold) candidate else anchor.plusMonths((k + 1) * n)
+                val k = calendarMonthsBetween(anchor, threshold) / n
+                val candidate = anchor.plus(k * n, MONTH)
+                if (candidate >= threshold) candidate else anchor.plus((k + 1) * n, MONTH)
             }
         }
         is Recurrence.Once -> date.takeIf { it >= threshold }

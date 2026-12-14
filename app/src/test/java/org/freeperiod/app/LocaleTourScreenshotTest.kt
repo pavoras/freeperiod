@@ -13,8 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.lock.LockedScreen
 import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.day.DayEntryActions
@@ -54,7 +57,7 @@ import org.xmlpull.v1.XmlPullParser
 class LocaleTourScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    private val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
 
     @Before fun theme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
@@ -113,16 +116,16 @@ class LocaleTourScreenshotTest {
         val today = clock()
         // Same dates and state builders as Today/DayEntry/HistoryScreenshotTest.
         val periods = listOf("2025-11-10", "2025-12-08", "2026-01-05", "2026-02-02", "2026-02-16", "2026-03-16")
-            .mapIndexed { index, start -> LocalDate.parse(start).let { Period(index + 1L, it, it.plusDays(4)) } }
+            .mapIndexed { index, start -> LocalDate.parse(start).let { Period(index + 1L, it, it.plus(4, DAY)) } }
         val logs = listOf(
             DayLog(today, flow = FlowLevel.LIGHT, mood = Mood.GOOD, pain = Pain.MILD, symptoms = setOf(Symptom.CRAMPS)),
-            DayLog(today.minusDays(1), flow = FlowLevel.HEAVY, mood = Mood.LOW, pain = Pain.MODERATE,
+            DayLog(today.minus(1, DAY), flow = FlowLevel.HEAVY, mood = Mood.LOW, pain = Pain.MODERATE,
                 symptoms = setOf(Symptom.FATIGUE, Symptom.HEADACHE, Symptom.BLOATING)),
-            DayLog(today.minusDays(2), flow = FlowLevel.MEDIUM, mood = Mood.OKAY),
-            DayLog(today.minusDays(9), mood = Mood.GREAT, discharge = setOf(Discharge.CREAMY)))
+            DayLog(today.minus(2, DAY), flow = FlowLevel.MEDIUM, mood = Mood.OKAY),
+            DayLog(today.minus(9, DAY), mood = Mood.GREAT, discharge = setOf(Discharge.CREAMY)))
         val data = BackupData(periods = periods, dayLogs = logs, tags = emptyList(), settings = BackupSettings(null, false))
         val history = historyState(data, today)
-        val day = dayEntryState(data.copy(periods = listOf(Period(1, today.minusDays(2), null))), today, today)
+        val day = dayEntryState(data.copy(periods = listOf(Period(1, today.minus(2, DAY), null))), today, today)
         var screen by mutableStateOf(Screen.TODAY)
         compose.setContent {
             FreePeriodTheme(darkTheme = false) {

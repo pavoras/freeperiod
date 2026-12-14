@@ -1,6 +1,9 @@
 package org.freeperiod.engine
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -8,13 +11,13 @@ class PredictionTest {
     private fun d(value: String) = LocalDate.parse("2026-$value")
     private fun starts(vararg dates: String): List<Period> = dates.mapIndexed { index, date ->
         val start = d(date)
-        Period(index + 1L, start, if (index == dates.lastIndex) null else start.plusDays(4))
+        Period(index + 1L, start, if (index == dates.lastIndex) null else start.plus(4, DAY))
     }
     private fun lengths(vararg lengths: Int): List<Period> {
-        val dates = lengths.runningFold(d("01-01")) { start, length -> start.plusDays(length.toLong()) }
-        return dates.mapIndexed { index, date -> Period(index + 1L, date, if (index == dates.lastIndex) null else date.plusDays(4)) }
+        val dates = lengths.runningFold(d("01-01")) { start, length -> start.plus(length.toLong(), DAY) }
+        return dates.mapIndexed { index, date -> Period(index + 1L, date, if (index == dates.lastIndex) null else date.plus(4, DAY)) }
     }
-    private fun today(periods: List<Period>) = periods.maxOf { it.start }.plusDays(10)
+    private fun today(periods: List<Period>) = periods.maxOf { it.start }.plus(10, DAY)
     private fun regular() = starts("01-01", "01-29", "02-26", "03-26")
 
     @Test fun noPeriodsGivesNoData() {
@@ -80,7 +83,7 @@ class PredictionTest {
     @Test fun onlyLast12Used() {
         val periods = lengths(40, 40, *IntArray(12) { 28 })
         val last = periods.last().start
-        assertEquals(PredictionState.Range(last.plusDays(27), last.plusDays(29), Basis.HISTORY, 12, 5, 11,
+        assertEquals(PredictionState.Range(last.plus(27, DAY), last.plus(29, DAY), Basis.HISTORY, 12, 5, 11,
             cycleLength = 28, spread = 1.0),
             predict(periods, PredictionSettings(), today(periods)))
     }
@@ -88,7 +91,7 @@ class PredictionTest {
     @Test fun centreUsesLastSixSpreadUsesLastTwelve() {
         val periods = lengths(*IntArray(6) { 32 }, *IntArray(6) { 28 })
         val last = periods.last().start
-        assertEquals(PredictionState.Range(last.plusDays(25), last.plusDays(31), Basis.HISTORY, 12, 5, 11,
+        assertEquals(PredictionState.Range(last.plus(25, DAY), last.plus(31, DAY), Basis.HISTORY, 12, 5, 11,
             cycleLength = 28, spread = 2.9652),
             predict(periods, PredictionSettings(), today(periods)))
     }
@@ -97,7 +100,7 @@ class PredictionTest {
         assertEquals(PredictionState.RangePassed(d("04-24"), 3, 33, d("04-22")), predict(regular(), PredictionSettings(), d("04-27")))
     }
 
-    private fun days(from: String, to: String) = generateSequence(d(from)) { it.plusDays(1) }.takeWhile { it <= d(to) }.toList()
+    private fun days(from: String, to: String) = generateSequence(d(from)) { it.plus(1, DAY) }.takeWhile { it <= d(to) }.toList()
     private fun Map<LocalDate, PeriodChance>.at(level: PeriodChance) = filterValues { it == level }.keys.sorted()
 
     @Test fun regularCyclesMarkThePeriodLengthAsLikelyWithOnePossibleDayEachSide() {
@@ -133,8 +136,8 @@ class PredictionTest {
 
     @Test fun centreRoundsHalfUpAndLatestIsStillARange() {
         val periods = lengths(28, 29)
-        val latest = periods.last().start.plusDays(31)
-        assertEquals(PredictionState.Range(latest.minusDays(4), latest, Basis.EARLY_ESTIMATE, 2, 5, 32,
+        val latest = periods.last().start.plus(31, DAY)
+        assertEquals(PredictionState.Range(latest.minus(4, DAY), latest, Basis.EARLY_ESTIMATE, 2, 5, 32,
             cycleLength = 29, spread = 1.5),
             predict(periods, PredictionSettings(), latest))
     }
@@ -142,7 +145,7 @@ class PredictionTest {
     @Test fun excludedCyclesFallBackToTypicalLength() {
         val periods = lengths(28).map { it.copy(cycleUse = CycleUse.EXCLUDE) }
         val last = periods.last().start
-        assertEquals(PredictionState.Range(last.plusDays(27), last.plusDays(33), Basis.USER_ENTERED, 0, 5, 11, 30, 2.5),
+        assertEquals(PredictionState.Range(last.plus(27, DAY), last.plus(33, DAY), Basis.USER_ENTERED, 0, 5, 11, 30, 2.5),
             predict(periods, PredictionSettings(30), today(periods)))
     }
 }

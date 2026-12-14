@@ -5,8 +5,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.time.LocalDate
 import java.util.Locale
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.FreePeriodTheme
@@ -24,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 class HistoryScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val originalLocale = Locale.getDefault()
-    private val clock: () -> LocalDate = { LocalDate.of(2026, 4, 12) }
+    private val clock: () -> LocalDate = { LocalDate(2026, 4, 12) }
     @Before fun theme() { compose.activity.setTheme(R.style.Theme_FreePeriod) }
     @After fun restoreLocale() { Locale.setDefault(originalLocale) }
     @Test fun chart_enLight() = capture("chart_enLight", Locale.US)
@@ -75,14 +78,14 @@ class HistoryScreenshotTest {
             DayLog(today, mood = Mood.GOOD, flow = FlowLevel.LIGHT, pain = Pain.MILD, symptoms = setOf(Symptom.CRAMPS),
                 note = if (de) "Ruhiger Morgen, am Nachmittag Krämpfe. Wärmflasche hat geholfen, früh ins Bett."
                     else "Slow morning, cramps in the afternoon. The hot water bottle helped, early night."),
-            DayLog(today.minusDays(1), mood = Mood.LOW, flow = FlowLevel.HEAVY, pain = Pain.MODERATE,
+            DayLog(today.minus(1, DAY), mood = Mood.LOW, flow = FlowLevel.HEAVY, pain = Pain.MODERATE,
                 symptoms = setOf(Symptom.FATIGUE, Symptom.HEADACHE, Symptom.BLOATING)),
-            DayLog(today.minusDays(2), mood = Mood.OKAY, flow = FlowLevel.MEDIUM, tagIds = setOf(1),
+            DayLog(today.minus(2, DAY), mood = Mood.OKAY, flow = FlowLevel.MEDIUM, tagIds = setOf(1),
                 note = (if (de) "Lange Runde durch den Park mit Mia. Danach Pasta gekocht und einen Film geschaut. "
                     else "Long loop through the park with Mia. Cooked pasta afterwards and watched a film. ").repeat(3).trim()),
-            DayLog(today.minusDays(9), mood = Mood.GREAT, discharge = setOf(Discharge.CREAMY), tagIds = setOf(1)),
-            DayLog(today.minusDays(14), note = if (de) "Neue Laufschuhe gekauft." else "Bought new running shoes."))
-        val periods = listOf(Period(1, today.minusDays(2), null))
+            DayLog(today.minus(9, DAY), mood = Mood.GREAT, discharge = setOf(Discharge.CREAMY), tagIds = setOf(1)),
+            DayLog(today.minus(14, DAY), note = if (de) "Neue Laufschuhe gekauft." else "Bought new running shoes."))
+        val periods = listOf(Period(1, today.minus(2, DAY), null))
         val state = historyState(BackupData(periods = periods, dayLogs = logs, tags = listOf(walk), settings = BackupSettings(null, false)), today)
         compose.setContent { FreePeriodTheme(darkTheme = dark) { Surface { HistoryScreen(state, { _, _ -> }) } } }
         compose.onNodeWithText(if (de) "Einträge" else "Entries").performClick()
@@ -94,13 +97,13 @@ class HistoryScreenshotTest {
         val today = clock()
         val moods = listOf(Mood.GOOD, Mood.OKAY, Mood.LOW, Mood.LOW, Mood.OKAY, Mood.GREAT, Mood.GOOD)
         val logs = (0 until 360).filter { it % 9 != 4 }.map { back ->
-            val date = today.minusDays(back.toLong())
+            val date = today.minus(back.toLong(), DAY)
             val cycleDay = back % 28
             DayLog(date, mood = moods[back % moods.size], pain = if (cycleDay in 20..24) Pain.entries[(back % 4)] else null,
                 flow = if (cycleDay in 20..24) FlowLevel.entries[1 + back % 4] else if (back % 5 == 0) FlowLevel.NONE else null,
                 appetite = Appetite.entries[(back / 3) % 3])
         }
-        val periods = (0 until 13).map { Period(it + 1L, today.minusDays(24L + 28 * it), today.minusDays(20L + 28 * it)) }.reversed()
+        val periods = (0 until 13).map { Period(it + 1L, today.minus(24L + 28 * it, DAY), today.minus(20L + 28 * it, DAY)) }.reversed()
         // Appetite starts hidden; turned on, it gets its chart.
         val state = historyState(BackupData(periods = periods, dayLogs = logs, tags = emptyList(), settings = BackupSettings(null, false),
             overrides = listOf(UiOverride("category:appetite", false, 4))), today)
@@ -119,13 +122,13 @@ class HistoryScreenshotTest {
         Locale.setDefault(locale)
         val starts = listOf("2025-11-10", "2025-12-08", "2026-01-05", "2026-02-02", "2026-02-16", "2026-03-16")
         val periods = if (empty) emptyList() else starts.mapIndexed { index, start ->
-            val date = LocalDate.parse(start); Period(index + 1L, date, date.plusDays(4))
+            val date = LocalDate.parse(start); Period(index + 1L, date, date.plus(4, DAY))
         }
         val logs = if (empty) emptyList() else listOf(
-            DayLog(LocalDate.of(2026, 2, 3), symptoms = setOf(Symptom.CRAMPS, Symptom.HEADACHE)),
-            DayLog(LocalDate.of(2026, 3, 17), symptoms = setOf(Symptom.CRAMPS)),
-            DayLog(clock().minusDays(2), symptoms = setOf(Symptom.HOT_FLUSHES, Symptom.NIGHT_SWEATS)),
-            DayLog(clock().minusDays(1), symptoms = setOf(Symptom.HOT_FLUSHES, Symptom.BRAIN_FOG)))
+            DayLog(LocalDate(2026, 2, 3), symptoms = setOf(Symptom.CRAMPS, Symptom.HEADACHE)),
+            DayLog(LocalDate(2026, 3, 17), symptoms = setOf(Symptom.CRAMPS)),
+            DayLog(clock().minus(2, DAY), symptoms = setOf(Symptom.HOT_FLUSHES, Symptom.NIGHT_SWEATS)),
+            DayLog(clock().minus(1, DAY), symptoms = setOf(Symptom.HOT_FLUSHES, Symptom.BRAIN_FOG)))
         val state = historyState(BackupData(periods = periods, dayLogs = logs, tags = emptyList(), settings = BackupSettings(null, false),
             situation = Situation(phase = if (menopause) LifePhase.MENOPAUSE else LifePhase.REGULAR)), clock())
         compose.setContent { FreePeriodTheme(darkTheme = dark) { Surface { HistoryScreen(state, { _, _ -> }) } } }

@@ -3,7 +3,6 @@ package org.freeperiod.app.ui.settings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,6 +10,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.DateTimeUnit.Companion.MONTH
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.freeperiod.app.R
 import org.freeperiod.app.backup.BackupPassword
 import org.freeperiod.app.backup.BackupTooLargeException
@@ -163,7 +167,7 @@ class BackupViewModel(
         val data = repository.snapshot()
         val today = clock()
         val first = (data.periods.map { it.start } + data.dayLogs.map { it.date }).minOrNull() ?: today
-        val from = if (months == 0) minOf(first, today) else today.minusMonths(months.toLong()).plusDays(1)
+        val from = if (months == 0) minOf(first, today) else today.minus(months.toLong(), MONTH).plus(1, DAY)
         val bytes = withContext(Dispatchers.Default) { render(data, from, today) }
         saved = R.string.summary_saved
         outputs = listOf(Output("freeperiod-summary-$today.pdf", "application/pdf", bytes))
