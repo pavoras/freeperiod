@@ -1,0 +1,5 @@
+*.csv -text
+*.json text eol=lf
+*.sql text eol=lf
+*.fpbackup binary
+*.preferences_pb binary
