@@ -43,4 +43,9 @@ jobs:
         run: |
           apk=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
           sha256sum "candidate/$apk" "base/$apk"
-          cmp "candidate/$apk" "base/$apk"
+          if ! cmp "candidate/$apk" "base/$apk"; then
+            unzip -lv "candidate/$apk" | awk '{print $7, $8}' | sort > c.txt
+            unzip -lv "base/$apk" | awk '{print $7, $8}' | sort > b.txt
+            diff b.txt c.txt | head -40
+            exit 1
+          fi
