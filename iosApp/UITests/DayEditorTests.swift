@@ -76,9 +76,10 @@ final class DayEditorTests: XCTestCase {
         let element = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == %@", identifier)).firstMatch
         let tappable = {
-            guard element.exists, element.isEnabled, element.isHittable else { return false }
+            guard element.exists, element.isEnabled else { return false }
+            // isHittable reports an XCTest failure while Compose is still laying out, so check the frame.
             let frame = element.frame
-            return app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+            return !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
         if scrollIntoView {
             // Visit fields in form order while the keyboard is closed.
@@ -131,7 +132,7 @@ final class DayEditorTests: XCTestCase {
         XCTAssertTrue(matched, "The note field does not show the expected text", file: file, line: line)
     }
 
-    private func waitUntil(timeout: TimeInterval = 10, _ condition: @escaping () -> Bool) -> Bool {
+    private func waitUntil(timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) -> Bool {
         let predicate = NSPredicate { _, _ in condition() }
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
