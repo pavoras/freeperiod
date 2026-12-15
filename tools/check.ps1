@@ -28,7 +28,7 @@ $mode = if ($Aufnehmen) { 'aufnehmen' } elseif ($Voll) { 'voll' } else { 'schnel
 if ($mode -eq 'schnell') { $env:ANDROID_USER_HOME = Join-Path $repo '.tools\android-user-home' }
 
 # Quick mode compiles only: packaging needs the debug key in ~/.android, outside a sandbox.
-$tasks = @(':engine:test', ':app:compilePlayDebugKotlin', ':app:compileFdroidDebugKotlin', ':app:compilePlayDebugUnitTestKotlin')
+$tasks = @(':engine:jvmTest', ':app:compilePlayDebugKotlin', ':app:compileFdroidDebugKotlin', ':app:compilePlayDebugUnitTestKotlin')
 $extra = @()
 if ($Voll -or $Aufnehmen) {
     $tasks += ':app:testPlayDebugUnitTest'
@@ -64,8 +64,12 @@ if ($code -eq 0 -and $Voll) {
     Write-Output 'OK: no INTERNET permission in the release manifests (play, fdroid)'
 }
 
-$results = Get-ChildItem $repo -Recurse -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '\\build\\test-results\\' }
+$results = foreach ($task in $tasks) {
+    if ($task -match '^:([^:]+):(jvmTest|testPlayDebugUnitTest)$') {
+        Get-ChildItem (Join-Path $repo "$($Matches[1])\build\test-results\$($Matches[2])") `
+            -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue
+    }
+}
 if ($results) {
     $sum = @{ tests = 0; failures = 0; errors = 0; skipped = 0 }
     foreach ($r in $results) { $x = [xml](Get-Content $r.FullName -Raw); foreach ($k in @($sum.Keys)) { $sum[$k] += [int]$x.testsuite.$k } }

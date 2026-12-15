@@ -1,4 +1,0 @@
-language = Objective-C
-headers = Foundation/Foundation.h FreePeriodCrypto-Swift.h
-headerFilter = FreePeriodCrypto-Swift.h
-package = org.freeperiod.shared.crypto.interop
