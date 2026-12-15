@@ -17,10 +17,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build CryptoKit bridges
-        run: ./gradlew -Pfreeperiod.ios=true :shared:buildCryptoKitIosArm64 :shared:buildCryptoKitIosSimulatorArm64
-      - name: Run shared tests and link the device framework
-        run: ./gradlew --continue -Pfreeperiod.ios=true :shared:iosSimulatorArm64Test :shared:jvmTest :shared:linkDebugFrameworkIosArm64
+      - name: Run engine and shared tests and link the device framework
+        run: ./gradlew --continue -Pfreeperiod.ios=true :engine:iosSimulatorArm64Test :shared:iosSimulatorArm64Test :shared:jvmTest :shared:linkDebugFrameworkIosArm64
       - name: Generate the Xcode project
         working-directory: iosApp
         run: |
@@ -30,12 +28,14 @@ jobs:
         run: |
           xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
-      - name: Upload shared test reports
+      - name: Upload Kotlin test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: shared-test-reports
+          name: kotlin-test-reports
           path: |
+            engine/build/reports/tests/
+            engine/build/test-results/
             shared/build/reports/tests/
             shared/build/test-results/
           if-no-files-found: ignore
