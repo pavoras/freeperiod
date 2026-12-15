@@ -6,6 +6,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
+import platform.Foundation.dataWithContentsOfFile
 import platform.posix.getenv
 import platform.posix.memcpy
 
