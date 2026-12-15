@@ -1,6 +1,6 @@
 <#
   FreePeriod. gate.
-  -Schnell   engine and shared JVM tests + app compile (offline, no debug key needed)
+  -Schnell   common engine metadata, engine and shared JVM tests, app compile (offline, no debug key needed)
   -Voll      + app unit/Robolectric tests (Roborazzi compare), lint, release manifest INTERNET check
   -Aufnehmen record Roborazzi references instead of comparing
   -Online    allow Gradle network access (to fill the shared cache)
@@ -38,7 +38,10 @@ if ($Voll -or $Aufnehmen) {
     # A filter applies to the task right before it, so keep it with the app unit tests.
     if ($Tests) { $tasks = @(':app:testPlayDebugUnitTest', '--tests', $Tests) }
 }
-if ($Schnell -or $Voll) { $tasks += ':shared:jvmTest' }
+if ($Schnell -or $Voll) {
+    $extra += '-Pfreeperiod.checkCommonMetadata=true'
+    $tasks += @(':shared:jvmTest', ':engine:compileCommonMainKotlinMetadata')
+}
 $gargs = @('--console=plain', '-Porg.gradle.java.installations.auto-download=false') + $extra + $tasks
 if (-not $Online) { $gargs = @('--offline') + $gargs }
 

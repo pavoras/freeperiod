@@ -33,9 +33,9 @@ object BleedingDays {
      * A period still bleeding on [today] comes in as ongoing.
      */
     fun periods(days: Map<LocalDate, FlowLevel?>, today: LocalDate): List<Period> {
-        val bleeding = days.filterValues { it != FlowLevel.NONE }.toSortedMap()
+        val bleeding = days.filterValues { it != FlowLevel.NONE }
         val runs = mutableListOf<MutableList<LocalDate>>()
-        for (day in bleeding.keys) {
+        for (day in bleeding.keys.sorted()) {
             val run = runs.lastOrNull()
             if (run != null && day <= run.last().plus(2, DAY)) run += day else runs += mutableListOf(day)
         }

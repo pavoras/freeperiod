@@ -12,6 +12,11 @@ kotlin {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
     }
 
+    // A second platform enables common metadata compilation on Windows without Kotlin/Native.
+    if (providers.gradleProperty("freeperiod.checkCommonMetadata").orNull == "true") {
+        js { nodejs() }
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.datetime)

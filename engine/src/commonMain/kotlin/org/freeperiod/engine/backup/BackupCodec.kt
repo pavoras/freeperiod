@@ -57,7 +57,7 @@ object BackupCodec {
         fillRandom: (ByteArray) -> Unit,
     ): ByteArray {
         require(iterations in MIN_ITERATIONS..MAX_ITERATIONS) { "Invalid KDF iterations" }
-        val plaintext = json.encodeToString(data.copy(schemaVersion = BACKUP_SCHEMA_VERSION)).encodeToByteArray()
+        val plaintext = json.encodeToString(data.currentSchema()).encodeToByteArray()
         try {
             require(plaintext.size <= MAX_JSON_BYTES && plaintext.size <= MAX_FILE_BYTES - HEADER_BYTES - BACKUP_TAG_BYTES) {
                 "Backup exceeds size limit"
@@ -122,12 +122,10 @@ object BackupCodec {
             val version = payload["schemaVersion"]?.jsonPrimitive?.intOrNull ?: return DecodeResult.InvalidContent
             val data = when (version) {
                 1 -> json.decodeFromJsonElement<BackupDataV1>(payload).toV2()
-                2, 3, BACKUP_SCHEMA_VERSION -> json.decodeFromJsonElement<BackupData>(payload).copy(schemaVersion = BACKUP_SCHEMA_VERSION)
+                2, 3, BACKUP_SCHEMA_VERSION -> json.decodeFromJsonElement<BackupData>(payload)
                 else -> return DecodeResult.UnsupportedVersion
             }
-            val current = if (version < BACKUP_SCHEMA_VERSION) data.copy(customCategories = data.customCategories.map {
-                if (it.builtInField() == "sex") it.copy(singleChoice = true) else it
-            }) else data
+            val current = data.currentSchema()
             return if (validBackup(current, today)) DecodeResult.Ok(current) else DecodeResult.InvalidContent
         } catch (_: SerializationException) {
             return DecodeResult.InvalidContent
@@ -138,5 +136,13 @@ object BackupCodec {
         } finally {
             plaintext.fill(0)
         }
+    }
+
+    private fun BackupData.currentSchema(): BackupData {
+        if (schemaVersion == BACKUP_SCHEMA_VERSION) return this
+        val categories = if (schemaVersion < BACKUP_SCHEMA_VERSION) customCategories.map {
+            if (it.builtInField() == "sex") it.copy(singleChoice = true) else it
+        } else customCategories
+        return copy(schemaVersion = BACKUP_SCHEMA_VERSION, customCategories = categories)
     }
 }

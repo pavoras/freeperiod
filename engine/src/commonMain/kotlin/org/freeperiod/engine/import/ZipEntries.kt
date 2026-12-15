@@ -34,7 +34,7 @@ class ZipEntries(private val bytes: ByteArray) {
             8 -> inflateRaw(data, entry.size)
             else -> error("Unsupported compression")
         }
-        if (plain.size != entry.size || zipCrc32(plain) != entry.crc) {
+        if (plain == null || plain.size != entry.size || zipCrc32(plain) != entry.crc) {
             if (entry.encrypted) throw ZipWrongPassword() else error("Damaged entry")
         }
         return plain
@@ -119,7 +119,8 @@ internal class ZipCryptoKeys(password: CharArray) {
     }
 }
 
-internal expect fun inflateRaw(data: ByteArray, size: Int): ByteArray
+/** Returns null if the stream cannot end within the declared output size. */
+internal expect fun inflateRaw(data: ByteArray, size: Int): ByteArray?
 
 internal fun zipCrc32(bytes: ByteArray): Int {
     var value = -1

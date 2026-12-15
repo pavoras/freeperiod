@@ -20,9 +20,9 @@ import platform.zlib.inflateEnd
 import platform.zlib.inflateInit2_
 import platform.zlib.z_stream
 
-internal actual fun inflateRaw(data: ByteArray, size: Int): ByteArray = memScoped {
-    if (size == 0 || data.isEmpty()) return@memScoped ByteArray(0)
-    val out = ByteArray(size)
+internal actual fun inflateRaw(data: ByteArray, size: Int): ByteArray? = memScoped {
+    if (data.isEmpty()) return@memScoped null
+    val out = ByteArray(maxOf(size, 1))
     val stream = alloc<z_stream>()
     stream.zalloc = null
     stream.zfree = null
@@ -39,10 +39,10 @@ internal actual fun inflateRaw(data: ByteArray, size: Int): ByteArray = memScope
                 inflate(stream.ptr, Z_FINISH)
             }
         }
-        if (status != Z_STREAM_END && status != Z_BUF_ERROR) throw ZipWrongPassword()
-        // The common ZIP reader checks the length and CRC, including a partial inflate.
+        if (status == Z_BUF_ERROR) return@memScoped null
+        if (status != Z_STREAM_END) throw ZipWrongPassword()
         val read = stream.total_out.toInt()
-        if (read == size) out else out.copyOf(read)
+        if (read == out.size) out else out.copyOf(read)
     } finally {
         inflateEnd(stream.ptr)
     }

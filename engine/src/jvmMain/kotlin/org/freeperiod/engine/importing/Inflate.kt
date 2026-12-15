@@ -3,18 +3,19 @@ package org.freeperiod.engine.importing
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
-internal actual fun inflateRaw(data: ByteArray, size: Int): ByteArray {
+internal actual fun inflateRaw(data: ByteArray, size: Int): ByteArray? {
     val inflater = Inflater(true)
     try {
         inflater.setInput(data)
-        val out = ByteArray(size)
+        val out = ByteArray(maxOf(size, 1))
         var read = 0
-        while (read < size && !inflater.finished()) {
-            val n = inflater.inflate(out, read, size - read)
-            if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) break
+        while (read < out.size && !inflater.finished()) {
+            val n = inflater.inflate(out, read, out.size - read)
+            if (n == 0) break
             read += n
         }
-        return if (read == size) out else out.copyOf(read)
+        if (!inflater.finished()) return null
+        return if (read == out.size) out else out.copyOf(read)
     } catch (_: DataFormatException) {
         throw ZipWrongPassword()
     } finally {

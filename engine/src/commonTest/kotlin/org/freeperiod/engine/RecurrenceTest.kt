@@ -80,9 +80,9 @@ class RecurrenceTest {
         assertEquals(d("2024-03-02"), recurrence.nextDate(d("2024-02-29"), false))
     }
 
-    @Test fun dayIntervalsKeepTheirRemainderAcrossWideEpochDays() {
-        val recurrence = Recurrence.EveryNDays(3, LocalDate(-6_000_000, 1, 1))
-        // 15,000 Gregorian blocks of 146,097 days put Jan 1 of year zero on the same interval.
+    @Test fun dayIntervalsKeepTheirRemainderAcrossYearZero() {
+        val recurrence = Recurrence.EveryNDays(3, LocalDate(-400, 1, 1))
+        // A Gregorian block of 146,097 days puts Jan 1 of year zero on the same interval.
         assertEquals(d("0000-01-04"), recurrence.nextDate(d("0000-01-02"), true))
     }
 

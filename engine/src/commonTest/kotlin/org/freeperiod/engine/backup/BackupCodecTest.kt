@@ -78,6 +78,13 @@ class BackupCodecTest {
         assertEquals(DecodeResult.Ok(customized), decode(encode(customized)))
     }
 
+    @Test fun encodingLegacyDataKeepsTheMigratedSexCategorySingleChoice() {
+        val marker = CustomCategory(1, "Sex", "builtin:sex", 0, false, singleChoice = false)
+        val legacy = data.copy(schemaVersion = 3, customCategories = listOf(marker))
+        val expected = legacy.copy(schemaVersion = 4, customCategories = listOf(marker.copy(singleChoice = true)))
+        assertEquals(DecodeResult.Ok(expected), decode(encode(legacy)))
+    }
+
     @Test fun schemaTwoWithoutNewFieldsRestoresAsFour() {
         val legacy = """{"schemaVersion":2,"periods":[],"dayLogs":[],"tags":[{"id":1,"name":"Walk","categoryId":1,"iconKey":"tag"}],"settings":{"typicalCycleLength":null,"predictionsPaused":false},"customCategories":[{"id":1,"name":"Activities","iconKey":"leaf","sortOrder":10,"archived":false}],"overrides":[{"key":"category:mood","hidden":true,"sortOrder":3}]}"""
         val restored = (decode(rawBackup(legacy)) as DecodeResult.Ok).data

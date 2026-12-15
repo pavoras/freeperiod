@@ -77,8 +77,10 @@ object ClueImport {
             }.map { AppItem(name(it), name(category), fields[category]) } }.toSet().takeIf { it.isNotEmpty() }?.let { items[day] = it }
         }
         AppImport(BleedingDays.periods(flow, today), logs.values.filterNot { it.isEmpty() }.sortedBy { it.date },
-            tags.toSortedMap(), items.toSortedMap()).takeUnless { it.isEmpty() }
+            tags.inDateOrder(), items.inDateOrder()).takeUnless { it.isEmpty() }
     } catch (_: Exception) { null }
+
+    private fun <V> Map<LocalDate, V>.inDateOrder(): Map<LocalDate, V> = keys.sorted().associateWith { getValue(it) }
 
     /** Whether the option already became a FreePeriod value (spotting colours count as spotting). */
     private fun mapped(category: String, option: String): Boolean = when (category) {

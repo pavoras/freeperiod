@@ -19,6 +19,23 @@ class ImportArchiveTest {
         assertTrue(ImportArchive.files(wrongCrc).isEmpty())
     }
 
+    @Test fun rejectsTruncatedDeflateEvenWhenOutputHasTheExpectedCrc() {
+        val content = "abc".encodeToByteArray()
+        // A non-final stored block with the entire payload, followed by no final block.
+        val truncated = "000300fcff".hexToByteArray() + content
+        val bytes = testZip("export.txt", content, null, compressed = truncated)
+        assertTrue(ImportArchive.files(bytes).isEmpty())
+        val complete = testZip("export.txt", content, null, compressed = truncated + "010000ffff".hexToByteArray())
+        assertContentEquals(content, ImportArchive.files(complete).single())
+    }
+
+    @Test fun rejectsDeflateOutputLargerThanTheDeclaredSize() {
+        val content = "abc".encodeToByteArray()
+        val oversized = "010400fbff".hexToByteArray() + "abcd".encodeToByteArray()
+        val bytes = testZip("export.txt", content, null, compressed = oversized)
+        assertTrue(ImportArchive.files(bytes).isEmpty())
+    }
+
     private val today = LocalDate.parse("2026-11-13")
     // Made-up days in the shape of Clue's backup.
     private val clue = """{"data": [{"day": "2026-10-02T00:00:00Z", "period": "heavy"},

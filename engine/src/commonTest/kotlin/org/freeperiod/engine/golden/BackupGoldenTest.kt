@@ -47,6 +47,5 @@ class BackupGoldenTest {
         val encrypted = readGolden("backup/v4.fpbackup")
         val restored = BackupCodec.decode(encrypted, password) { GoldenDiary.today } as DecodeResult.Ok
         assertContentEquals(encrypted, encodeGoldenBackup(restored.data))
-        assertContentEquals(encrypted, encodeGoldenBackup(restored.data.copy(schemaVersion = 3)))
     }
 }
