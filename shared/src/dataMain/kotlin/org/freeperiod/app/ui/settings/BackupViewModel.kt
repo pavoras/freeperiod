@@ -133,7 +133,7 @@ class BackupViewModel(
         val date = clock()
         outputs = withContext(Dispatchers.Default) {
             listOf(Output("freeperiod-$date.csv", "text/csv",
-                CsvExport.export(data.periods, data.dayLogs, data.tags, data.customCategories, date).toByteArray()))
+                CsvExport.export(data.periods, data.dayLogs, data.tags, data.customCategories, date).encodeToByteArray()))
         }
         saved = Res.string.csv_saved
         requestOutput()

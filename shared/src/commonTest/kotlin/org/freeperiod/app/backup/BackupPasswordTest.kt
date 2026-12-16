@@ -1,14 +1,14 @@
 package org.freeperiod.app.backup
 
 import org.freeperiod.shared.resources.*
-import org.junit.Assert.*
-import org.junit.Test
+import kotlin.test.*
+import kotlin.test.Test
 
 class BackupPasswordTest {
     @Test fun emptyFieldsUseTheDefaultSilently() {
         assertNull(BackupPassword.problem("", ""))
-        assertEquals("freeperiod", String(BackupPassword.effective("")))
-        assertEquals("my own password", String(BackupPassword.effective("my own password")))
+        assertEquals("freeperiod", BackupPassword.effective("").concatToString())
+        assertEquals("my own password", BackupPassword.effective("my own password").concatToString())
     }
 
     @Test fun ownPasswordsKeepTheirRules() {

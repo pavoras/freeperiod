@@ -1,8 +1,8 @@
 package org.freeperiod.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertTrue
+import kotlin.test.Test
 import kotlin.math.pow
 
 class AccentContrastTest {
@@ -22,10 +22,10 @@ class AccentContrastTest {
                     a.selectedChipBorder to t.surface, t.control to t.surface,
                     t.predicted to t.background, t.predicted to t.surface)
                 text.forEach { (foreground, background) ->
-                    assertTrue("$accent dark=$dark text ${contrast(foreground, background)}", contrast(foreground, background) >= 4.5)
+                    assertTrue(contrast(foreground, background) >= 4.5, "$accent dark=$dark text ${contrast(foreground, background)}")
                 }
                 graphics.forEach { (foreground, background) ->
-                    assertTrue("$accent dark=$dark graphic ${contrast(foreground, background)}", contrast(foreground, background) >= 3.0)
+                    assertTrue(contrast(foreground, background) >= 3.0, "$accent dark=$dark graphic ${contrast(foreground, background)}")
                 }
             }
         }

@@ -17,8 +17,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Run engine and shared tests and link the device framework
-        run: ./gradlew --continue -Pfreeperiod.ios=true :engine:iosSimulatorArm64Test :shared:iosSimulatorArm64Test :shared:testDebugUnitTest :shared:linkDebugFrameworkIosArm64
+      - name: Run engine and shared tests and link the simulator and device frameworks
+        run: ./gradlew --continue -Pfreeperiod.ios=true :engine:iosSimulatorArm64Test :shared:iosSimulatorArm64Test :shared:testDebugUnitTest :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkDebugFrameworkIosArm64
       - name: Generate the Xcode project
         working-directory: iosApp
         run: |

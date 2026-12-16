@@ -41,7 +41,7 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
         selectedFormat = null
         mutable.value = ImportUiState(busy = true)
         val bytes = io.read(uri)
-        text = try { bytes.toString(Charsets.UTF_8) } finally { bytes.fill(0) }
+        text = try { bytes.decodeToString() } finally { bytes.fill(0) }
         parse(null)
     }
 
