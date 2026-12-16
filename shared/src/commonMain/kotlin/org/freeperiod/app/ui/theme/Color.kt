@@ -16,7 +16,7 @@ data class AccentColors(
     val selectedChipText: Color,
 )
 
-internal fun accentColors(accent: Accent, dark: Boolean): AccentColors {
+fun accentColors(accent: Accent, dark: Boolean): AccentColors {
     val light = when (accent) {
         Accent.CORAL -> listOf(0xFFF3B6A4, 0xFFF9DED3, 0xFF886357)
         Accent.PLUM -> listOf(0xFFD6B6D6, 0xFFEEDDEE, 0xFF795779)

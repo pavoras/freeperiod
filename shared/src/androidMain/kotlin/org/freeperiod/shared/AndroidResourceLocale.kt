@@ -56,7 +56,7 @@ private fun ensureResourceContext(context: Context) {
 fun Context.resourceEnvironment(): ResourceEnvironment = resourceEnvironment(resources.configuration)
 
 @Composable
-fun ProvideResourceLocale(content: @Composable () -> Unit) {
+actual fun ProvideResourceLocale(content: @Composable () -> Unit) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
     remember(context) { ensureResourceContext(context) }

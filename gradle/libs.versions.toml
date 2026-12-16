@@ -2,6 +2,9 @@
 agp = "8.10.1"
 kotlin = "2.2.21"
 composeMultiplatform = "1.9.3"
+composeMaterial3 = "1.9.0"
+jbLifecycle = "2.9.6"
+jbNavigation = "2.9.1"
 ksp = "2.2.21-2.0.5"
 composeBom = "2025.10.01"
 activityCompose = "1.11.0"
@@ -62,6 +65,11 @@ androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "android
 compose-mp-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-mp-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-mp-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+compose-mp-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-mp-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+jb-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jbLifecycle" }
+jb-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "jbLifecycle" }
+jb-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jbNavigation" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }

@@ -46,6 +46,11 @@ kotlin {
             api(libs.compose.mp.runtime)
             api(libs.compose.mp.ui)
             api(libs.compose.mp.resources)
+            api(libs.compose.mp.foundation)
+            api(libs.compose.mp.material3)
+            api(libs.jb.lifecycle.viewmodel.compose)
+            api(libs.jb.lifecycle.runtime.compose)
+            api(libs.jb.navigation.compose)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
