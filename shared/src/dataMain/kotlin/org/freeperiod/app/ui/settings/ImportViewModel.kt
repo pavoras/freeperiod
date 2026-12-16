@@ -2,7 +2,7 @@ package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
-import android.net.Uri
+import org.freeperiod.app.backup.DocumentUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import org.freeperiod.app.backup.AppDatabaseReader
+import org.freeperiod.app.backup.AppDatabases
+import org.freeperiod.app.backup.ioDispatcher
+import org.freeperiod.app.backup.isSqliteDatabase
 import org.freeperiod.app.backup.DocumentIo
 import org.freeperiod.app.data.Repository
 import org.freeperiod.engine.Period
@@ -22,7 +24,7 @@ import org.freeperiod.engine.DayLog
 import org.freeperiod.engine.importing.*
 
 class ImportViewModel(private val repository: Repository, private val io: DocumentIo,
-    private val clock: () -> LocalDate, private val databases: AppDatabaseReader? = null) : ViewModel() {
+    private val clock: () -> LocalDate, private val databases: AppDatabases? = null) : ViewModel() {
     private val mutable = MutableStateFlow(ImportUiState())
     val state = mutable.asStateFlow()
     private var text: String? = null
@@ -32,7 +34,7 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
     /** Periods and days read from Clue or Bluemoon, waiting for confirmation. */
     private var fromApp: AppImport? = null
 
-    fun read(uri: Uri?): Job = operation(Res.string.file_read_error) {
+    fun read(uri: DocumentUri?): Job = operation(Res.string.file_read_error) {
         if (uri == null) return@operation
         clearFlo()
         text = null
@@ -48,7 +50,7 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
      * Clue's backup (JSON with day entries), or Flo's export (the JSON). Any of these may come in a ZIP, also a
      * password-protected one (Clue's data download, Flo's export); its files are read the same way.
      */
-    fun readApp(uri: Uri?): Job = operation(Res.string.file_read_error) {
+    fun readApp(uri: DocumentUri?): Job = operation(Res.string.file_read_error) {
         if (uri == null) return@operation
         clearFlo()
         text = null
@@ -92,8 +94,8 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
     private suspend fun show(bytes: ByteArray, today: LocalDate): Boolean {
         val periodCalendar = PeriodCalendarImport.isBackup(bytes)
         val database = if (periodCalendar) PeriodCalendarImport.database(bytes)
-            else bytes.takeIf { AppDatabaseReader.isSqlite(it) }
-        val other = withContext(Dispatchers.IO) {
+            else bytes.takeIf { isSqliteDatabase(it) }
+        val other = withContext(ioDispatcher) {
             if (database != null) databases?.read(database, today) else ClueImport.parse(bytes, today)
         }
         if (database != null && database !== bytes) database.fill(0)

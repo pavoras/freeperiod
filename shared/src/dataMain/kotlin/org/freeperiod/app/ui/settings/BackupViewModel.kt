@@ -2,7 +2,7 @@ package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
-import android.net.Uri
+import org.freeperiod.app.backup.DocumentUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -65,7 +65,7 @@ class BackupViewModel(
         requests.trySend(DocumentRequest.Open)
     }
 
-    fun restoreDocument(uri: Uri?): Job {
+    fun restoreDocument(uri: DocumentUri?): Job {
         if (!reading) {
             message(Res.string.file_read_error, true)
             return viewModelScope.launch { }
@@ -151,7 +151,7 @@ class BackupViewModel(
         requestOutput()
     }
 
-    fun createdDocument(uri: Uri?): Job {
+    fun createdDocument(uri: DocumentUri?): Job {
         if (outputs.isEmpty() || !state.value.awaitingDocument) {
             message(Res.string.file_write_error, true)
             return viewModelScope.launch { }

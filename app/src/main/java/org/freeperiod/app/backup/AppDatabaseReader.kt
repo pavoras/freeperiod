@@ -14,9 +14,8 @@ import org.freeperiod.engine.importing.PeriodCalendarPeriod
  * Reads another app's SQLite database – Bluemoon's backup, or the one inside Period Calendar's backup – from a
  * private temporary copy that is deleted right after.
  */
-class AppDatabaseReader(private val dir: File) {
-    /** Null when the file is neither or holds nothing to import. */
-    fun read(bytes: ByteArray, today: LocalDate): AppImport? {
+class AppDatabaseReader(private val dir: File) : AppDatabases {
+    override fun read(bytes: ByteArray, today: LocalDate): AppImport? {
         if (!isSqlite(bytes)) return null
         dir.mkdirs()
         val file = File.createTempFile("import", ".db", dir)
@@ -68,7 +67,6 @@ class AppDatabaseReader(private val dir: File) {
     }
 
     companion object {
-        private val MAGIC = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
-        fun isSqlite(bytes: ByteArray) = bytes.size > 100 && MAGIC.indices.all { bytes[it] == MAGIC[it] }
+        fun isSqlite(bytes: ByteArray) = isSqliteDatabase(bytes)
     }
 }

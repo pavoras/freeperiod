@@ -8,13 +8,6 @@ import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-interface DocumentIo {
-    suspend fun read(uri: Uri): ByteArray
-    suspend fun write(uri: Uri, bytes: ByteArray)
-}
-
-class BackupTooLargeException : IOException()
-
 class BackupIo(private val resolver: ContentResolver) : DocumentIo {
     override suspend fun read(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
         val descriptor = resolver.openAssetFileDescriptor(uri, "r") ?: throw IOException()
