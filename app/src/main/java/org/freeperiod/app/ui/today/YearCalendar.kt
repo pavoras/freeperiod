@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -25,13 +24,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
-import java.util.Locale
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.toKotlinMonth
 import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.ui.theme.LocalDaylight
+import org.freeperiod.shared.format.Formats
+import org.freeperiod.shared.format.monthYear
+import org.freeperiod.shared.format.rememberFormats
 
 /**
  * The whole [year] at a glance: twelve small months with period, expected and today marks. A tap on a month opens it
@@ -39,7 +39,7 @@ import org.freeperiod.app.ui.theme.LocalDaylight
  */
 @Composable
 internal fun YearCalendar(year: Int, days: Map<LocalDate, DayMarks>, onYear: (Int) -> Unit, onMonth: (YearMonth) -> Unit,
-    modifier: Modifier = Modifier, locale: Locale = LocalConfiguration.current.locales[0]) {
+    modifier: Modifier = Modifier, formats: Formats = rememberFormats()) {
     val t = LocalDaylight.current
     val years = remember(days) { days.keys.map { it.year }.toSortedSet() }
     Column(modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -66,7 +66,7 @@ internal fun YearCalendar(year: Int, days: Map<LocalDate, DayMarks>, onYear: (In
                 (1..12).chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { number ->
-                            MiniMonth(YearMonth.of(year, number), days, locale, { onMonth(YearMonth.of(year, number)) },
+                            MiniMonth(YearMonth.of(year, number), days, formats, { onMonth(YearMonth.of(year, number)) },
                                 Modifier.weight(1f), cell)
                         }
                     }
@@ -77,16 +77,16 @@ internal fun YearCalendar(year: Int, days: Map<LocalDate, DayMarks>, onYear: (In
 }
 
 @Composable
-private fun MiniMonth(month: YearMonth, days: Map<LocalDate, DayMarks>, locale: Locale, onClick: () -> Unit, modifier: Modifier,
+private fun MiniMonth(month: YearMonth, days: Map<LocalDate, DayMarks>, formats: Formats, onClick: () -> Unit, modifier: Modifier,
     cell: Dp) {
     val t = LocalDaylight.current
     val colors = remember(t) { todayFillColors(t) }
-    val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-    val offset = (month.atDay(1).dayOfWeek.value - WeekFields.of(locale).firstDayOfWeek.value + 7) % 7
+    val name = formats.monthName(month.month.toKotlinMonth())
+    val offset = (month.atDay(1).dayOfWeek.value - formats.firstDayOfWeek.isoDayNumber + 7) % 7
     val weeks = (offset + month.lengthOfMonth() + 6) / 7
-    Column(modifier.clickable(onClickLabel = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)), onClick = onClick)
+    Column(modifier.clickable(onClickLabel = formats.monthYear(month.atDay(1).toKotlinLocalDate()), onClick = onClick)
         .padding(4.dp)) {
-        Text(name.replaceFirstChar { it.titlecase(locale) }, Modifier.padding(start = 2.dp, bottom = 4.dp),
+        Text(name, Modifier.padding(start = 2.dp, bottom = 4.dp),
             style = MaterialTheme.typography.labelLarge, maxLines = 1)
         // Always six week rows, so the three months of a row line up.
         (0 until 6).forEach { week ->

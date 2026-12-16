@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.format.DateStyle
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -8,13 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.engine.importing.CsvDateFormat
@@ -26,7 +24,7 @@ fun ImportScreen(state: ImportUiState, onCsv: () -> Unit, onBackup: () -> Unit,
     // The Flo password deliberately does not enter saved instance state.
     var floPassword by remember { mutableStateOf("") }
     val tones = LocalDaylight.current
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0])
+    val formats = rememberFormats()
     Column(Modifier.fillMaxSize().background(tones.background).verticalScroll(rememberScrollState()).padding(FpSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(FpSpacing.section)) {
         FpTopBar(stringResource(Res.string.import_title), onBack)
@@ -69,7 +67,7 @@ fun ImportScreen(state: ImportUiState, onCsv: () -> Unit, onBackup: () -> Unit,
             val first = state.periods.minOf { it.start }
             val last = state.periods.maxOf { it.end ?: it.start }
             SettingsPanel {
-                Text(pluralStringResource(Res.plurals.import_preview, state.periods.size, state.periods.size, first.toJavaLocalDate().format(dates), last.toJavaLocalDate().format(dates)), style = MaterialTheme.typography.titleMedium)
+                Text(pluralStringResource(Res.plurals.import_preview, state.periods.size, state.periods.size, formats.date(first, DateStyle.MEDIUM), formats.date(last, DateStyle.MEDIUM)), style = MaterialTheme.typography.titleMedium)
                 if (state.periods.any { it.end == null }) Text(stringResource(Res.string.import_ongoing))
                 if (state.imported == null) FpButton(onConfirm, enabled = !state.busy) { Text(stringResource(Res.string.import_confirm)) }
                 else Text(listOfNotNull(pluralStringResource(Res.plurals.import_imported, state.imported, state.imported),

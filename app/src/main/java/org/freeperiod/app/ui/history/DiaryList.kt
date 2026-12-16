@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.history
 
+import org.freeperiod.shared.format.monthYear
+import org.freeperiod.shared.format.rememberFormats
+import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.background
@@ -16,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
@@ -26,7 +28,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.components.FpCard
@@ -42,8 +43,7 @@ private data class DiaryMark(val label: String, val icon: DrawableResource, val 
 @Composable
 internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, modifier: Modifier = Modifier,
     contentTop: Dp = 0.dp, list: LazyListState = rememberLazyListState()) {
-    val locale = LocalConfiguration.current.locales[0]
-    val monthFormat = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+    val formats = rememberFormats()
     val months = remember(state.diary) { state.diary.groupBy { YearMonth.from(it.log.date.toJavaLocalDate()) } }
     val scope = rememberCoroutineScope()
     // Further down the list, one tap goes back to the newest entries.
@@ -55,7 +55,7 @@ internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, mo
             if (state.diary.isEmpty()) item { Text(stringResource(Res.string.diary_empty), style = MaterialTheme.typography.bodyLarge) }
             months.forEach { (month, days) ->
                 item(key = "month:$month") {
-                    Text(month.format(monthFormat), Modifier.padding(top = if (month == months.keys.first()) 0.dp else FpSpacing.gap),
+                    Text(formats.monthYear(month.atDay(1).toKotlinLocalDate()), Modifier.padding(top = if (month == months.keys.first()) 0.dp else FpSpacing.gap),
                         style = MaterialTheme.typography.titleMedium)
                 }
                 items(days, key = { it.log.date.toEpochDay() }) { day -> DiaryCard(state, day, onOpenDay) }
@@ -73,7 +73,7 @@ internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, mo
 @Composable
 private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDate) -> Unit) {
     val tones = LocalDaylight.current
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     val log = day.log
     val entry = DayEntryUiState(log.date, state.today, log, state.tags, loading = false, situation = state.situation,
         customCategories = state.customCategories, overrides = state.overrides, periodDay = day.periodDay)
@@ -81,7 +81,6 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
         entry.entryItems(category).firstOrNull { entry.selected(it) }?.appearance(entry)
     }
     val marks = diaryMarks(entry)
-    val date = DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd"), locale)
     var expanded by rememberSaveable(log.date) { mutableStateOf(false) }
     var overflows by remember(log.note) { mutableStateOf(false) }
     FpCard(Modifier.fillMaxWidth().testTag("diary-day-${log.date}")) {
@@ -98,7 +97,7 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
-                    Text(log.date.toJavaLocalDate().format(date), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
+                    Text(formats.skeleton(log.date, "EEEEMMMMd"), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
                     if (day.periodDay) Text(stringResource(Res.string.diary_period_day),
                         Modifier.background(tones.accent.periodFill.copy(alpha = 0.25f), FpShapes.chip).padding(horizontal = 8.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall)

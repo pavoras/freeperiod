@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.AndroidFormats
 import org.freeperiod.shared.resources.*
 import org.freeperiod.shared.getString
 import android.content.res.Configuration
@@ -124,7 +125,7 @@ class TodayScreenshotTest {
         compose.setContent { FreePeriodTheme(darkTheme = false) {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("calendar")) {
-                    MonthCalendar(state.month, state.days, {}, {}, locale = Locale.US)
+                    MonthCalendar(state.month, state.days, {}, {}, formats = AndroidFormats(Locale.US))
                     TodayLegend(Modifier.padding(vertical = 8.dp))
                 }
             }

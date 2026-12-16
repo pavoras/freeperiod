@@ -3,20 +3,18 @@ package org.freeperiod.app.ui.today
 import org.freeperiod.shared.resources.*
 import org.freeperiod.shared.getString
 import android.content.Context
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.engine.BracketKind
 import org.freeperiod.engine.CycleTimeline
+import org.freeperiod.shared.format.Formats
+import org.freeperiod.shared.format.spokenDate
 
-internal fun timelineDescription(timeline: CycleTimeline, context: Context, locale: Locale, pack: Boolean = false): String {
-    fun date(value: LocalDate) = formatSpokenDate(value, timeline.today, locale)
+internal fun timelineDescription(timeline: CycleTimeline, context: Context, formats: Formats, pack: Boolean = false): String {
+    fun date(value: LocalDate) = formats.spokenDate(value, timeline.today)
     fun range(value: ClosedRange<LocalDate>): String {
         if (value.start == value.endInclusive) return date(value.start)
-        val sameMonth = YearMonth.from(value.start.toJavaLocalDate()) == YearMonth.from(value.endInclusive.toJavaLocalDate())
-        val start = if (sameMonth) value.start.toJavaLocalDate().format(DateTimeFormatter.ofPattern(if (locale.language == "de") "d." else "d", locale)) else date(value.start)
+        val sameMonth = value.start.year == value.endInclusive.year && value.start.month == value.endInclusive.month
+        val start = if (sameMonth) formats.pattern(value.start, if (formats.language == "de") "d." else "d") else date(value.start)
         return context.getString(if (sameMonth) Res.string.timeline_range_same_month else Res.string.timeline_range_across_months, start, date(value.endInclusive))
     }
     return buildList {
@@ -29,7 +27,3 @@ internal fun timelineDescription(timeline: CycleTimeline, context: Context, loca
         }
     }.joinToString(" ")
 }
-
-internal fun formatSpokenDate(date: LocalDate, today: LocalDate, locale: Locale): String =
-    date.toJavaLocalDate().format(DateTimeFormatter.ofPattern((if (locale.language == "en") "d MMMM" else dayMonthPattern(locale, long = true)) +
-        if (date.year == today.year) "" else if (locale.language in setOf("pt", "es")) " 'de' yyyy" else " yyyy", locale))

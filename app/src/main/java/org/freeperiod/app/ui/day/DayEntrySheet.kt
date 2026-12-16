@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.*
@@ -12,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -21,14 +21,12 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.toEpochDay
@@ -75,8 +73,8 @@ fun DayEntrySheet(
     /** False when a caller hosts the sheet itself (to slide days in sideways inside one sheet). */
     inSheet: Boolean = true,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dateText = state.date.toJavaLocalDate().format(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd")).withLocale(locale))
+    val formats = rememberFormats()
+    val dateText = formats.skeleton(state.date, "EEEMMMd")
     var sexOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     var dischargeOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     var tagsOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }

@@ -1,5 +1,7 @@
 package org.freeperiod.app.summary
 
+import org.freeperiod.shared.format.AndroidFormats
+import org.freeperiod.shared.format.DateStyle
 import org.jetbrains.compose.resources.StringResource
 import org.freeperiod.shared.resources.*
 import android.graphics.Color
@@ -10,11 +12,8 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import java.io.ByteArrayOutputStream
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.day.builtInCategories
 import org.freeperiod.app.ui.day.builtInEntryItems
 import org.freeperiod.app.ui.day.countedLabel
@@ -80,18 +79,19 @@ internal object SummaryPdf {
     private const val GAP = 6f
 
     fun render(summary: Summary, rows: List<SummaryRow>, text: (StringResource) -> String, created: LocalDate, locale: Locale): ByteArray {
-        val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val formats = AndroidFormats(locale)
+        fun dates(date: LocalDate) = formats.date(date, DateStyle.MEDIUM)
         val writer = Writer(text)
         writer.line(text(Res.string.summary_title), writer.title)
-        writer.line("${summary.from.toJavaLocalDate().format(dates)} – ${summary.to.toJavaLocalDate().format(dates)}", writer.heading)
-        writer.line(text(Res.string.summary_created).format(created.toJavaLocalDate().format(dates)), writer.small)
+        writer.line("${dates(summary.from)} – ${dates(summary.to)}", writer.heading)
+        writer.line(text(Res.string.summary_created).format(dates(created)), writer.small)
         writer.space(12f)
 
         writer.line(text(Res.string.summary_periods), writer.heading)
         if (summary.periods.isEmpty()) writer.line(text(Res.string.summary_no_periods), writer.body)
         else writer.table(listOf(110f, 110f, 80f, 215f),
             listOf(text(Res.string.summary_start), text(Res.string.summary_end), text(Res.string.summary_days), text(Res.string.summary_cycle)),
-            summary.periods.map { period -> listOf(period.start.toJavaLocalDate().format(dates), period.end?.toJavaLocalDate()?.format(dates) ?: text(Res.string.summary_ongoing),
+            summary.periods.map { period -> listOf(dates(period.start), period.end?.let { dates(it) } ?: text(Res.string.summary_ongoing),
                 period.days?.toString().orEmpty(), period.cycleDays?.toString().orEmpty()) to null })
         writer.space(12f)
 
@@ -100,7 +100,7 @@ internal object SummaryPdf {
         else writer.table(listOf(70f, 66f, 62f, 112f, 205f),
             listOf(text(Res.string.summary_date), text(Res.string.summary_bleeding), text(Res.string.entry_pain),
                 text(Res.string.entry_medication), text(Res.string.summary_other)),
-            rows.map { row -> listOf(row.date.toJavaLocalDate().format(dates), row.bleeding, row.pain, row.medication, row.other) to
+            rows.map { row -> listOf(dates(row.date), row.bleeding, row.pain, row.medication, row.other) to
                 row.note?.let { text(Res.string.summary_note).format(it) } })
         return writer.finish()
     }

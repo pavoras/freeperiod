@@ -1,5 +1,9 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.Formats
+import org.freeperiod.shared.format.predictionRange
+import org.freeperiod.shared.format.rememberFormats
+import org.freeperiod.shared.format.spokenDate
 import org.jetbrains.compose.resources.StringResource
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
@@ -10,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -21,7 +24,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.components.FpButton
 import org.freeperiod.app.ui.components.FpCard
@@ -33,7 +35,7 @@ import org.freeperiod.engine.*
 fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (LocalDate) -> Unit,
     onLogToday: () -> Unit, onPausePredictions: () -> Unit, modifier: Modifier = Modifier, onJumpToToday: () -> Unit = {},
     onFold: (() -> Unit)? = null, onAnswer: ((HomeQuestion, Boolean) -> Unit)? = null) {
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     val prediction = state.prediction
     val t = LocalDaylight.current
     val large = LocalDensity.current.fontScale >= 1.3f
@@ -68,7 +70,7 @@ fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (Loc
             val hints = todayHints(state)
             val question = state.question.takeIf { onAnswer != null }
             if (!rangeOnTimeline || hints.isNotEmpty() || question != null) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (!rangeOnTimeline) Text(predictionText(prediction, state.today, locale), style = MaterialTheme.typography.bodyLarge)
+                if (!rangeOnTimeline) Text(predictionText(prediction, state.today, formats), style = MaterialTheme.typography.bodyLarge)
                 // The question sits under the message it follows from; "Pick a day" below answers it.
                 question?.let { QuestionLine(it) }
                 hints.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = t.muted) }
@@ -186,18 +188,18 @@ private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: 
 }
 
 @Composable
-internal fun predictionText(prediction: PredictionState, today: LocalDate, locale: Locale): String = when (prediction) {
+internal fun predictionText(prediction: PredictionState, today: LocalDate, formats: Formats): String = when (prediction) {
     PredictionState.NoData -> stringResource(Res.string.today_welcome)
     is PredictionState.NeedMoreData -> stringResource(Res.string.today_need_more)
-    is PredictionState.Range -> stringResource(Res.string.today_range, formatPredictionRange(prediction.earliest, prediction.latest, today, locale))
+    is PredictionState.Range -> stringResource(Res.string.today_range, formats.predictionRange(prediction.earliest, prediction.latest, today))
     is PredictionState.Varies -> stringResource(Res.string.today_varies, prediction.minLength, prediction.maxLength)
     is PredictionState.RangePassed -> pluralStringResource(Res.plurals.today_range_passed, prediction.daysPassed, prediction.daysPassed)
     PredictionState.Paused -> stringResource(Res.string.today_paused)
-    is PredictionState.ScheduledBreak -> stringResource(Res.string.today_scheduled_break, formatPredictionRange(prediction.range.start, prediction.range.endInclusive, today, locale))
+    is PredictionState.ScheduledBreak -> stringResource(Res.string.today_scheduled_break, formats.predictionRange(prediction.range.start, prediction.range.endInclusive, today))
     is PredictionState.ContinuousPill -> stringResource(Res.string.today_continuous_pill)
     PredictionState.NeedsPillRhythm -> stringResource(Res.string.today_needs_pill_rhythm)
     is PredictionState.Menopause -> prediction.fullMonthsSinceLastEnd?.let { pluralStringResource(Res.plurals.today_menopause_months, it, it) }
-        ?: prediction.lastEnd?.let { stringResource(Res.string.today_last_period_end, formatSpokenDate(it, today, locale)) }
+        ?: prediction.lastEnd?.let { stringResource(Res.string.today_last_period_end, formats.spokenDate(it, today)) }
         ?: stringResource(Res.string.today_menopause_no_period)
 }
 

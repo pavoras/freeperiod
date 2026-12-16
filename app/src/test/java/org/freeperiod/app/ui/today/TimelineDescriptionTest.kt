@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.AndroidFormats
 import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
@@ -47,6 +48,6 @@ class TimelineDescriptionTest {
     private fun describe(value: CycleTimeline, locale: Locale): String {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale) })
-        return timelineDescription(value, localized, locale)
+        return timelineDescription(value, localized, AndroidFormats(locale))
     }
 }

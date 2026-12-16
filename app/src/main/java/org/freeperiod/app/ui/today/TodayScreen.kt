@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.Formats
+import org.freeperiod.shared.format.rememberFormats
+import org.freeperiod.shared.format.spokenDate
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -11,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.jetbrains.compose.resources.painterResource
@@ -62,11 +64,11 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
     val t = LocalDaylight.current
     var disclaimer by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     val haptic = LocalHapticFeedback.current
     var seenStart by remember { mutableStateOf(state.startedPeriodId) }
     val receipt = state.endSaved
-    val savedText = receipt?.let { stringResource(Res.string.period_end_saved, formatSpokenDate(it.after.end!!, state.today, locale)) }
+    val savedText = receipt?.let { stringResource(Res.string.period_end_saved, formats.spokenDate(it.after.end!!, state.today)) }
     val undoText = stringResource(Res.string.undo)
     val undo by rememberUpdatedState(onUndoEnd)
     val latest by rememberUpdatedState(state)
@@ -144,7 +146,7 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                     val target = if (state.ring) 1 else 0
                     if (pager.settledPage != target && !pager.isScrollInProgress) pager.scrollToPage(target)
                 }
-                state.pick?.let { pick -> PickBanner(pick, state.today, locale, handlers, Modifier.padding(horizontal = 12.dp)) }
+                state.pick?.let { pick -> PickBanner(pick, state.today, formats, handlers, Modifier.padding(horizontal = 12.dp)) }
                 // With large text the card starts folded, so the calendar stays in sight; it opens for this visit on request.
                 val large = LocalDensity.current.fontScale >= 1.3f
                 var openedLarge by rememberSaveable { mutableStateOf(false) }
@@ -206,14 +208,14 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
 /** Picking a period in the calendar: what to tap next, plus the ways out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PickBanner(pick: RangePick, today: LocalDate, locale: java.util.Locale, handlers: TodayHandlers, modifier: Modifier) {
+private fun PickBanner(pick: RangePick, today: LocalDate, formats: Formats, handlers: TodayHandlers, modifier: Modifier) {
     val t = LocalDaylight.current
     FpCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text(when {
                 pick.start == null -> stringResource(Res.string.pick_first_day)
                 pick.periodId != null -> stringResource(Res.string.pick_end_day)
-                else -> stringResource(Res.string.pick_last_day, formatSpokenDate(pick.start, today, locale))
+                else -> stringResource(Res.string.pick_last_day, formats.spokenDate(pick.start, today))
             }, style = MaterialTheme.typography.bodyLarge)
             // Compact buttons, so all three fit in one row on a phone.
             val pad = PaddingValues(horizontal = 8.dp)

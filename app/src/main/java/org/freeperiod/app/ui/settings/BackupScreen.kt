@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.format.DateStyle
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.*
@@ -12,16 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
@@ -137,11 +135,11 @@ private fun AutoBackupSection(state: AutoBackupUiState, actions: AutoBackupActio
     val t = LocalDaylight.current
     Text(stringResource(Res.string.auto_backup), style = MaterialTheme.typography.titleLarge)
     if (state.on) {
-        val locale = LocalConfiguration.current.locales[0]
+        val formats = rememberFormats()
         Text(stringResource(Res.string.auto_backup_status, stringResource(intervalLabel(state.interval)), state.folderName.orEmpty()),
             style = MaterialTheme.typography.bodyLarge)
         Text(state.last?.let { stringResource(Res.string.auto_backup_last,
-            it.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))) }
+            formats.date(it, DateStyle.MEDIUM)) }
             ?: stringResource(Res.string.auto_backup_none_yet), style = MaterialTheme.typography.bodyMedium, color = t.muted)
         if (state.failed) Text(stringResource(Res.string.auto_backup_failed), color = MaterialTheme.colorScheme.error)
     } else {

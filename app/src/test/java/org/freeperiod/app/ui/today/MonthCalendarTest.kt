@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.AndroidFormats
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
@@ -29,7 +30,7 @@ class MonthCalendarTest {
         compose.setContent {
             FreePeriodTheme {
                 MonthCalendar(YearMonth.from(date.toJavaLocalDate()), mapOf(date to DayMarks(true, true, true, true, higherChance = true)),
-                    {}, { selected = it }, locale = Locale.US)
+                    {}, { selected = it }, formats = AndroidFormats(Locale.US))
             }
         }
         compose.waitForIdle()
@@ -43,7 +44,7 @@ class MonthCalendarTest {
         val days = calendarMonths(YearMonth.from(today.toJavaLocalDate())).flatMap { month -> (1..month.lengthOfMonth()).map { month.atDay(it).toKotlinLocalDate() } }
             .associateWith { DayMarks(false, false, false, it == today) }
         var jump by androidx.compose.runtime.mutableIntStateOf(0)
-        compose.setContent { FreePeriodTheme { MonthCalendar(YearMonth.from(today.toJavaLocalDate()).minusMonths(5), days, {}, {}, locale = Locale.US, jump = jump) } }
+        compose.setContent { FreePeriodTheme { MonthCalendar(YearMonth.from(today.toJavaLocalDate()).minusMonths(5), days, {}, {}, formats = AndroidFormats(Locale.US), jump = jump) } }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("12 April 2026, today").assertDoesNotExist()
         jump = 1
@@ -59,7 +60,7 @@ class MonthCalendarTest {
         val month = YearMonth.of(2026, 4)
         val selected = mutableListOf<YearMonth>()
         compose.setContent {
-            FreePeriodTheme { MonthCalendar(month, emptyMap(), { selected.add(it) }, {}, locale = Locale.US) }
+            FreePeriodTheme { MonthCalendar(month, emptyMap(), { selected.add(it) }, {}, formats = AndroidFormats(Locale.US)) }
         }
         compose.waitForIdle()
         val calendar = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
@@ -73,7 +74,7 @@ class MonthCalendarTest {
 
     private fun assertFirstWeekday(locale: Locale, first: String, second: String) {
         compose.setContent {
-            FreePeriodTheme { MonthCalendar(YearMonth.of(2026, 4), emptyMap(), {}, {}, locale = locale) }
+            FreePeriodTheme { MonthCalendar(YearMonth.of(2026, 4), emptyMap(), {}, {}, formats = AndroidFormats(locale)) }
         }
         compose.waitForIdle()
         val left = compose.onNodeWithContentDescription(first).fetchSemanticsNode().boundsInRoot.left

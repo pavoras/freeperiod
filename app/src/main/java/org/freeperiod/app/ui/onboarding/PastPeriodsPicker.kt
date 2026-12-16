@@ -1,5 +1,11 @@
 package org.freeperiod.app.ui.onboarding
 
+import org.freeperiod.shared.format.DateStyle
+import org.freeperiod.shared.format.WeekdayStyle
+import org.freeperiod.shared.format.monthYear
+import org.freeperiod.shared.format.plusDays
+import org.freeperiod.shared.format.rememberFormats
+import kotlinx.datetime.isoDayNumber
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -19,7 +25,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
@@ -28,8 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
-import java.time.format.*
-import java.time.temporal.WeekFields
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -39,8 +42,8 @@ import org.freeperiod.app.ui.theme.*
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActions) {
-    val locale = LocalConfiguration.current.locales[0]
-    val firstWeekday = WeekFields.of(locale).firstDayOfWeek
+    val formats = rememberFormats()
+    val firstWeekday = formats.firstDayOfWeek
     // Six months, or back to the earliest saved period (at most two years) so imported periods can be seen.
     val earliest = state.existingPeriods.minOfOrNull { it.start }
     val months = remember(state.today, earliest) {
@@ -99,16 +102,16 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
             }) {
             // Sticky month titles: every visible week belongs to a named month.
             months.forEach { month -> stickyHeader(key = "title-$month") {
-                Text(month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)), Modifier.fillMaxWidth()
+                Text(formats.monthYear(month.atDay(1).toKotlinLocalDate()), Modifier.fillMaxWidth()
                     .background(LocalDaylight.current.background).padding(vertical = FpSpacing.gap), style = MaterialTheme.typography.titleMedium)
             }
             item(key = month.toString()) {
                 Row(Modifier.fillMaxWidth()) {
-                    repeat(7) { index -> val day = firstWeekday.plus(index.toLong())
-                        Text(day.getDisplayName(TextStyle.SHORT, locale), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                    repeat(7) { index -> val day = firstWeekday.plusDays(index)
+                        Text(formats.weekday(day, WeekdayStyle.SHORT), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = LocalDaylight.current.muted) }
                 }
-                val offset = Math.floorMod(month.atDay(1).dayOfWeek.value - firstWeekday.value, 7)
+                val offset = Math.floorMod(month.atDay(1).dayOfWeek.value - firstWeekday.isoDayNumber, 7)
                 val rows = (offset + month.lengthOfMonth() + 6) / 7
                 repeat(rows) { row ->
                     Row(Modifier.fillMaxWidth()) {
@@ -125,7 +128,7 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
                                     .onGloballyPositioned { boxes[date] = it.boundsInRoot() }
                                     .background(if (chosen) tones.accent.selectedChipBackground else tones.background, FpShapes.chip)
                                     .selectable(chosen, enabled && (!saved || date in state.selectedDays) && date <= state.today, Role.Button, onClick = { actions.day(date) })
-                                    .semantics { contentDescription = date.toJavaLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)) },
+                                    .semantics { contentDescription = formats.date(date, DateStyle.FULL) },
                                     contentAlignment = Alignment.Center) {
                                     Text(number.toString(), style = MaterialTheme.typography.bodyMedium,
                                         color = if (chosen) tones.accent.selectedChipText else if (date > state.today) tones.muted else tones.ink)

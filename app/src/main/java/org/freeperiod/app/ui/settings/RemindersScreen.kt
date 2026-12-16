@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.format.WeekdayStyle
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.*
@@ -16,14 +18,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaDayOfWeek
 import kotlinx.datetime.toJavaLocalTime
 import kotlinx.datetime.toKotlinLocalTime
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import java.time.format.TextStyle
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.engine.*
@@ -127,7 +126,7 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
     }.getOrNull()
     val valid = recurrence != null && parsedTime != null && (kind != ReminderKind.CUSTOM || title.isNotBlank()) &&
         (kind != ReminderKind.PERIOD_DUE || before.toIntOrNull() in 0..365)
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     var picker by rememberSaveable { mutableStateOf<ReminderPicker?>(null) }
     val t = LocalDaylight.current
     LazyColumn(Modifier.fillMaxSize().background(t.background), contentPadding = PaddingValues(FpSpacing.screen), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -157,7 +156,7 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
                         Text(stringResource(Res.string.date_format_hint), style = MaterialTheme.typography.bodySmall, color = t.muted)
                     }
                     if (rhythm == Rhythm.WEEKLY) SettingsPickerRow(stringResource(Res.string.reminder_weekday),
-                        weekday.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale), { picker = ReminderPicker.WEEKDAY })
+                        formats.weekday(weekday, WeekdayStyle.FULL), { picker = ReminderPicker.WEEKDAY })
                 }
                 SettingsTextField(time, { time = it }, stringResource(Res.string.reminder_time_format), KeyboardType.Ascii)
             }
@@ -175,7 +174,7 @@ fun ReminderEditor(reminder: Reminder, today: LocalDate, onSave: (Reminder) -> U
         ReminderPicker.RHYTHM -> SettingsChoiceSheet(stringResource(Res.string.reminder_recurrence), Rhythm.entries, rhythm,
             { stringResource(it.label()) }, { picker = null }) { rhythm = it; picker = null }
         ReminderPicker.WEEKDAY -> SettingsChoiceSheet(stringResource(Res.string.reminder_weekday), DayOfWeek.entries, weekday,
-            { it.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale) }, { picker = null }) { weekday = it; picker = null }
+            { formats.weekday(it, WeekdayStyle.FULL) }, { picker = null }) { weekday = it; picker = null }
         null -> Unit
     }
 }

@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.dayMonth
+import org.freeperiod.shared.format.predictionRange
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -14,7 +17,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -22,9 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.engine.BracketKind
 import org.freeperiod.engine.CycleTimeline
@@ -33,9 +33,8 @@ import org.freeperiod.engine.CycleTimeline
 fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pack: Boolean = false) {
     val t = LocalDaylight.current
     val colors = remember(t) { todayFillColors(t) }
-    val locale = LocalConfiguration.current.locales[0]
-    val description = timelineDescription(timeline, LocalContext.current, locale, pack)
-    val dateFormat = DateTimeFormatter.ofPattern(dayMonthPattern(locale), locale)
+    val formats = rememberFormats()
+    val description = timelineDescription(timeline, LocalContext.current, formats, pack)
     val bracket = timeline.bracket
     Column(modifier.clearAndSetSemantics { contentDescription = description }) {
         // Today has its own label lane: day 1 and day 3 remain readable on a full-cycle axis.
@@ -44,7 +43,7 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
             val todayX = 8.dp + timelinePosition(timeline, timeline.today, (maxWidth - 16.dp).value, 40f).dp
             val left = (todayX - labelWidth / 2).coerceIn(0.dp, maxWidth - labelWidth)
             Column(Modifier.width(labelWidth).offset(x = left)) {
-                Text(timeline.today.toJavaLocalDate().format(dateFormat), Modifier.fillMaxWidth(), color = t.ink,
+                Text(formats.dayMonth(timeline.today), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 Text(stringResource(Res.string.legend_today), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
@@ -83,11 +82,11 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(timeline.axisStart.toJavaLocalDate().format(dateFormat), color = t.muted, style = MaterialTheme.typography.labelSmall)
+                Text(formats.dayMonth(timeline.axisStart), color = t.muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(Res.string.timeline_start), color = t.muted, style = MaterialTheme.typography.labelSmall)
             }
             if (bracket != null) Column(Modifier.weight(1.4f)) {
-                Text(formatPredictionRange(bracket.start, bracket.endInclusive, timeline.today, locale), Modifier.fillMaxWidth(),
+                Text(formats.predictionRange(bracket.start, bracket.endInclusive, timeline.today), Modifier.fillMaxWidth(),
                     color = t.muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
                 Text(stringResource(if (timeline.bracketKind == BracketKind.SCHEDULED_BREAK)
                     Res.string.timeline_scheduled_break else Res.string.timeline_likely), Modifier.fillMaxWidth(), color = t.muted,

@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -15,7 +16,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.stringResource
@@ -66,9 +66,9 @@ internal fun CycleRingPage(state: TodayUiState, onStartPeriod: () -> Unit, onCon
             contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
             val measurer = rememberTextMeasurer()
-            val locale = LocalConfiguration.current.locales[0]
+            val formats = rememberFormats()
             val headline = cycleHeadline(state)
-            val lines = listOf(predictionText(state.prediction, state.today, locale) to MaterialTheme.typography.bodyMedium) +
+            val lines = listOf(predictionText(state.prediction, state.today, formats) to MaterialTheme.typography.bodyMedium) +
                 todayHints(state).map { stringResource(it) to MaterialTheme.typography.bodySmall }
             val side = minOf(maxWidth, maxHeight)
             val (boxWidth, boxHeight) = maxWidth to maxHeight
@@ -107,7 +107,7 @@ private fun CycleRing(state: TodayUiState, onDayClick: (LocalDate) -> Unit, onSh
     sentence: Boolean = true, onDayLongClick: (LocalDate) -> Unit = {}) {
     val t = LocalDaylight.current
     val colors = remember(t) { todayFillColors(t) }
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -119,7 +119,7 @@ private fun CycleRing(state: TodayUiState, onDayClick: (LocalDate) -> Unit, onSh
         timeline?.let { generateSequence(it.axisStart) { day -> day.plus(1, DAY) }.takeWhile { day -> day <= it.axisEnd }.toList() }.orEmpty()
     }
     val pack = state.prediction.let { it is org.freeperiod.engine.PredictionState.ScheduledBreak || it is org.freeperiod.engine.PredictionState.ContinuousPill }
-    val description = timeline?.let { timelineDescription(it, context, locale, pack) }
+    val description = timeline?.let { timelineDescription(it, context, formats, pack) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = with(density) { minOf(maxWidth, maxHeight).toPx() }
         val geometry = with(density) { ringGeometry(side, days.size) }
@@ -181,7 +181,7 @@ private fun CycleRing(state: TodayUiState, onDayClick: (LocalDate) -> Unit, onSh
 @Composable
 private fun RingCenter(state: TodayUiState, onShowToday: () -> Unit, sentence: Boolean, modifier: Modifier) {
     val t = LocalDaylight.current
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     val headline = cycleHeadline(state)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (headline.number != null) {
@@ -203,11 +203,11 @@ private fun RingCenter(state: TodayUiState, onShowToday: () -> Unit, sentence: B
 @Composable
 private fun RingSentence(state: TodayUiState, quiet: Boolean, label: String? = null) {
     val t = LocalDaylight.current
-    val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberFormats()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // Below the ring the number's label leads, since the ring then holds only the number.
         label?.let { Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
-        Text(predictionText(state.prediction, state.today, locale), style = MaterialTheme.typography.bodyMedium,
+        Text(predictionText(state.prediction, state.today, formats), style = MaterialTheme.typography.bodyMedium,
             color = if (quiet) t.muted else t.ink, textAlign = TextAlign.Center)
         todayHints(state).forEach {
             Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = t.muted, textAlign = TextAlign.Center)

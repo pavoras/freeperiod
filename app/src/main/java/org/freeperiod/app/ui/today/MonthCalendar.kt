@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.platform.LocalDensity
@@ -30,14 +29,16 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
-import java.util.Locale
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.ui.theme.LocalDaylight
+import org.freeperiod.shared.format.Formats
+import org.freeperiod.shared.format.WeekdayStyle
+import org.freeperiod.shared.format.monthYear
+import org.freeperiod.shared.format.plusDays
+import org.freeperiod.shared.format.rememberFormats
 
 /** Months the Today calendar can scroll through: two years back, one year ahead. */
 internal fun calendarMonths(current: YearMonth): List<YearMonth> = (-24L..12L).map { current.plusMonths(it) }
@@ -49,8 +50,8 @@ private sealed interface CalendarRow {
     data class Week(override val month: YearMonth, val index: Int) : CalendarRow
 }
 
-private fun calendarRows(months: List<YearMonth>, locale: Locale): List<CalendarRow> = months.flatMap { month ->
-    val offset = (month.atDay(1).dayOfWeek.value - WeekFields.of(locale).firstDayOfWeek.value + 7) % 7
+private fun calendarRows(months: List<YearMonth>, formats: Formats): List<CalendarRow> = months.flatMap { month ->
+    val offset = (month.atDay(1).dayOfWeek.value - formats.firstDayOfWeek.isoDayNumber + 7) % 7
     listOf(CalendarRow.Title(month)) + (0 until (offset + month.lengthOfMonth() + 6) / 7).map { CalendarRow.Week(month, it) }
 }
 
@@ -74,7 +75,7 @@ fun MonthCalendar(
     onMonthChange: (YearMonth) -> Unit,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-    locale: Locale = LocalConfiguration.current.locales[0],
+    formats: Formats = rememberFormats(),
     scheduledBreak: Boolean = false,
     /** Changes when the calendar should scroll back to today, or to [jumpMonth]. */
     jump: Int = 0,
@@ -94,7 +95,7 @@ fun MonthCalendar(
         if (first == null || last == null) calendarMonths(anchor)
         else generateSequence(YearMonth.from(first.toJavaLocalDate())) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(last.toJavaLocalDate()) }.toList()
     }
-    val rows = remember(months, locale) { calendarRows(months, locale) }
+    val rows = remember(months, formats) { calendarRows(months, formats) }
     val titleIndex = { shown: YearMonth -> rows.indexOfFirst { it is CalendarRow.Title && it.month == shown } }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = titleIndex(anchor).coerceAtLeast(0))
     val latestChange by rememberUpdatedState(onMonthChange)
@@ -110,7 +111,7 @@ fun MonthCalendar(
         val now = today ?: return@LaunchedEffect
         val month = YearMonth.from(now.toJavaLocalDate())
         val week = rows.indexOfFirst { it is CalendarRow.Week && it.month == month &&
-            now.dayOfMonth in weekDays(month, it.index, locale) }
+            now.dayOfMonth in weekDays(month, it.index, formats) }
         // The month title stays in view unless today is far down; then two weeks before today.
         list.animateScrollToItem(maxOf(titleIndex(month), week - 2).coerceAtLeast(0))
     }
@@ -119,14 +120,14 @@ fun MonthCalendar(
     val density = LocalDensity.current
     val cell = maxOf(48.dp, 40.dp * density.fontScale)
     val titleHeight = with(density) { maxOf(48.dp, MaterialTheme.typography.titleLarge.lineHeight.toDp() + 16.dp) }
-    val firstDay = WeekFields.of(locale).firstDayOfWeek
+    val firstDay = formats.firstDayOfWeek
     Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
         Row(Modifier.fillMaxWidth()) {
             repeat(7) { index ->
-                val day = firstDay.plus(index.toLong())
-                Text(day.getDisplayName(TextStyle.SHORT, locale),
+                val day = firstDay.plusDays(index)
+                Text(formats.weekday(day, WeekdayStyle.SHORT),
                     Modifier.weight(1f).padding(vertical = 4.dp).clearAndSetSemantics {
-                        contentDescription = day.getDisplayName(TextStyle.FULL, locale)
+                        contentDescription = formats.weekday(day, WeekdayStyle.FULL)
                     }, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = t.muted)
             }
@@ -145,10 +146,10 @@ fun MonthCalendar(
         }, state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start)) {
             items(rows.size, key = { rows[it].toString() }) { index ->
                 when (val row = rows[index]) {
-                    is CalendarRow.Title -> Text(row.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)),
+                    is CalendarRow.Title -> Text(formats.monthYear(row.month.atDay(1).toKotlinLocalDate()),
                         Modifier.fillMaxWidth().height(titleHeight).wrapContentHeight(Alignment.Bottom)
                             .padding(start = 8.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    is CalendarRow.Week -> WeekRow(row, days, locale, scheduledBreak, onDayClick, cell, today, onDayLongClick, picked)
+                    is CalendarRow.Week -> WeekRow(row, days, formats, scheduledBreak, onDayClick, cell, today, onDayLongClick, picked)
                 }
             }
         }
@@ -156,17 +157,17 @@ fun MonthCalendar(
 }
 
 /** Days of [month] in its week row [index]. */
-private fun weekDays(month: YearMonth, index: Int, locale: Locale): IntRange {
-    val offset = (month.atDay(1).dayOfWeek.value - WeekFields.of(locale).firstDayOfWeek.value + 7) % 7
+private fun weekDays(month: YearMonth, index: Int, formats: Formats): IntRange {
+    val offset = (month.atDay(1).dayOfWeek.value - formats.firstDayOfWeek.isoDayNumber + 7) % 7
     return (index * 7 - offset + 1)..(index * 7 - offset + 7)
 }
 
 @Composable
-private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, locale: Locale, scheduledBreak: Boolean,
+private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, formats: Formats, scheduledBreak: Boolean,
     onDayClick: (LocalDate) -> Unit, cell: androidx.compose.ui.unit.Dp, today: LocalDate?,
     onDayLongClick: ((LocalDate) -> Unit)?, picked: LocalDate?) {
     val month = row.month
-    val offset = (month.atDay(1).dayOfWeek.value - WeekFields.of(locale).firstDayOfWeek.value + 7) % 7
+    val offset = (month.atDay(1).dayOfWeek.value - formats.firstDayOfWeek.isoDayNumber + 7) % 7
     Row(Modifier.fillMaxWidth()) {
         repeat(7) { column ->
             val number = row.index * 7 + column - offset + 1
@@ -174,7 +175,7 @@ private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, local
                 val date = month.atDay(number).toKotlinLocalDate()
                 val marks = days[date] ?: DayMarks(false, false, false, false)
                 val open = today == null || date <= today
-                CalendarDay(date, if (date == picked) marks.copy(period = true) else marks, locale,
+                CalendarDay(date, if (date == picked) marks.copy(period = true) else marks, formats,
                     { onDayClick(date) }.takeIf { open }, onDayLongClick?.let { long -> { long(date) } }.takeIf { open },
                     Modifier.weight(1f), scheduledBreak)
             } else Spacer(Modifier.weight(1f).height(cell))
@@ -183,7 +184,7 @@ private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, local
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, marks: DayMarks, locale: Locale, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?,
+private fun CalendarDay(date: LocalDate, marks: DayMarks, formats: Formats, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?,
     modifier: Modifier, scheduledBreak: Boolean) {
     val t = LocalDaylight.current
     val colors = remember(t) { todayFillColors(t) }
@@ -192,7 +193,7 @@ private fun CalendarDay(date: LocalDate, marks: DayMarks, locale: Locale, onClic
     val cellHeight = maxOf(48.dp, 40.dp * LocalDensity.current.fontScale)
     val radius = maxOf(16.dp, 12.dp * LocalDensity.current.fontScale)
     val description = buildList {
-        add(date.toJavaLocalDate().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)))
+        add(formats.pattern(date, "d MMMM yyyy"))
         if (marks.period) add(stringResource(Res.string.calendar_period))
         if (marks.predicted) add(stringResource(if (scheduledBreak) Res.string.calendar_scheduled_break else Res.string.calendar_predicted))
         if (marks.possible) add(stringResource(Res.string.calendar_possible))

@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
 import android.Manifest
 import android.content.Intent
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -20,11 +20,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.toJavaLocalTime
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.reminders.Notifications
 
@@ -62,9 +59,9 @@ fun ReminderOptions(settings: AppSettings, enabled: Boolean, notificationsAvaila
         pluralStringResource(Res.plurals.reminder_days_value, settings.periodReminderDaysBefore, settings.periodReminderDaysBefore))
     SettingsSwitch(Res.string.daily_reminder, settings.dailyReminder, enabled, onDaily)
     if (showDetails && settings.dailyReminder) {
-        val locale = LocalConfiguration.current.locales[0]
+        val formats = rememberFormats()
         SettingsRow(Res.string.daily_reminder_time, enabled, { timeDialog = true },
-            settings.dailyReminderTime.toJavaLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
+            formats.time(settings.dailyReminderTime))
     }
     if (settings.periodReminder || settings.dailyReminder) Text(stringResource(Res.string.reminder_timing), style = MaterialTheme.typography.bodySmall)
     if (showDetails) SettingsSwitch(Res.string.explicit_notifications, settings.explicitNotifications, enabled, onExplicit)

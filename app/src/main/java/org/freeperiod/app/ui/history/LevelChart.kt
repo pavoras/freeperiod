@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.history
 
+import org.freeperiod.shared.format.DateStyle
+import org.freeperiod.shared.format.rememberFormats
 import org.jetbrains.compose.resources.DrawableResource
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -11,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalConfiguration
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -20,13 +21,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.ui.components.FpChip
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.daysBetween
@@ -68,8 +66,7 @@ internal fun LevelChart(title: String, levels: List<Pair<String, DrawableResourc
     val t = LocalDaylight.current
     val from = to.minus(days - 1L, DAY)
     val shown = values.filterKeys { it in from..to }.toSortedMap()
-    val locale = LocalConfiguration.current.locales[0]
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val formats = rememberFormats()
     val spoken = pluralStringResource(Res.plurals.history_chart_days, shown.size, shown.size, days)
     Column(verticalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -109,7 +106,7 @@ internal fun LevelChart(title: String, levels: List<Pair<String, DrawableResourc
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = axisWidth)) {
-            Text(from.toJavaLocalDate().format(dates), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = t.muted)
+            Text(formats.date(from, DateStyle.MEDIUM), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = t.muted)
             Text(stringResource(Res.string.history_chart_today), style = MaterialTheme.typography.labelSmall, color = t.muted)
         }
         Text(spoken, style = MaterialTheme.typography.bodySmall, color = t.muted)
