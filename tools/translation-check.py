@@ -5,7 +5,9 @@ CLDR cardinal categories for the shipped/planned languages are listed explicitly
 Portuguese (including Brazil), Spanish and French: one/many/other; German: one/other;
 Indonesian: other; Turkish: one/other. Android accepts all six quantity names; older ICU
 versions fall back to other when they do not select many. New locales must be
-reviewed here rather than silently assuming English rules. No third-party packages.
+reviewed here rather than silently assuming English rules. Compose resource texts must not
+use Android-only escapes, unindexed placeholders or double-quoted text. tools/check.ps1 runs
+this check. No third-party packages.
 """
 
 from collections import Counter
@@ -28,6 +30,12 @@ QUANTITIES = {"zero", "one", "two", "few", "many", "other"}
 # java.util.Formatter, including indexed arguments, flags, width and date formats.
 FORMAT = re.compile(r"%(?:\d+\$)?[-#+ 0,(<]*(?:\d+)?(?:\.\d+)?(?:[tT][a-zA-Z]|[bBhHsScCdoxXeEfgGaA%n])")
 BRAND = "Free\u2060Period"
+COMPOSE = TREES[0]
+# Compose resources decode only these escapes; Android's others (\' \" \@ \?) would show their backslash.
+# Weblate and Android Studio write Android strings, so translations copied in must be checked for these forms.
+COMPOSE_ESCAPE = re.compile(r"\\(?:u[0-9a-fA-F]{4}|[nt\\])")
+# Compose resources insert only indexed %1$s / %1$d arguments; %d, %s or %.1f would show literally (iOS).
+COMPOSE_ARGUMENT = re.compile(r"%\d+\$[sd]")
 
 
 def placeholders(value):
@@ -76,10 +84,25 @@ def read_resources(path, errors):
     return result
 
 
-def check_text(source, target, label, errors, warnings):
+def compose_errors(value):
+    """Android forms that Compose resources would show literally (Weblate writes Android strings)."""
+    found = []
+    rest = COMPOSE_ESCAPE.sub("", value)
+    if "\\" in rest:
+        found.append("Android escape (write ' and \" plainly; only \\n, \\t, \\uXXXX, \\\\ work)")
+    if any(not COMPOSE_ARGUMENT.fullmatch(token) for token in FORMAT.findall(value)):
+        found.append("unsupported placeholder (use %1$s / %1$d)")
+    if len(value) > 1 and value.startswith('"') and value.endswith('"'):
+        found.append("Android double-quoted text (Compose keeps the quotes)")
+    return found
+
+
+def check_text(source, target, label, errors, warnings, compose=False):
     if placeholders(source) != placeholders(target):
         errors.append(f"{label}: placeholders differ from EN")
-    if apostrophe_error(target):
+    if compose:
+        errors.extend(f"{label}: {problem}" for problem in compose_errors(target))
+    elif apostrophe_error(target):
         errors.append(f"{label}: unescaped apostrophe")
     if source.count(BRAND) != target.count(BRAND):
         errors.append(f"{label}: keep Free&#8288;Period and its word joiner")
@@ -98,6 +121,7 @@ def check_locale(locale, source, errors, warnings):
     target = {}
     for tree in TREES:
         target.update(read_resources(tree / f"values-{locale}" / "strings.xml", errors))
+    compose = read_resources(COMPOSE / f"values-{locale}" / "strings.xml", []).keys()
     expected = {k: v for k, v in source.items() if v.get("translatable") != "false"}
     for key in sorted(expected.keys() - target.keys()):
         errors.append(f"{locale}/{key}: missing key")
@@ -118,7 +142,7 @@ def check_locale(locale, source, errors, warnings):
             errors.append(f"{label}: resource type differs from EN")
             continue
         if original.tag == "string":
-            check_text(text_of(original), text_of(translated), label, errors, warnings)
+            check_text(text_of(original), text_of(translated), label, errors, warnings, key in compose)
             continue
         items = {}
         for item in translated:
@@ -133,7 +157,7 @@ def check_locale(locale, source, errors, warnings):
             # Target-only categories (pt many) use the EN other contract.
             reference = originals.get(quantity, originals.get("other"))
             if reference is not None:
-                check_text(text_of(reference), text_of(item), f"{label}[{quantity}]", errors, warnings)
+                check_text(text_of(reference), text_of(item), f"{label}[{quantity}]", errors, warnings, key in compose)
     strings = sum(n.tag == "string" for n in target.values())
     plurals = sum(n.tag == "plurals" for n in target.values())
     print(f"{locale}: {strings} strings, {plurals} plurals")
@@ -148,6 +172,9 @@ def main(args):
             if key in source and ET.tostring(source[key]) != ET.tostring(node):
                 errors.append(f"{key}: differs between resource trees")
             source[key] = node
+    for key, node in read_resources(COMPOSE / "values/strings.xml", []).items():
+        for element in [node] if node.tag == "string" else list(node):
+            errors.extend(f"en/{key}: {problem}" for problem in compose_errors(text_of(element)))
     locales = args or sorted({p.parent.name[7:] for tree in TREES for p in tree.glob("values-*/strings.xml")})
     for locale in locales:
         check_locale(locale, source, errors, warnings)

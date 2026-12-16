@@ -9,7 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.stringResource
 import androidx.compose.ui.unit.dp
 import org.freeperiod.app.ui.theme.LocalDaylight
 

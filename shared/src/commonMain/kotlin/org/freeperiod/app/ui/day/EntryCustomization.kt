@@ -4,7 +4,7 @@ import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.Composable
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.stringResource
 import org.freeperiod.app.ui.components.FpIcons
 import org.freeperiod.engine.*
 

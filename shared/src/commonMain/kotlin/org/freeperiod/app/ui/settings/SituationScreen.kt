@@ -15,7 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.stringResource
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.engine.*

@@ -1,6 +1,8 @@
 package org.freeperiod.shared
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * The composeResources folder (language, region) for the locale the platform chose for the app. The folders keep
@@ -16,3 +18,21 @@ fun resourceLocale(language: String, region: String): Pair<String, String> = whe
 /** Makes Compose resources (texts, icons, fonts) follow the language the platform chose for the app. */
 @Composable
 expect fun ProvideResourceLocale(content: @Composable () -> Unit)
+
+/** A text without arguments. Same as Compose's, so one import serves both overloads. */
+@Composable
+fun stringResource(resource: StringResource): String = org.jetbrains.compose.resources.stringResource(resource)
+
+/**
+ * A text with arguments. Use this, not Compose's function of the same name: on Android it formats like Android's
+ * Resources.getString (String.format with the phone's locale, so a Persian phone keeps its own digits).
+ */
+@Composable
+expect fun stringResource(resource: StringResource, vararg formatArgs: Any): String
+
+/**
+ * A plural text. Use this, not Compose's function of the same name: on Android it picks the form with the plural rules
+ * of the phone's locale and formats like Resources.getQuantityString (a pt-PT phone reads pt-BR texts, but 0 is plural).
+ */
+@Composable
+expect fun pluralStringResource(resource: PluralStringResource, quantity: Int, vararg formatArgs: Any): String

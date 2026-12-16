@@ -2,7 +2,7 @@ package org.freeperiod.app.ui.today
 
 import org.freeperiod.shared.resources.*
 import androidx.compose.runtime.Composable
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.stringResource
 import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.BracketKind
 import org.freeperiod.engine.CycleTimeline

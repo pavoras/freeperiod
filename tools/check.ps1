@@ -1,5 +1,6 @@
 <#
   FreePeriod. gate.
+  Both modes first run tools/translation-check.py (needs py, the Windows Python launcher).
   -Schnell   common engine/shared metadata, engine JVM and shared Android unit tests, app compile (offline, no debug key needed)
   -Voll      + app unit/Robolectric tests (Roborazzi compare), lint, release manifest INTERNET check
   -Aufnehmen record Roborazzi references instead of comparing
@@ -26,6 +27,15 @@ if (-not ($Schnell -or $Voll -or $Aufnehmen)) { $Schnell = $true }
 $mode = if ($Aufnehmen) { 'aufnehmen' } elseif ($Voll) { 'voll' } else { 'schnell' }
 # Quick mode may run in a sandbox: keep AGP's user dir inside the repo (no debug key needed).
 if ($mode -eq 'schnell') { $env:ANDROID_USER_HOME = Join-Path $repo '.tools\android-user-home' }
+
+# Texts first: keys, placeholders, plurals, and Android-only forms Compose resources would show literally.
+$texts = & py -I (Join-Path $PSScriptRoot 'translation-check.py') 2>&1
+if ($LASTEXITCODE -ne 0) { $texts | Select-String 'ERROR' | ForEach-Object { Write-Output $_.Line }; Write-Output 'FAIL: tools/translation-check.py'; exit 4 }
+Write-Output "OK: $(@($texts)[-1])"
+# Shared UI formats texts through org.freeperiod.shared (Android plural rules and digits as in 1.6.3), not Compose's own.
+$direct = Get-ChildItem (Join-Path $repo 'shared\src\commonMain\kotlin') -Recurse -Filter *.kt |
+    Select-String -CaseSensitive -Pattern '^import org\.jetbrains\.compose\.resources\.(stringResource|pluralStringResource|getString|getPluralString)$'
+if ($direct) { $direct | ForEach-Object { Write-Output "$($_.Path):$($_.LineNumber)" }; Write-Output 'FAIL: use org.freeperiod.shared.stringResource/pluralStringResource'; exit 5 }
 
 # Quick mode compiles only: packaging needs the debug key in ~/.android, outside a sandbox.
 $tasks = @(':engine:jvmTest', ':app:compilePlayDebugKotlin', ':app:compileFdroidDebugKotlin', ':app:compilePlayDebugUnitTestKotlin')

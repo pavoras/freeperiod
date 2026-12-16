@@ -1,14 +1,15 @@
-// Compose Multiplatform 1.9.3 keeps ResourceEnvironment's constructor and LocalComposeEnvironment internal. The app needs
-// them so Compose resources pick the same language as Android resources (see resourceEnvironment). Versions are pinned;
-// re-check this file on every Compose Multiplatform update.
+// Compose Multiplatform 1.9.3 keeps ResourceEnvironment's constructor, LocalComposeEnvironment and the parsed string items
+// internal. The app needs them so Compose resources pick the same language, plural form and digits as Android resources
+// (see resourceEnvironment, pluralTemplate). Versions are pinned; re-check this file on every Compose Multiplatform update.
 @file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-@file:OptIn(org.jetbrains.compose.resources.InternalResourceApi::class)
+@file:OptIn(org.jetbrains.compose.resources.InternalResourceApi::class, org.jetbrains.compose.resources.ExperimentalResourceApi::class)
 
 package org.freeperiod.shared
 
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.icu.text.PluralRules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -25,6 +26,12 @@ import org.jetbrains.compose.resources.LocalComposeEnvironment
 import org.jetbrains.compose.resources.RegionQualifier
 import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.ThemeQualifier
+import org.jetbrains.compose.resources.DefaultResourceReader
+import org.jetbrains.compose.resources.StringItem
+import org.jetbrains.compose.resources.getResourceItemByEnvironment
+import org.jetbrains.compose.resources.getStringItem
+import org.jetbrains.compose.resources.plural.PluralCategory
+import java.util.Locale
 
 /** Languages the app ships, as Android resource locales (values-in is Indonesian). */
 private val SHIPPED = arrayOf("en", "de", "pt-BR", "es", "in", "tr", "fr")
@@ -79,7 +86,7 @@ fun Context.getString(resource: StringResource, vararg formatArgs: Any): String 
 }
 
 fun Resources.getString(resource: StringResource, vararg formatArgs: Any): String =
-    runBlocking { org.jetbrains.compose.resources.getString(resourceEnvironment(configuration), resource, *formatArgs) }
+    format(runBlocking { org.jetbrains.compose.resources.getString(resourceEnvironment(configuration), resource) }, formatArgs)
 
 fun Context.getQuantityString(resource: PluralStringResource, quantity: Int, vararg formatArgs: Any): String {
     ensureResourceContext(this)
@@ -87,4 +94,46 @@ fun Context.getQuantityString(resource: PluralStringResource, quantity: Int, var
 }
 
 fun Resources.getQuantityString(resource: PluralStringResource, quantity: Int, vararg formatArgs: Any): String =
-    runBlocking { org.jetbrains.compose.resources.getPluralString(resourceEnvironment(configuration), resource, quantity, *formatArgs) }
+    format(pluralTemplate(resource, quantity), formatArgs)
+
+/**
+ * Android's Resources (up to 1.6.3) picked the plural form with the ICU rules of the configuration's first locale, the
+ * phone's own (pt_PT: 0 is "other"), even when the texts came from another folder (values-pt-rBR). Compose resources
+ * would use the rules of the folder's locale (pt: 0 is "one"). A missing form falls back to "other", as on Android.
+ */
+private fun Resources.pluralTemplate(resource: PluralStringResource, quantity: Int): String = runBlocking {
+    val item = getStringItem(resource.getResourceItemByEnvironment(resourceEnvironment(configuration)), DefaultResourceReader)
+    val forms = (item as StringItem.Plurals).items
+    val category = PluralCategory.valueOf(PluralRules.forLocale(configuration.locales[0]).select(quantity.toDouble()).uppercase(Locale.ROOT))
+    forms[category] ?: forms.getValue(PluralCategory.OTHER)
+}
+
+/**
+ * Android's Resources.getString(id, args) used String.format with the configuration's first locale, so numbers keep the
+ * phone's digits (Persian, Bengali, ...). Compose resources would insert toString(), always ASCII digits.
+ */
+private fun Resources.format(template: String, formatArgs: Array<out Any>): String =
+    if (formatArgs.isEmpty()) template else String.format(configuration.locales[0], template, *formatArgs)
+
+/** The context's Resources, read like androidx.compose.ui.res did: a configuration change recomposes the caller. */
+@Composable
+private fun composeResources(): Resources {
+    LocalConfiguration.current
+    val context = LocalContext.current
+    remember(context) { ensureResourceContext(context) }
+    return context.resources
+}
+
+@Composable
+actual fun stringResource(resource: StringResource, vararg formatArgs: Any): String {
+    val resources = composeResources()
+    val template = remember(resource, LocalConfiguration.current, resources) { resources.getString(resource) }
+    return resources.format(template, formatArgs)
+}
+
+@Composable
+actual fun pluralStringResource(resource: PluralStringResource, quantity: Int, vararg formatArgs: Any): String {
+    val resources = composeResources()
+    val template = remember(resource, quantity, LocalConfiguration.current, resources) { resources.pluralTemplate(resource, quantity) }
+    return resources.format(template, formatArgs)
+}

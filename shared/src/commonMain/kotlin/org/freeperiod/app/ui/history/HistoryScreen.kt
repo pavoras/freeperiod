@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.pluralStringResource
+import org.freeperiod.shared.stringResource
+import org.freeperiod.shared.pluralStringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth

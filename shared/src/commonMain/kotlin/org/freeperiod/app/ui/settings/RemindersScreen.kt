@@ -20,7 +20,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.freeperiod.app.ui.theme.LocalDaylight
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.stringResource
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.engine.*

@@ -2,8 +2,8 @@ package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
 import androidx.compose.runtime.Composable
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import org.freeperiod.shared.pluralStringResource
+import org.freeperiod.shared.stringResource
 import org.freeperiod.engine.*
 
 @Composable
