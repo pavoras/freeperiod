@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
-import kotlinx.datetime.toJavaLocalDate
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.app.currentDate

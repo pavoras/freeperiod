@@ -16,8 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.data.PeriodValidationException
 import org.freeperiod.app.data.Repository
