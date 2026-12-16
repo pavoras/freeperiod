@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,8 +15,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,7 +31,6 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toKotlinLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
 /**
@@ -45,12 +45,12 @@ internal fun YearCalendar(year: Int, days: Map<LocalDate, DayMarks>, onYear: (In
     Column(modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onYear(year - 1) }, enabled = (year - 1) in years) {
-                Icon(painterResource(R.drawable.ic_fp_previous), stringResource(R.string.previous_year))
+                Icon(painterResource(Res.drawable.ic_fp_previous), stringResource(Res.string.previous_year))
             }
             Text(year.toString(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center)
             IconButton(onClick = { onYear(year + 1) }, enabled = (year + 1) in years) {
-                Icon(painterResource(R.drawable.ic_fp_next), stringResource(R.string.next_year))
+                Icon(painterResource(Res.drawable.ic_fp_next), stringResource(Res.string.next_year))
             }
         }
         HorizontalDivider(color = t.line)

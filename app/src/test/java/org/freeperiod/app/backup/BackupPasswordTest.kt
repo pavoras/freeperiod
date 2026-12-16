@@ -1,6 +1,6 @@
 package org.freeperiod.app.backup
 
-import org.freeperiod.app.R
+import org.freeperiod.shared.resources.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -12,9 +12,9 @@ class BackupPasswordTest {
     }
 
     @Test fun ownPasswordsKeepTheirRules() {
-        assertEquals(R.string.backup_password_short, BackupPassword.problem("short", "short"))
-        assertEquals(R.string.backup_password_short, BackupPassword.problem("", "something"))
-        assertEquals(R.string.backup_password_mismatch, BackupPassword.problem("long enough", "different"))
+        assertEquals(Res.string.backup_password_short, BackupPassword.problem("short", "short"))
+        assertEquals(Res.string.backup_password_short, BackupPassword.problem("", "something"))
+        assertEquals(Res.string.backup_password_mismatch, BackupPassword.problem("long enough", "different"))
         assertNull(BackupPassword.problem("long enough", "long enough"))
     }
 

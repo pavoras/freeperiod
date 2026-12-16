@@ -1,6 +1,7 @@
 package org.freeperiod.app.summary
 
 import android.content.Context
+import org.freeperiod.shared.getString
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
@@ -34,12 +35,12 @@ class SummaryPdfTest {
             tags = listOf(Tag(7, "Own", archived = true, categoryId = 3)),
             customCategories = listOf(CustomCategory(3, "Discharge", "builtin:discharge", 0, false, singleChoice = true)),
             overrides = listOf(UiOverride("tag:7", false, -2), UiOverride("item:discharge:UNUSUAL", true, -1)))
-        val row = summaryRows(summary(input.periods, input.dayLogs, today, today), input, context::getString, false).single()
+        val row = summaryRows(summary(input.periods, input.dayLogs, today, today), input, { context.getString(it) }, false).single()
         assertEquals("Sex: Protected, Unprotected; Discharge: Own, Unusual, Creamy", row.other)
     }
 
     @Test fun rowsUseTheUsersNamesAndCountsAndLeaveNotesOutUnlessAsked() {
-        val rows = summaryRows(facts, data, context::getString, notes = false)
+        val rows = summaryRows(facts, data, { context.getString(it) }, notes = false)
         assertEquals(listOf(today.minus(3, DAY), today.minus(2, DAY), today.minus(1, DAY)), rows.map { it.date })
         assertEquals("Period", rows[0].bleeding)
         val row = rows[1]
@@ -48,6 +49,6 @@ class SummaryPdfTest {
         assertEquals("My pills ×2", row.medication)
         assertEquals("Mood: Content; Symptoms: Cramps; Where it hurts: Back", row.other)
         assertNull(row.note)
-        assertEquals("Private", summaryRows(facts, data, context::getString, notes = true)[1].note)
+        assertEquals("Private", summaryRows(facts, data, { context.getString(it) }, notes = true)[1].note)
     }
 }

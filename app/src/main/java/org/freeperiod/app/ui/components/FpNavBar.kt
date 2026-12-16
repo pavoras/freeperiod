@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.components
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -8,18 +11,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.*
 
-data class FpDestination(val key: String, val label: Int, val icon: Int)
-val FpDestinations = listOf(FpDestination("today", R.string.nav_today, R.drawable.ic_fp_today),
-    FpDestination("history", R.string.nav_history, R.drawable.ic_fp_history),
-    FpDestination("settings", R.string.nav_settings, R.drawable.ic_fp_settings))
+data class FpDestination(val key: String, val label: StringResource, val icon: DrawableResource)
+val FpDestinations = listOf(FpDestination("today", Res.string.nav_today, Res.drawable.ic_fp_today),
+    FpDestination("history", Res.string.nav_history, Res.drawable.ic_fp_history),
+    FpDestination("settings", Res.string.nav_settings, Res.drawable.ic_fp_settings))
 
 @Composable
 fun FpNavBar(selected: String?, onSelect: (String) -> Unit) {

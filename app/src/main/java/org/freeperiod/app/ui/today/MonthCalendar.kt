@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -21,8 +22,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.*
@@ -36,7 +37,6 @@ import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
 /** Months the Today calendar can scroll through: two years back, one year ahead. */
@@ -114,8 +114,8 @@ fun MonthCalendar(
         // The month title stays in view unless today is far down; then two weeks before today.
         list.animateScrollToItem(maxOf(titleIndex(month), week - 2).coerceAtLeast(0))
     }
-    val previous = stringResource(R.string.previous_month)
-    val next = stringResource(R.string.next_month)
+    val previous = stringResource(Res.string.previous_month)
+    val next = stringResource(Res.string.next_month)
     val density = LocalDensity.current
     val cell = maxOf(48.dp, 40.dp * density.fontScale)
     val titleHeight = with(density) { maxOf(48.dp, MaterialTheme.typography.titleLarge.lineHeight.toDp() + 16.dp) }
@@ -193,15 +193,15 @@ private fun CalendarDay(date: LocalDate, marks: DayMarks, locale: Locale, onClic
     val radius = maxOf(16.dp, 12.dp * LocalDensity.current.fontScale)
     val description = buildList {
         add(date.toJavaLocalDate().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)))
-        if (marks.period) add(stringResource(R.string.calendar_period))
-        if (marks.predicted) add(stringResource(if (scheduledBreak) R.string.calendar_scheduled_break else R.string.calendar_predicted))
-        if (marks.possible) add(stringResource(R.string.calendar_possible))
-        if (marks.higherChance) add(stringResource(R.string.calendar_pregnancy_chance))
-        if (marks.logged) add(stringResource(R.string.calendar_logged))
-        if (marks.today) add(stringResource(R.string.calendar_today))
+        if (marks.period) add(stringResource(Res.string.calendar_period))
+        if (marks.predicted) add(stringResource(if (scheduledBreak) Res.string.calendar_scheduled_break else Res.string.calendar_predicted))
+        if (marks.possible) add(stringResource(Res.string.calendar_possible))
+        if (marks.higherChance) add(stringResource(Res.string.calendar_pregnancy_chance))
+        if (marks.logged) add(stringResource(Res.string.calendar_logged))
+        if (marks.today) add(stringResource(Res.string.calendar_today))
     }.joinToString(", ")
-    val clicks = if (onClick == null) Modifier else Modifier.combinedClickable(onClickLabel = stringResource(R.string.open_day),
-        onLongClickLabel = onLongClick?.let { stringResource(R.string.pick_period_start) }, onLongClick = onLongClick, onClick = onClick)
+    val clicks = if (onClick == null) Modifier else Modifier.combinedClickable(onClickLabel = stringResource(Res.string.open_day),
+        onLongClickLabel = onLongClick?.let { stringResource(Res.string.pick_period_start) }, onLongClick = onLongClick, onClick = onClick)
     Box(modifier.height(cellHeight).then(clicks)
         .semantics(mergeDescendants = true) { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {

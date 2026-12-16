@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.today
 
-import androidx.compose.ui.res.painterResource
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -12,9 +13,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -25,17 +25,17 @@ internal fun TodayLegend(modifier: Modifier = Modifier, scheduledBreak: Boolean 
     val colors = todayFillColors(t)
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOfNotNull(R.string.legend_period, if (scheduledBreak) R.string.timeline_scheduled_break else R.string.legend_predicted,
-            R.string.legend_possible.takeIf { possible }, R.string.legend_today, R.string.legend_entry)
+        listOfNotNull(Res.string.legend_period, if (scheduledBreak) Res.string.timeline_scheduled_break else Res.string.legend_predicted,
+            Res.string.legend_possible.takeIf { possible }, Res.string.legend_today, Res.string.legend_entry)
             .forEach { label ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Canvas(Modifier.size(12.dp)) {
                         when (label) {
-                            R.string.legend_period -> { drawCircle(colors.fill); colors.edge?.let { drawCircle(it, style = Stroke(1.dp.toPx())) } }
-                            R.string.legend_possible -> drawCircle(t.predicted.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx(),
+                            Res.string.legend_period -> { drawCircle(colors.fill); colors.edge?.let { drawCircle(it, style = Stroke(1.dp.toPx())) } }
+                            Res.string.legend_possible -> drawCircle(t.predicted.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx(),
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 2.5.dp.toPx()))))
-                            R.string.legend_today -> drawCircle(t.accent.todayRing, style = Stroke(1.5.dp.toPx()))
-                            R.string.legend_entry -> drawCircle(t.ink, radius = 2.dp.toPx())
+                            Res.string.legend_today -> drawCircle(t.accent.todayRing, style = Stroke(1.5.dp.toPx()))
+                            Res.string.legend_entry -> drawCircle(t.ink, radius = 2.dp.toPx())
                             else -> drawCircle(t.predicted, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx()))))
                         }
                     }
@@ -43,15 +43,15 @@ internal fun TodayLegend(modifier: Modifier = Modifier, scheduledBreak: Boolean 
                 }
             }
         // The only place this estimate is described; the info opens the "not a medical device" note.
-        if (higherChance) Row(Modifier.clickable(onClickLabel = stringResource(R.string.pregnancy_chance_info), onClick = onEstimateInfo),
+        if (higherChance) Row(Modifier.clickable(onClickLabel = stringResource(Res.string.pregnancy_chance_info), onClick = onEstimateInfo),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Canvas(Modifier.size(12.dp)) {
                 drawLine(t.muted, Offset(3.dp.toPx(), center.y), Offset(9.dp.toPx(), center.y),
                     strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
             }
-            Text(stringResource(R.string.legend_pregnancy_chance), Modifier.weight(1f, fill = false),
+            Text(stringResource(Res.string.legend_pregnancy_chance), Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelSmall, color = t.muted)
-            Icon(painterResource(R.drawable.ic_fp_about), stringResource(R.string.pregnancy_chance_info),
+            Icon(painterResource(Res.drawable.ic_fp_about), stringResource(Res.string.pregnancy_chance_info),
                 Modifier.size(18.dp), tint = t.muted)
         }
     }

@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,7 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
@@ -35,7 +36,6 @@ import kotlin.math.sin
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.DmSans
 import org.freeperiod.app.ui.theme.LocalDaylight
 
@@ -187,10 +187,10 @@ private fun RingCenter(state: TodayUiState, onShowToday: () -> Unit, sentence: B
         if (headline.number != null) {
             if (sentence) Text(headline.label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             // Like the number on the card: back to today in the calendar.
-            Row(Modifier.clickable(onClickLabel = stringResource(R.string.jump_to_today), onClick = onShowToday),
+            Row(Modifier.clickable(onClickLabel = stringResource(Res.string.jump_to_today), onClick = onShowToday),
                 verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(headline.number.toString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayLarge)
-                Text(stringResource(R.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
+                Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
                     style = MaterialTheme.typography.displayLarge.copy(fontFamily = DmSans), color = t.accent.accent)
             }
         }

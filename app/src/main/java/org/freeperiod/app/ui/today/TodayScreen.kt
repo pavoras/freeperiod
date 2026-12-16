@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +14,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
@@ -31,7 +32,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpCard
 import org.freeperiod.app.ui.components.MedicalDisclaimer
 import org.freeperiod.app.ui.theme.LocalDaylight
@@ -66,8 +66,8 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
     val haptic = LocalHapticFeedback.current
     var seenStart by remember { mutableStateOf(state.startedPeriodId) }
     val receipt = state.endSaved
-    val savedText = receipt?.let { stringResource(R.string.period_end_saved, formatSpokenDate(it.after.end!!, state.today, locale)) }
-    val undoText = stringResource(R.string.undo)
+    val savedText = receipt?.let { stringResource(Res.string.period_end_saved, formatSpokenDate(it.after.end!!, state.today, locale)) }
+    val undoText = stringResource(Res.string.undo)
     val undo by rememberUpdatedState(onUndoEnd)
     val latest by rememberUpdatedState(state)
     LaunchedEffect(state.startedPeriodId) {
@@ -102,8 +102,8 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                             TextButton(onClick = {
                                 data.dismiss()
                                 latest.endSaved?.after?.end?.let(onDayClick)
-                            }) { Text(stringResource(R.string.edit_period_end), color = t.accent.onContainer) }
-                            TextButton(onClick = data::dismiss) { Text(stringResource(R.string.dismiss), color = t.accent.onContainer) }
+                            }) { Text(stringResource(Res.string.edit_period_end), color = t.accent.onContainer) }
+                            TextButton(onClick = data::dismiss) { Text(stringResource(Res.string.dismiss), color = t.accent.onContainer) }
                         }
                     }
                 }
@@ -117,8 +117,8 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 // The name never wraps.
                 Row(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.wordmark_name), style = MaterialTheme.typography.headlineSmall, softWrap = false)
-                    Text(stringResource(R.string.wordmark_stop), Modifier.clearAndSetSemantics {},
+                    Text(stringResource(Res.string.wordmark_name), style = MaterialTheme.typography.headlineSmall, softWrap = false)
+                    Text(stringResource(Res.string.wordmark_stop), Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.headlineSmall, color = t.accent.accent, softWrap = false)
                 }
                 // Month or whole year; only for the calendar.
@@ -126,10 +126,10 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                 if (!state.loading && pager.currentPage == 0) OutlinedButton(onClick = { handlers.onYearView(!state.yearView) },
                     Modifier.padding(start = 8.dp).heightIn(min = 44.dp), border = BorderStroke(1.dp, t.line),
                     contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    Icon(painterResource(if (state.yearView) R.drawable.ic_fp_today else R.drawable.ic_fp_year), null,
+                    Icon(painterResource(if (state.yearView) Res.drawable.ic_fp_today else Res.drawable.ic_fp_year), null,
                         Modifier.size(22.dp), tint = t.muted)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (state.yearView) R.string.view_month else R.string.view_year),
+                    Text(stringResource(if (state.yearView) Res.string.view_month else Res.string.view_year),
                         style = MaterialTheme.typography.labelLarge, color = t.ink)
                 } else Spacer(Modifier.width(12.dp))
             }
@@ -186,20 +186,20 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
             }
             state.error?.let { error ->
                 val message = when (error.periodError) {
-                    PeriodError.OVERLAP -> R.string.error_period_overlap
-                    PeriodError.END_BEFORE_START -> R.string.error_period_end_before_start
-                    PeriodError.START_IN_FUTURE -> R.string.error_period_start_future
-                    PeriodError.END_IN_FUTURE -> R.string.error_period_end_future
-                    null -> R.string.error_storage
+                    PeriodError.OVERLAP -> Res.string.error_period_overlap
+                    PeriodError.END_BEFORE_START -> Res.string.error_period_end_before_start
+                    PeriodError.START_IN_FUTURE -> Res.string.error_period_start_future
+                    PeriodError.END_IN_FUTURE -> Res.string.error_period_end_future
+                    null -> Res.string.error_storage
                 }
                 Text(stringResource(message), Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onDismissError, modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(R.string.dismiss)) }
+                TextButton(onClick = onDismissError, modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(Res.string.dismiss)) }
             }
         }
     }
     if (disclaimer) AlertDialog(onDismissRequest = { disclaimer = false }, containerColor = t.surface, textContentColor = t.ink,
         text = { MedicalDisclaimer(Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = { TextButton(onClick = { disclaimer = false }) { Text(stringResource(R.string.got_it)) } })
+        confirmButton = { TextButton(onClick = { disclaimer = false }) { Text(stringResource(Res.string.got_it)) } })
     if (state.showTips && !state.loading) TipsDialog(handlers.onTipsSeen)
 }
 
@@ -211,24 +211,24 @@ private fun PickBanner(pick: RangePick, today: LocalDate, locale: java.util.Loca
     FpCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text(when {
-                pick.start == null -> stringResource(R.string.pick_first_day)
-                pick.periodId != null -> stringResource(R.string.pick_end_day)
-                else -> stringResource(R.string.pick_last_day, formatSpokenDate(pick.start, today, locale))
+                pick.start == null -> stringResource(Res.string.pick_first_day)
+                pick.periodId != null -> stringResource(Res.string.pick_end_day)
+                else -> stringResource(Res.string.pick_last_day, formatSpokenDate(pick.start, today, locale))
             }, style = MaterialTheme.typography.bodyLarge)
             // Compact buttons, so all three fit in one row on a phone.
             val pad = PaddingValues(horizontal = 8.dp)
             val label = MaterialTheme.typography.labelMedium
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = handlers.onCancelPick, contentPadding = pad) {
-                    Text(stringResource(R.string.cancel), color = t.muted, style = label)
+                    Text(stringResource(Res.string.cancel), color = t.muted, style = label)
                 }
                 if (pick.start != null && pick.periodId == null) {
                     // A recent start can still be going on, unless a later period began since.
                     if (pick.canContinue) TextButton(onClick = { handlers.onPickSingle(true) }, contentPadding = pad) {
-                        Text(stringResource(R.string.pick_still_going), style = label)
+                        Text(stringResource(Res.string.pick_still_going), style = label)
                     }
                     TextButton(onClick = { handlers.onPickSingle(false) }, contentPadding = pad) {
-                        Text(stringResource(R.string.pick_only_this_day), style = label)
+                        Text(stringResource(Res.string.pick_only_this_day), style = label)
                     }
                 }
             }
@@ -254,11 +254,11 @@ private fun FoldedCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirm
 @Composable
 internal fun FoldHandle(folded: Boolean, onClick: () -> Unit) {
     val t = LocalDaylight.current
-    val label = stringResource(if (folded) R.string.card_unfold else R.string.card_fold)
+    val label = stringResource(if (folded) Res.string.card_unfold else Res.string.card_fold)
     // The whole width is the tap target, so it is easy to hit without a tall row.
     Box(Modifier.fillMaxWidth().height(36.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Icon(painterResource(if (folded) R.drawable.ic_fp_down else R.drawable.ic_fp_up), null, tint = t.muted)
+        Icon(painterResource(if (folded) Res.drawable.ic_fp_down else Res.drawable.ic_fp_up), null, tint = t.muted)
     }
 }
 
@@ -267,15 +267,15 @@ internal fun FoldHandle(folded: Boolean, onClick: () -> Unit) {
 private fun TipsDialog(onDone: () -> Unit) {
     val t = LocalDaylight.current
     AlertDialog(onDismissRequest = onDone, containerColor = t.surface, textContentColor = t.ink,
-        title = { Text(stringResource(R.string.tips_title)) },
+        title = { Text(stringResource(Res.string.tips_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(R.string.tips_swipe, R.string.tips_long_press, R.string.tips_fold, R.string.tips_tabs, R.string.tips_retap).forEach {
+                listOf(Res.string.tips_swipe, Res.string.tips_long_press, Res.string.tips_fold, Res.string.tips_tabs, Res.string.tips_retap).forEach {
                     Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.got_it)) } })
+        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(Res.string.got_it)) } })
 }
 
 /** Two dots under the views: where you are, and a tap target for those who don't swipe. */
@@ -283,7 +283,7 @@ private fun TipsDialog(onDone: () -> Unit) {
 private fun ViewDots(page: Int, modifier: Modifier = Modifier, onPage: (Int) -> Unit) {
     val t = LocalDaylight.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        listOf(R.string.home_view_calendar, R.string.home_view_ring).forEachIndexed { index, label ->
+        listOf(Res.string.home_view_calendar, Res.string.home_view_ring).forEachIndexed { index, label ->
             val name = stringResource(label)
             Canvas(Modifier.size(width = 44.dp, height = 32.dp)
                 .selectable(page == index, role = Role.Tab, onClick = { onPage(index) })

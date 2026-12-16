@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.onboarding
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -11,12 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.ui.settings.*
@@ -47,89 +47,89 @@ fun OnboardingScreen(state: OnboardingUiState, actions: OnboardingActions, notif
     val tones = LocalDaylight.current
     Column(Modifier.fillMaxSize().background(tones.background).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = FpSpacing.screen), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-            TextButton(onClick = actions.skip, enabled = !state.busy) { Text(stringResource(R.string.onboarding_skip)) }
+            Text(stringResource(Res.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            TextButton(onClick = actions.skip, enabled = !state.busy) { Text(stringResource(Res.string.onboarding_skip)) }
         }
-        Text(stringResource(R.string.onboarding_step_of, state.page + 1, 7), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.bodySmall, color = tones.muted)
+        Text(stringResource(Res.string.onboarding_step_of, state.page + 1, 7), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.bodySmall, color = tones.muted)
         Box(Modifier.weight(1f)) {
             if (state.page == 3) PastPeriodsPicker(state, actions)
             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FpSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(FpSpacing.section)) {
                 when (state.page) {
                     0 -> {
-                        Text(stringResource(R.string.onboarding_welcome), style = MaterialTheme.typography.headlineLarge)
+                        Text(stringResource(Res.string.onboarding_welcome), style = MaterialTheme.typography.headlineLarge)
                         FpPanel { MedicalDisclaimer(Modifier.padding(12.dp), compact = true) }
-                        FpPanel { Text(stringResource(R.string.onboarding_promise), Modifier.padding(FpSpacing.screen), style = MaterialTheme.typography.titleLarge) }
-                        Text(stringResource(R.string.onboarding_local))
-                        Text(stringResource(R.string.onboarding_optional))
+                        FpPanel { Text(stringResource(Res.string.onboarding_promise), Modifier.padding(FpSpacing.screen), style = MaterialTheme.typography.titleLarge) }
+                        Text(stringResource(Res.string.onboarding_local))
+                        Text(stringResource(Res.string.onboarding_optional))
                     }
                     1 -> {
-                        Text(stringResource(R.string.life_phase), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.situation_intro))
+                        Text(stringResource(Res.string.life_phase), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(Res.string.situation_intro))
                         LifePhase.entries.forEach { phase -> FpOptionCard(state.phase == phase, { actions.phase(phase) },
                             stringResource(phaseLabel(phase)), Modifier.fillMaxWidth(), enabled = !state.busy) }
                     }
                     2 -> {
-                        Text(stringResource(R.string.tracking_method), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(Res.string.tracking_method), style = MaterialTheme.typography.titleLarge)
                         Method.entries.forEach { method -> FpOptionCard(state.method == method, { actions.method(method) },
                             stringResource(methodLabel(method)), Modifier.fillMaxWidth(), enabled = !state.busy) }
                         if (state.method == Method.PILL_COMBINED) {
-                            Text(stringResource(R.string.pill_rhythm), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(Res.string.pill_rhythm), style = MaterialTheme.typography.titleMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
                                 listOf(21 to 7, 24 to 4, 28 to 0).forEach { (a, b) -> FpChip(state.pillActive == a.toString() && state.pillBreak == b.toString(),
                                     { actions.pillRhythm(a.toString(), b.toString()); if (state.packStart.isBlank()) actions.packStart(state.today.toString()) },
-                                    if (b == 0) stringResource(R.string.pill_continuous) else stringResource(R.string.pill_pattern, a, b), Modifier.weight(1f)) }
+                                    if (b == 0) stringResource(Res.string.pill_continuous) else stringResource(Res.string.pill_pattern, a, b), Modifier.weight(1f)) }
                             }
-                            OutlinedTextField(state.pillActive, { actions.pillRhythm(it, state.pillBreak) }, label = { Text(stringResource(R.string.pill_active_days)) },
+                            OutlinedTextField(state.pillActive, { actions.pillRhythm(it, state.pillBreak) }, label = { Text(stringResource(Res.string.pill_active_days)) },
                                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                            OutlinedTextField(state.pillBreak, { actions.pillRhythm(state.pillActive, it) }, label = { Text(stringResource(R.string.pill_break_days)) },
+                            OutlinedTextField(state.pillBreak, { actions.pillRhythm(state.pillActive, it) }, label = { Text(stringResource(Res.string.pill_break_days)) },
                                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                            OutlinedTextField(state.packStart, actions.packStart, label = { Text(stringResource(R.string.pack_start_date)) }, singleLine = true)
-                            Text(stringResource(R.string.date_format_hint), style = MaterialTheme.typography.bodySmall)
+                            OutlinedTextField(state.packStart, actions.packStart, label = { Text(stringResource(Res.string.pack_start_date)) }, singleLine = true)
+                            Text(stringResource(Res.string.date_format_hint), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     4 -> {
-                        Text(stringResource(R.string.typical_cycle_length), style = MaterialTheme.typography.titleLarge)
-                        FpSwitchRow(stringResource(R.string.cycle_unknown), state.unknown, !state.busy, actions.unknown)
+                        Text(stringResource(Res.string.typical_cycle_length), style = MaterialTheme.typography.titleLarge)
+                        FpSwitchRow(stringResource(Res.string.cycle_unknown), state.unknown, !state.busy, actions.unknown)
                         OutlinedTextField(state.typicalLength, actions.length, modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.cycle_length_range)) }, singleLine = true,
+                            label = { Text(stringResource(Res.string.cycle_length_range)) }, singleLine = true,
                             enabled = !state.busy && !state.unknown, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             isError = !state.unknown && state.typicalLength.isNotBlank() && state.typicalLength.toIntOrNull() !in 15..90)
                     }
                     5 -> {
-                        Text(stringResource(R.string.onboarding_track_title), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.onboarding_track_intro))
+                        Text(stringResource(Res.string.onboarding_track_title), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(Res.string.onboarding_track_intro))
                         // Same card as Customize day entry, so the step shows where this lives later.
                         SettingsPanel {
                             onboardingCategories.forEach { category ->
                                 FpSwitchRow(stringResource(category.label), category.key in state.tracked, !state.busy, { actions.track(category.key, it) })
                             }
                         }
-                        Text(stringResource(R.string.onboarding_track_later), style = MaterialTheme.typography.bodySmall, color = tones.muted)
+                        Text(stringResource(Res.string.onboarding_track_later), style = MaterialTheme.typography.bodySmall, color = tones.muted)
                     }
                     6 -> {
-                        Text(stringResource(R.string.reminders), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.onboarding_reminders_optional))
-                        FpSwitchRow(stringResource(R.string.period_reminder), state.periodReminder, !state.busy, actions.periodReminder)
-                        FpSwitchRow(stringResource(R.string.daily_reminder), state.dailyReminder, !state.busy, actions.dailyReminder)
+                        Text(stringResource(Res.string.reminders), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(Res.string.onboarding_reminders_optional))
+                        FpSwitchRow(stringResource(Res.string.period_reminder), state.periodReminder, !state.busy, actions.periodReminder)
+                        FpSwitchRow(stringResource(Res.string.daily_reminder), state.dailyReminder, !state.busy, actions.dailyReminder)
                         if (preset != null) {
-                            if (state.methodReminder == null) FpButton({ methodEditor = true }, primary = false) { Text(stringResource(R.string.method_reminder_offer)) }
-                            else FpSwitchRow(stringResource(R.string.method_reminder), state.methodReminder.enabled, !state.busy,
+                            if (state.methodReminder == null) FpButton({ methodEditor = true }, primary = false) { Text(stringResource(Res.string.method_reminder_offer)) }
+                            else FpSwitchRow(stringResource(Res.string.method_reminder), state.methodReminder.enabled, !state.busy,
                                 { actions.methodReminder(state.methodReminder.copy(enabled = it)) })
                         }
-                        Text(stringResource(R.string.reminder_disclosure), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(Res.string.reminder_disclosure), style = MaterialTheme.typography.bodySmall)
                         if (!notificationsAvailable && (state.periodReminder || state.dailyReminder || state.methodReminder?.enabled == true)) {
-                            Text(stringResource(R.string.notifications_off))
-                            TextButton(onClick = actions.systemSettings) { Text(stringResource(R.string.notification_settings)) }
+                            Text(stringResource(Res.string.notifications_off))
+                            TextButton(onClick = actions.systemSettings) { Text(stringResource(Res.string.notification_settings)) }
                         }
-                        if (state.skippedPeriods > 0) Text(pluralStringResource(R.plurals.onboarding_skipped_periods, state.skippedPeriods, state.skippedPeriods))
+                        if (state.skippedPeriods > 0) Text(pluralStringResource(Res.plurals.onboarding_skipped_periods, state.skippedPeriods, state.skippedPeriods))
                     }
                 }
             }
         }
         state.message?.let { Text(stringResource(it), Modifier.padding(horizontal = FpSpacing.screen), color = MaterialTheme.colorScheme.error) }
         Row(Modifier.fillMaxWidth().padding(FpSpacing.screen), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (state.page > 0) TextButton(onClick = actions.back, enabled = !state.busy) { Text(stringResource(R.string.back)) }
+            if (state.page > 0) TextButton(onClick = actions.back, enabled = !state.busy) { Text(stringResource(Res.string.back)) }
             else Spacer(Modifier.width(FpSpacing.touch))
             val canContinue = !state.busy && when (state.page) {
                 2 -> state.validPill
@@ -137,12 +137,12 @@ fun OnboardingScreen(state: OnboardingUiState, actions: OnboardingActions, notif
                 else -> true
             }
             FpButton(if (state.page == 6) actions.finish else actions.next, enabled = canContinue) {
-                Text(stringResource(if (state.page == 6) R.string.onboarding_finish else R.string.onboarding_continue))
+                Text(stringResource(if (state.page == 6) Res.string.onboarding_finish else Res.string.onboarding_continue))
             }
         }
     }
-    if (state.askOngoing) AlertDialog(onDismissRequest = actions.dismissOngoing, title = { Text(stringResource(R.string.onboarding_still_ongoing)) },
-        text = { Text(stringResource(R.string.onboarding_still_ongoing_body)) },
-        confirmButton = { TextButton(onClick = { actions.ongoing(true) }) { Text(stringResource(R.string.onboarding_ongoing_yes)) } },
-        dismissButton = { TextButton(onClick = { actions.ongoing(false) }) { Text(stringResource(R.string.onboarding_ongoing_no)) } })
+    if (state.askOngoing) AlertDialog(onDismissRequest = actions.dismissOngoing, title = { Text(stringResource(Res.string.onboarding_still_ongoing)) },
+        text = { Text(stringResource(Res.string.onboarding_still_ongoing_body)) },
+        confirmButton = { TextButton(onClick = { actions.ongoing(true) }) { Text(stringResource(Res.string.onboarding_ongoing_yes)) } },
+        dismissButton = { TextButton(onClick = { actions.ongoing(false) }) { Text(stringResource(Res.string.onboarding_ongoing_no)) } })
 }

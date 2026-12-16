@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.components
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -8,9 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -19,7 +19,7 @@ fun FpLegend(modifier: Modifier = Modifier) {
     val t = LocalDaylight.current
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(R.string.legend_period, R.string.legend_predicted, R.string.legend_today, R.string.legend_entry)
+        listOf(Res.string.legend_period, Res.string.legend_predicted, Res.string.legend_today, Res.string.legend_entry)
             .forEachIndexed { index, label ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Canvas(Modifier.size(12.dp)) {

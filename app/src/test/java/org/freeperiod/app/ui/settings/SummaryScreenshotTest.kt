@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -33,7 +34,7 @@ class SummaryScreenshotTest {
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-night-xxhdpi")
     fun summary_deDark() {
         Locale.setDefault(Locale.GERMANY)
-        compose.setContent { FreePeriodTheme(darkTheme = true) { Surface { SummaryScreen(false, R.string.summary_saved, false, { _, _ -> }, {}) } } }
+        compose.setContent { FreePeriodTheme(darkTheme = true) { Surface { SummaryScreen(false, Res.string.summary_saved, false, { _, _ -> }, {}) } } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/settings/summary_deDark.png")
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Android resource checks. Usage: py -I tools/translation-check.py [de pt-rBR ...].
+"""Offline string resource checks (Compose resources and Android-only res). Usage: py -I tools/translation-check.py [de pt-rBR ...].
 
 CLDR cardinal categories for the shipped/planned languages are listed explicitly:
 Portuguese (including Brazil), Spanish and French: one/many/other; German: one/other;
@@ -15,7 +15,10 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-RES = Path(__file__).resolve().parents[1] / "app/src/main/res"
+ROOT = Path(__file__).resolve().parents[1]
+# Shared texts are Compose resources; app/src/main/res keeps the few Android-only ones
+# (notifications, lock screen). Both trees use the same values-<qualifier> folders.
+TREES = [ROOT / "shared/src/commonMain/composeResources", ROOT / "app/src/main/res"]
 CATEGORIES = {
     "de": {"one", "other"}, "pt": {"one", "many", "other"},
     "es": {"one", "many", "other"}, "fr": {"one", "many", "other"},
@@ -92,8 +95,9 @@ def check_locale(locale, source, errors, warnings):
     if not re.fullmatch(r"[a-z]{2,3}(?:-r[A-Z]{2}|-[A-Za-z0-9+]+)?", locale):
         errors.append(f"Invalid locale qualifier: {locale!r}")
         return
-    path = RES / f"values-{locale}" / "strings.xml"
-    target = read_resources(path, errors)
+    target = {}
+    for tree in TREES:
+        target.update(read_resources(tree / f"values-{locale}" / "strings.xml", errors))
     expected = {k: v for k, v in source.items() if v.get("translatable") != "false"}
     for key in sorted(expected.keys() - target.keys()):
         errors.append(f"{locale}/{key}: missing key")
@@ -137,8 +141,14 @@ def check_locale(locale, source, errors, warnings):
 
 def main(args):
     errors, warnings = [], []
-    source = read_resources(RES / "values/strings.xml", errors)
-    locales = args or sorted(p.parent.name[7:] for p in RES.glob("values-*/strings.xml"))
+    source = {}
+    for tree in TREES:
+        for key, node in read_resources(tree / "values/strings.xml", errors).items():
+            # app_name and lock_unavailable exist in both trees on purpose.
+            if key in source and ET.tostring(source[key]) != ET.tostring(node):
+                errors.append(f"{key}: differs between resource trees")
+            source[key] = node
+    locales = args or sorted({p.parent.name[7:] for tree in TREES for p in tree.glob("values-*/strings.xml")})
     for locale in locales:
         check_locale(locale, source, errors, warnings)
     for warning in sorted(warnings):

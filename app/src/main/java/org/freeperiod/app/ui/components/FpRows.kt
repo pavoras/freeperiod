@@ -1,24 +1,25 @@
 package org.freeperiod.app.ui.components
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.*
 
 @Composable
-fun FpSectionRow(icon: Int?, title: String, summary: String, expanded: Boolean = false,
+fun FpSectionRow(icon: DrawableResource?, title: String, summary: String, expanded: Boolean = false,
     enabled: Boolean = true, onClick: () -> Unit) {
     val t = LocalDaylight.current
-    val state = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
+    val state = stringResource(if (expanded) Res.string.section_expanded else Res.string.section_collapsed)
     Column {
         HorizontalDivider(color = t.line)
         Row(Modifier.fillMaxWidth().semantics { stateDescription = state }
@@ -29,7 +30,7 @@ fun FpSectionRow(icon: Int?, title: String, summary: String, expanded: Boolean =
             if (summary.isNotBlank()) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                 color = t.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            Icon(painterResource(if (expanded) R.drawable.ic_fp_down else R.drawable.ic_fp_next), null,
+            Icon(painterResource(if (expanded) Res.drawable.ic_fp_down else Res.drawable.ic_fp_next), null,
                 Modifier.size(18.dp), tint = t.muted)
         }
     }
@@ -53,7 +54,7 @@ fun FpSwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChan
 fun FpTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_fp_previous), stringResource(R.string.back))
+            Icon(painterResource(Res.drawable.ic_fp_previous), stringResource(Res.string.back))
         }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
         actions()

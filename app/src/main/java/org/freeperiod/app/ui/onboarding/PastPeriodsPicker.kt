@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.onboarding
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -21,7 +22,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,7 +33,6 @@ import java.time.temporal.WeekFields
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpSwitchRow
 import org.freeperiod.app.ui.theme.*
 
@@ -73,18 +73,18 @@ internal fun PastPeriodsPicker(state: OnboardingUiState, actions: OnboardingActi
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Text(stringResource(R.string.onboarding_past_periods), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.onboarding_picker_help), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(Res.string.onboarding_past_periods), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(Res.string.onboarding_picker_help), Modifier.padding(horizontal = FpSpacing.screen), style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = actions.importPeriods, enabled = !state.busy, modifier = Modifier.padding(horizontal = FpSpacing.screen)) {
-            Text(stringResource(R.string.import_from_app))
+            Text(stringResource(Res.string.import_from_app))
         }
         Box(Modifier.padding(horizontal = FpSpacing.screen)) {
-            FpSwitchRow(stringResource(R.string.onboarding_range_mode), state.rangeMode, enabled, actions.rangeMode)
+            FpSwitchRow(stringResource(Res.string.onboarding_range_mode), state.rangeMode, enabled, actions.rangeMode)
         }
         Spacer(Modifier.height(FpSpacing.gap))
-        state.rangeStart?.let { Text(stringResource(R.string.onboarding_range_end), Modifier.padding(horizontal = FpSpacing.screen)) }
+        state.rangeStart?.let { Text(stringResource(Res.string.onboarding_range_end), Modifier.padding(horizontal = FpSpacing.screen)) }
         if (state.periodsCommitted || state.existingPeriods.isNotEmpty())
-            Text(stringResource(R.string.onboarding_periods_saved), Modifier.padding(horizontal = FpSpacing.screen))
+            Text(stringResource(Res.string.onboarding_periods_saved), Modifier.padding(horizontal = FpSpacing.screen))
         // No list scrolling while a drag selects days: the list would claim the vertical move.
         LazyColumn(state = list, contentPadding = PaddingValues(horizontal = FpSpacing.screen), userScrollEnabled = draggingFrom == null, modifier = Modifier.weight(1f)
             .testTag("past-periods-calendar").onSizeChanged { height = it.height }.onGloballyPositioned { origin = it.positionInRoot() }

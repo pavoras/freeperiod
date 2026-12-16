@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -39,11 +41,11 @@ class RemindersScreenshotTest {
         compose.setContent { FreePeriodTheme(darkTheme = false) { Surface { RemindersScreen(reminders, {}, {}, {}, {}, {}) } } }
         compose.waitForIdle()
         val card = compose.onNodeWithTag("reminder_1").getUnclippedBoundsInRoot()
-        val label = compose.onNodeWithText(compose.activity.getString(R.string.period_reminder)).getUnclippedBoundsInRoot()
-        val toggle = compose.onNodeWithContentDescription(compose.activity.getString(R.string.period_reminder)).getUnclippedBoundsInRoot()
+        val label = compose.onNodeWithText(compose.activity.getString(Res.string.period_reminder)).getUnclippedBoundsInRoot()
+        val toggle = compose.onNodeWithContentDescription(compose.activity.getString(Res.string.period_reminder)).getUnclippedBoundsInRoot()
         Assert.assertTrue(label.left >= card.left + 16.dp)
         Assert.assertTrue(toggle.right <= card.right - 16.dp)
-        compose.onAllNodesWithContentDescription(compose.activity.getString(R.string.delete_reminder)).assertCountEquals(3)
+        compose.onAllNodesWithContentDescription(compose.activity.getString(Res.string.delete_reminder)).assertCountEquals(3)
         compose.onRoot().captureRoboImage("src/test/screenshots/reminders/list_enLight.png")
     }
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")

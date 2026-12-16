@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +17,6 @@ import kotlinx.datetime.DateTimeUnit.Companion.MONTH
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import org.freeperiod.app.R
 import org.freeperiod.app.backup.BackupPassword
 import org.freeperiod.app.backup.BackupTooLargeException
 import org.freeperiod.app.backup.DocumentIo
@@ -30,7 +31,7 @@ data class BackupUiState(
     val awaitingDocument: Boolean = false,
     val restoreFileSelected: Boolean = false,
     val summary: BackupSummary? = null,
-    val message: Int? = null,
+    val message: StringResource? = null,
     val error: Boolean = false,
 )
 
@@ -39,12 +40,12 @@ sealed interface DocumentRequest {
     data object Open : DocumentRequest
 }
 
-internal fun decodeMessage(result: DecodeResult): Int? = when (result) {
+internal fun decodeMessage(result: DecodeResult): StringResource? = when (result) {
     is DecodeResult.Ok -> null
-    DecodeResult.NotABackup -> R.string.restore_not_backup
-    DecodeResult.UnsupportedVersion -> R.string.restore_unsupported
-    DecodeResult.WrongPasswordOrCorrupt -> R.string.restore_password_or_corrupt
-    DecodeResult.InvalidContent -> R.string.restore_invalid
+    DecodeResult.NotABackup -> Res.string.restore_not_backup
+    DecodeResult.UnsupportedVersion -> Res.string.restore_unsupported
+    DecodeResult.WrongPasswordOrCorrupt -> Res.string.restore_password_or_corrupt
+    DecodeResult.InvalidContent -> Res.string.restore_invalid
 }
 
 class BackupViewModel(
@@ -62,9 +63,9 @@ class BackupViewModel(
     private var restoreBytes: ByteArray? = null
     private var replacement: BackupData? = null
     /** Message after the last file is saved (backup, CSV or summary). */
-    private var saved = R.string.backup_saved
+    private var saved = Res.string.backup_saved
 
-    fun createBackup(password: String, confirm: String): Job = operation(R.string.file_write_error) {
+    fun createBackup(password: String, confirm: String): Job = operation(Res.string.file_write_error) {
         when (val problem = BackupPassword.problem(password, confirm)) {
             null -> {
                 val snapshot = repository.snapshot()
@@ -72,7 +73,7 @@ class BackupViewModel(
                 val bytes = try {
                     withContext(Dispatchers.Default) { BackupCodec.encode(snapshot, secret) }
                 } finally { secret.fill('\u0000') }
-                saved = R.string.backup_saved
+                saved = Res.string.backup_saved
                 outputs = listOf(Output("freeperiod-${clock()}.fpbackup", "application/octet-stream", bytes))
                 requestOutput()
             }
@@ -90,13 +91,13 @@ class BackupViewModel(
 
     fun restoreDocument(uri: Uri?): Job {
         if (!reading) {
-            message(R.string.file_read_error, true)
+            message(Res.string.file_read_error, true)
             return viewModelScope.launch { }
         }
         reading = false
         mutableState.update { it.copy(awaitingDocument = false) }
         // A cancelled picker (null) is not an error: nothing was chosen.
-        return operation(R.string.file_read_error) {
+        return operation(Res.string.file_read_error) {
             if (uri != null) {
                 restoreBytes = io.read(uri)
                 mutableState.update { it.copy(restoreFileSelected = true) }
@@ -104,7 +105,7 @@ class BackupViewModel(
         }
     }
 
-    fun decodeRestore(password: String): Job = operation(R.string.restore_invalid) {
+    fun decodeRestore(password: String): Job = operation(Res.string.restore_invalid) {
         val bytes = restoreBytes ?: return@operation
         replacement = null
         mutableState.update { it.copy(summary = null) }
@@ -118,7 +119,7 @@ class BackupViewModel(
             if (decoded != DecodeResult.WrongPasswordOrCorrupt) break
         }
         when {
-            decoded == DecodeResult.WrongPasswordOrCorrupt && password.isEmpty() -> message(R.string.restore_password_needed, true)
+            decoded == DecodeResult.WrongPasswordOrCorrupt && password.isEmpty() -> message(Res.string.restore_password_needed, true)
             else -> showDecoded(decoded)
         }
     }
@@ -137,10 +138,10 @@ class BackupViewModel(
 
     fun confirmRestore(): Job {
         if (replacement == null) return viewModelScope.launch { }
-        return operation(R.string.error_storage) {
+        return operation(Res.string.error_storage) {
             repository.replaceAll(requireNotNull(replacement))
             clearRestore()
-            message(R.string.restore_done)
+            message(Res.string.restore_done)
         }
     }
 
@@ -151,39 +152,39 @@ class BackupViewModel(
         }
     }
 
-    fun exportCsv(): Job = operation(R.string.file_write_error) {
+    fun exportCsv(): Job = operation(Res.string.file_write_error) {
         val data = repository.snapshot()
         val date = clock()
         outputs = withContext(Dispatchers.Default) {
             listOf(Output("freeperiod-$date.csv", "text/csv",
                 CsvExport.export(data.periods, data.dayLogs, data.tags, data.customCategories, date).toByteArray()))
         }
-        saved = R.string.csv_saved
+        saved = Res.string.csv_saved
         requestOutput()
     }
 
     /** Summary of entries for the last [months] (0 = everything); [render] draws the PDF outside the ViewModel. */
-    fun exportSummary(months: Int, render: (BackupData, LocalDate, LocalDate) -> ByteArray): Job = operation(R.string.file_write_error) {
+    fun exportSummary(months: Int, render: (BackupData, LocalDate, LocalDate) -> ByteArray): Job = operation(Res.string.file_write_error) {
         val data = repository.snapshot()
         val today = clock()
         val first = (data.periods.map { it.start } + data.dayLogs.map { it.date }).minOrNull() ?: today
         val from = if (months == 0) minOf(first, today) else today.minus(months.toLong(), MONTH).plus(1, DAY)
         val bytes = withContext(Dispatchers.Default) { render(data, from, today) }
-        saved = R.string.summary_saved
+        saved = Res.string.summary_saved
         outputs = listOf(Output("freeperiod-summary-$today.pdf", "application/pdf", bytes))
         requestOutput()
     }
 
     fun createdDocument(uri: Uri?): Job {
         if (outputs.isEmpty() || !state.value.awaitingDocument) {
-            message(R.string.file_write_error, true)
+            message(Res.string.file_write_error, true)
             return viewModelScope.launch { }
         }
         mutableState.update { it.copy(awaitingDocument = false) }
-        return operation(R.string.file_write_error) {
+        return operation(Res.string.file_write_error) {
             if (uri == null) {
                 clearOutputs()
-                message(R.string.file_write_error, true)
+                message(Res.string.file_write_error, true)
                 return@operation
             }
             val output = outputs.first()
@@ -200,7 +201,7 @@ class BackupViewModel(
         reading = false
         clearOutputs()
         mutableState.update { it.copy(awaitingDocument = false) }
-        message(if (wasReading) R.string.file_read_error else R.string.file_write_error, true)
+        message(if (wasReading) Res.string.file_read_error else Res.string.file_write_error, true)
     }
 
     private fun requestOutput() {
@@ -209,7 +210,7 @@ class BackupViewModel(
         requests.trySend(DocumentRequest.Create(next.filename, next.mime))
     }
 
-    private fun message(label: Int, error: Boolean = false) {
+    private fun message(label: StringResource, error: Boolean = false) {
         mutableState.update { it.copy(message = label, error = error) }
     }
 
@@ -225,7 +226,7 @@ class BackupViewModel(
         outputs = emptyList()
     }
 
-    private fun operation(failure: Int, action: suspend () -> Unit): Job = viewModelScope.launch {
+    private fun operation(failure: StringResource, action: suspend () -> Unit): Job = viewModelScope.launch {
         if (state.value.busy || state.value.awaitingDocument) return@launch
         mutableState.update { it.copy(busy = true, message = null, error = false) }
         try {
@@ -233,7 +234,7 @@ class BackupViewModel(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: BackupTooLargeException) {
-            message(R.string.restore_too_large, true)
+            message(Res.string.restore_too_large, true)
         } catch (_: Exception) {
             clearOutputs()
             message(failure, true)

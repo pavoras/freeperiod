@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,7 +13,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
 import org.freeperiod.app.AppContainer
-import org.freeperiod.app.R
 
 /** Both entry points share the same preview and the existing authenticated restore flow. */
 @Composable
@@ -68,7 +68,7 @@ fun ImportRoute(container: AppContainer, onRestored: () -> Unit = {}, start: Imp
     if (restoring) BackupScreen(recovery, { _, _ -> }, backup::openRestore, { backup.decodeRestore(it) },
         { scope.launch {
             backup.confirmRestore().join()
-            if (backup.state.value.message == R.string.restore_done) onRestored()
+            if (backup.state.value.message == Res.string.restore_done) onRestored()
         } }, backup::cancelRestore, closeRestore, restoreOnly = true)
     else ImportScreen(state, launchCsv, { restoring = true; backup.openRestore() }, { model.chooseFormat(it) }, { model.confirm() },
         onBack, launchApp, { model.unlockFlo(it) }, choices = start == null)

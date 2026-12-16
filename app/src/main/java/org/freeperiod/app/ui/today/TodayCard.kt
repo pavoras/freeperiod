@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.today
 
+import org.jetbrains.compose.resources.StringResource
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,14 +16,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlinx.datetime.LocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpButton
 import org.freeperiod.app.ui.components.FpCard
 import org.freeperiod.app.ui.theme.DmSans
@@ -39,11 +40,11 @@ fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (Loc
     val (label, number, packDay) = cycleHeadline(state)
     val stackTimeline = large || (number ?: 0) >= 100
     val numeral: @Composable () -> Unit = {
-        if (number != null) Column(Modifier.clickable(onClickLabel = stringResource(R.string.jump_to_today), onClick = onJumpToToday)) {
+        if (number != null) Column(Modifier.clickable(onClickLabel = stringResource(Res.string.jump_to_today), onClick = onJumpToToday)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
                 Text(number.toString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayLarge)
-                Text(stringResource(R.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
+                Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
                     style = MaterialTheme.typography.displayLarge.copy(fontFamily = DmSans), color = t.accent.accent)
             }
         }
@@ -91,22 +92,22 @@ internal fun cycleHeadline(state: TodayUiState): CycleHeadline {
     }
     val number = if (prediction is PredictionState.Menopause) null else packDay ?: state.periodDay ?: state.cycleDay
     val label = when {
-        packDay != null -> stringResource(R.string.pack_day_label, packDay)
-        state.periodDay != null -> stringResource(R.string.period_day_label, state.periodDay)
-        else -> stringResource(R.string.cycle_day_label)
+        packDay != null -> stringResource(Res.string.pack_day_label, packDay)
+        state.periodDay != null -> stringResource(Res.string.period_day_label, state.periodDay)
+        else -> stringResource(Res.string.cycle_day_label)
     }
     return CycleHeadline(label, number, packDay)
 }
 
-internal fun todayHints(state: TodayUiState): List<Int> = listOfNotNull(
-    R.string.today_welcome_hint.takeIf { state.prediction is PredictionState.NoData },
-    R.string.today_perimenopause.takeIf { state.situation.phase == LifePhase.PERIMENOPAUSE },
-    R.string.today_irregular_method.takeIf { state.situation.method == Method.PILL_PROGESTIN && state.prediction is PredictionState.Range })
+internal fun todayHints(state: TodayUiState): List<StringResource> = listOfNotNull(
+    Res.string.today_welcome_hint.takeIf { state.prediction is PredictionState.NoData },
+    Res.string.today_perimenopause.takeIf { state.situation.phase == LifePhase.PERIMENOPAUSE },
+    Res.string.today_irregular_method.takeIf { state.situation.method == Method.PILL_PROGESTIN && state.prediction is PredictionState.Range })
 
 /** Asked when the period goes on, or stays away, clearly longer than usual. */
 @Composable
 internal fun QuestionLine(question: HomeQuestion) {
-    Text(stringResource(if (question == HomeQuestion.PERIOD_OVER) R.string.question_period_over else R.string.question_period_started),
+    Text(stringResource(if (question == HomeQuestion.PERIOD_OVER) Res.string.question_period_over else Res.string.question_period_started),
         style = MaterialTheme.typography.bodyLarge)
 }
 
@@ -123,10 +124,10 @@ internal fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit,
     val question = state.question.takeIf { onAnswer != null }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TodayActions(stringResource(when {
-            question != null -> R.string.pick_day
-            state.ongoingPeriodId == null -> R.string.period_started
-            else -> R.string.period_ended
-        }), stringResource(R.string.log_today), !state.writing, {
+            question != null -> Res.string.pick_day
+            state.ongoingPeriodId == null -> Res.string.period_started
+            else -> Res.string.period_ended
+        }), stringResource(Res.string.log_today), !state.writing, {
             if (question != null) onAnswer?.invoke(question, true)
             else state.periodEndForToday?.let(onConfirmEnd) ?: onStartPeriod()
         }, onLogToday, stacked)
@@ -137,10 +138,10 @@ internal fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit,
         if (notYet || pause) FlowRow(Modifier.offset(x = (-8).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (notYet) TextButton(onClick = { onAnswer?.invoke(HomeQuestion.PERIOD_STARTED, false) }, enabled = !state.writing,
                 contentPadding = pad) {
-                Text(stringResource(R.string.question_not_yet))
+                Text(stringResource(Res.string.question_not_yet))
             }
             if (pause) TextButton(onClick = onPausePredictions, enabled = !state.writing, contentPadding = pad) {
-                Text(stringResource(R.string.pause_predictions))
+                Text(stringResource(Res.string.pause_predictions))
             }
         }
     }
@@ -186,18 +187,18 @@ private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: 
 
 @Composable
 internal fun predictionText(prediction: PredictionState, today: LocalDate, locale: Locale): String = when (prediction) {
-    PredictionState.NoData -> stringResource(R.string.today_welcome)
-    is PredictionState.NeedMoreData -> stringResource(R.string.today_need_more)
-    is PredictionState.Range -> stringResource(R.string.today_range, formatPredictionRange(prediction.earliest, prediction.latest, today, locale))
-    is PredictionState.Varies -> stringResource(R.string.today_varies, prediction.minLength, prediction.maxLength)
-    is PredictionState.RangePassed -> pluralStringResource(R.plurals.today_range_passed, prediction.daysPassed, prediction.daysPassed)
-    PredictionState.Paused -> stringResource(R.string.today_paused)
-    is PredictionState.ScheduledBreak -> stringResource(R.string.today_scheduled_break, formatPredictionRange(prediction.range.start, prediction.range.endInclusive, today, locale))
-    is PredictionState.ContinuousPill -> stringResource(R.string.today_continuous_pill)
-    PredictionState.NeedsPillRhythm -> stringResource(R.string.today_needs_pill_rhythm)
-    is PredictionState.Menopause -> prediction.fullMonthsSinceLastEnd?.let { pluralStringResource(R.plurals.today_menopause_months, it, it) }
-        ?: prediction.lastEnd?.let { stringResource(R.string.today_last_period_end, formatSpokenDate(it, today, locale)) }
-        ?: stringResource(R.string.today_menopause_no_period)
+    PredictionState.NoData -> stringResource(Res.string.today_welcome)
+    is PredictionState.NeedMoreData -> stringResource(Res.string.today_need_more)
+    is PredictionState.Range -> stringResource(Res.string.today_range, formatPredictionRange(prediction.earliest, prediction.latest, today, locale))
+    is PredictionState.Varies -> stringResource(Res.string.today_varies, prediction.minLength, prediction.maxLength)
+    is PredictionState.RangePassed -> pluralStringResource(Res.plurals.today_range_passed, prediction.daysPassed, prediction.daysPassed)
+    PredictionState.Paused -> stringResource(Res.string.today_paused)
+    is PredictionState.ScheduledBreak -> stringResource(Res.string.today_scheduled_break, formatPredictionRange(prediction.range.start, prediction.range.endInclusive, today, locale))
+    is PredictionState.ContinuousPill -> stringResource(Res.string.today_continuous_pill)
+    PredictionState.NeedsPillRhythm -> stringResource(Res.string.today_needs_pill_rhythm)
+    is PredictionState.Menopause -> prediction.fullMonthsSinceLastEnd?.let { pluralStringResource(Res.plurals.today_menopause_months, it, it) }
+        ?: prediction.lastEnd?.let { stringResource(Res.string.today_last_period_end, formatSpokenDate(it, today, locale)) }
+        ?: stringResource(Res.string.today_menopause_no_period)
 }
 
 /** Same shape as the cycle header before the first period, so the calendar does not jump after the first entry. */
@@ -209,7 +210,7 @@ private fun EmptyCycleHeader(label: String) {
         Column(Modifier.widthIn(min = 100.dp)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                Text(stringResource(R.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
+                Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
                     style = MaterialTheme.typography.displayLarge.copy(fontFamily = DmSans), color = t.accent.accent)
             }
         }

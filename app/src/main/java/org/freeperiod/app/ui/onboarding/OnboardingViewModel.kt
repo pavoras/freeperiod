@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.onboarding
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.freeperiod.shared.getString
 import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -15,7 +18,6 @@ import kotlinx.datetime.plus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import org.freeperiod.app.R
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.ui.day.EntryCategory
@@ -49,7 +51,7 @@ data class OnboardingUiState(
     /** Day-entry categories to show; starts with the app's defaults. */
     val tracked: Set<String> = onboardingCategories.filterNot { it.defaultHidden }.map { it.key }.toSet(),
     val busy: Boolean = false,
-    val message: Int? = null,
+    val message: StringResource? = null,
 ) {
     val draftPeriods: List<Period> get() = selectedPeriods(selectedDays, ongoing == true)
     /**
@@ -104,7 +106,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
     fun finishRestoredBackup(): Job = viewModelScope.launch {
         try { settings.update { it.copy(onboardingDone = true) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { change { it.copy(message = R.string.onboarding_save_error) } }
+        catch (_: Exception) { change { it.copy(message = Res.string.onboarding_save_error) } }
     }
     fun setPhase(value: LifePhase) = change { it.copy(phase = value) }
     fun setMethod(value: Method) = change { it.copy(method = value, methodReminder = if (it.method == value) it.methodReminder else null) }
@@ -137,7 +139,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
         val days = generateSequence(first) { it.plus(1, DAY) }.takeWhile { it <= last }.toSet()
         change { it.copy(selectedDays = it.selectedDays + days, ongoing = if (it.today in days) null else it.ongoing) }
     }
-    fun systemSettingsUnavailable() = change { it.copy(message = R.string.settings_external_error) }
+    fun systemSettingsUnavailable() = change { it.copy(message = Res.string.settings_external_error) }
     fun next() {
         val current = state.value
         if (current.page == 2 && !current.validPill) return
@@ -163,7 +165,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
     fun finish(): Job = viewModelScope.launch {
         if (state.value.busy) return@launch
         val draft = state.value.copy(today = clock())
-        if (!draft.valid) { change { it.copy(message = R.string.onboarding_data_error) }; return@launch }
+        if (!draft.valid) { change { it.copy(message = Res.string.onboarding_data_error) }; return@launch }
         if (draft.today in draft.selectedDays && draft.ongoing == null) {
             change { it.copy(askOngoing = true) }; return@launch
         }
@@ -197,7 +199,7 @@ class OnboardingViewModel(private val repository: Repository, private val settin
             }
             settings.update { it.copy(onboardingDone = true) }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { change { it.copy(message = R.string.onboarding_save_error) } }
+        catch (_: Exception) { change { it.copy(message = Res.string.onboarding_save_error) } }
         finally { change { it.copy(busy = false) } }
     }
 }

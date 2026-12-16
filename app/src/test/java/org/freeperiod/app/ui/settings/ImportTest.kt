@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
@@ -101,7 +102,7 @@ class ImportTest : DatabaseTest() {
         model.unlockFlo("").join()
         assertNull(model.state.value.error)
         model.unlockFlo("wrong").join()
-        assertEquals(org.freeperiod.app.R.string.import_flo_wrong_password, model.state.value.error)
+        assertEquals(Res.string.import_flo_wrong_password, model.state.value.error)
         assertTrue(model.state.value.floPassword)
         model.unlockFlo("flo-test-pw").join()
         assertFalse(model.state.value.floPassword)
@@ -113,7 +114,7 @@ class ImportTest : DatabaseTest() {
     @Test fun otherFilesAreNotAFloExport() = runTest {
         val model = model()
         model.readApp(Uri.parse("content://test/flo")).join()
-        assertEquals(org.freeperiod.app.R.string.import_app_invalid, model.state.value.error)
+        assertEquals(Res.string.import_app_invalid, model.state.value.error)
         model.confirm().join()
         assertTrue(repository.snapshot().periods.isEmpty())
     }
@@ -223,7 +224,7 @@ class ImportTest : DatabaseTest() {
         model.readApp(Uri.parse("content://test/pc")).join()
         assertNull(model.state.value.error)
         assertEquals(listOf(Period(0, day(3, 2), day(3, 6)), Period(0, day(3, 30), day(4, 2))), model.state.value.periods)
-        assertEquals(org.freeperiod.app.R.string.import_period_calendar_partial, model.state.value.notice)
+        assertEquals(Res.string.import_period_calendar_partial, model.state.value.notice)
         assertTrue(model.state.value.merges)
         model.confirm().join()
         assertEquals(2, model.state.value.imported)
@@ -273,7 +274,7 @@ class ImportTest : DatabaseTest() {
         bytes = sqlite { it.execSQL("CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT)") }
         val model = model()
         model.readApp(Uri.parse("content://test/other")).join()
-        assertEquals(org.freeperiod.app.R.string.import_app_invalid, model.state.value.error)
+        assertEquals(Res.string.import_app_invalid, model.state.value.error)
         assertFalse(model.state.value.floPassword)
         model.confirm().join()
         assertTrue(repository.snapshot().periods.isEmpty())

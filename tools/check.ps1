@@ -1,6 +1,6 @@
 <#
   FreePeriod. gate.
-  -Schnell   common engine metadata, engine and shared JVM tests, app compile (offline, no debug key needed)
+  -Schnell   common engine/shared metadata, engine JVM and shared Android unit tests, app compile (offline, no debug key needed)
   -Voll      + app unit/Robolectric tests (Roborazzi compare), lint, release manifest INTERNET check
   -Aufnehmen record Roborazzi references instead of comparing
   -Online    allow Gradle network access (to fill the shared cache)
@@ -40,7 +40,7 @@ if ($Voll -or $Aufnehmen) {
 }
 if ($Schnell -or $Voll) {
     $extra += '-Pfreeperiod.checkCommonMetadata=true'
-    $tasks += @(':shared:jvmTest', ':engine:compileCommonMainKotlinMetadata')
+    $tasks += @(':shared:testDebugUnitTest', ':engine:compileCommonMainKotlinMetadata', ':shared:compileCommonMainKotlinMetadata')
 }
 $gargs = @('--console=plain', '-Porg.gradle.java.installations.auto-download=false') + $extra + $tasks
 if (-not $Online) { $gargs = @('--offline') + $gargs }
@@ -68,7 +68,7 @@ if ($code -eq 0 -and $Voll) {
 }
 
 $results = foreach ($task in $tasks) {
-    if ($task -match '^:([^:]+):(jvmTest|testPlayDebugUnitTest)$') {
+    if ($task -match '^:([^:]+):(jvmTest|testDebugUnitTest|testPlayDebugUnitTest)$') {
         Get-ChildItem (Join-Path $repo "$($Matches[1])\build\test-results\$($Matches[2])") `
             -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue
     }

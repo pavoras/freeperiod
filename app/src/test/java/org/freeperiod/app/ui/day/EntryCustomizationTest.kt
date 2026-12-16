@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -84,17 +86,17 @@ class EntryCustomizationTest {
         var own: ResolvedEntryAppearance? = null
         var reset: ResolvedEntryAppearance? = null
         compose.setContent { FreePeriodTheme {
-            builtIn = entryAppearance("item:mood:GOOD", R.string.mood_good, R.drawable.ic_mood_good,
+            builtIn = entryAppearance("item:mood:GOOD", Res.string.mood_good, Res.drawable.ic_mood_good,
                 listOf(UiOverride("item:mood:GOOD", false, 0, "Content", "leaf")))
-            own = entryAppearance("tag:1", R.string.item_name, R.drawable.ic_fp_tags, emptyList(), Tag(1, "Calm", iconKey = "calm"))
-            reset = entryAppearance("item:mood:GOOD", R.string.mood_good, R.drawable.ic_mood_good, emptyList())
+            own = entryAppearance("tag:1", Res.string.item_name, Res.drawable.ic_fp_tags, emptyList(), Tag(1, "Calm", iconKey = "calm"))
+            reset = entryAppearance("item:mood:GOOD", Res.string.mood_good, Res.drawable.ic_mood_good, emptyList())
         } }
         compose.waitForIdle()
         assertEquals("Content", builtIn?.label)
         assertEquals(org.freeperiod.app.ui.components.FpIcons.byKey["leaf"], builtIn?.icon)
         assertEquals("Calm", own?.label)
         assertEquals(org.freeperiod.app.ui.components.FpIcons.byKey["calm"], own?.icon)
-        assertEquals(compose.activity.getString(R.string.mood_good), reset?.label)
-        assertEquals(R.drawable.ic_mood_good, reset?.icon)
+        assertEquals(compose.activity.getString(Res.string.mood_good), reset?.label)
+        assertEquals(Res.drawable.ic_mood_good, reset?.icon)
     }
 }

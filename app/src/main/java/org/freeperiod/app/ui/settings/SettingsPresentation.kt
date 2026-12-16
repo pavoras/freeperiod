@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,13 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpCard
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.app.ui.theme.FpShapes
@@ -43,8 +43,8 @@ internal fun SettingsEditorDialog(title: String, onDismiss: () -> Unit, onSave: 
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(FpSpacing.section), content = content)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) }
-                    TextButton(onClick = onSave, enabled = enabled) { Text(androidx.compose.ui.res.stringResource(R.string.settings_save)) }
+                    TextButton(onClick = onDismiss) { Text(org.jetbrains.compose.resources.stringResource(Res.string.cancel)) }
+                    TextButton(onClick = onSave, enabled = enabled) { Text(org.jetbrains.compose.resources.stringResource(Res.string.settings_save)) }
                 }
             }
         }
@@ -95,7 +95,7 @@ internal fun SettingsPickerRow(title: String, value: String, onClick: () -> Unit
             Text(title, style = MaterialTheme.typography.labelLarge)
             Text(value, style = MaterialTheme.typography.bodyMedium, color = t.muted)
         }
-        Icon(painterResource(R.drawable.ic_fp_next), null, Modifier.size(20.dp), tint = t.muted)
+        Icon(painterResource(Res.drawable.ic_fp_next), null, Modifier.size(20.dp), tint = t.muted)
     }
 }
 

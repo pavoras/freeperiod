@@ -1,42 +1,44 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import org.freeperiod.app.R
+import org.jetbrains.compose.resources.stringResource
 import org.freeperiod.app.ui.components.FpIcons
 import org.freeperiod.engine.*
 
-data class EntryCategory(val key: String, val label: Int, val icon: Int, val order: Int,
+data class EntryCategory(val key: String, val label: StringResource, val icon: DrawableResource, val order: Int,
     val category: CustomCategory? = null, val hidden: Boolean = false, val defaultHidden: Boolean = false) {
     val overrideKey get() = category?.let { "customCategory:${it.id}" } ?: "category:$key"
 }
 
 // Medication, appetite and sex drive are off until the user turns them on (Customize day entry or My situation).
 internal val builtInCategories = listOf(
-    EntryCategory("mood", R.string.entry_mood, R.drawable.ic_mood_okay, 0),
-    EntryCategory("flow", R.string.entry_flow, R.drawable.ic_item_drop, 1),
-    EntryCategory("pain", R.string.entry_pain, R.drawable.ic_item_pain, 2),
-    EntryCategory("symptoms", R.string.entry_symptoms, R.drawable.ic_item_thermometer, 3),
-    EntryCategory("appetite", R.string.entry_appetite, R.drawable.ic_item_cutlery, 4, defaultHidden = true),
-    EntryCategory("sex", R.string.entry_sex, R.drawable.ic_fp_sex, 5),
-    EntryCategory("libido", R.string.entry_libido, R.drawable.ic_item_sparkles, 6, defaultHidden = true),
-    EntryCategory("discharge", R.string.entry_discharge, R.drawable.ic_fp_discharge, 7),
-    EntryCategory("note", R.string.entry_note, R.drawable.ic_fp_note, 8),
-    EntryCategory("tags", R.string.entry_tags, R.drawable.ic_fp_tags, 9),
-    EntryCategory("ovulation_test", R.string.entry_ovulation_test, R.drawable.ic_item_test_strip, 10),
-    EntryCategory("medication", R.string.entry_medication, R.drawable.ic_item_pill, 11, defaultHidden = true),
+    EntryCategory("mood", Res.string.entry_mood, Res.drawable.ic_mood_okay, 0),
+    EntryCategory("flow", Res.string.entry_flow, Res.drawable.ic_item_drop, 1),
+    EntryCategory("pain", Res.string.entry_pain, Res.drawable.ic_item_pain, 2),
+    EntryCategory("symptoms", Res.string.entry_symptoms, Res.drawable.ic_item_thermometer, 3),
+    EntryCategory("appetite", Res.string.entry_appetite, Res.drawable.ic_item_cutlery, 4, defaultHidden = true),
+    EntryCategory("sex", Res.string.entry_sex, Res.drawable.ic_fp_sex, 5),
+    EntryCategory("libido", Res.string.entry_libido, Res.drawable.ic_item_sparkles, 6, defaultHidden = true),
+    EntryCategory("discharge", Res.string.entry_discharge, Res.drawable.ic_fp_discharge, 7),
+    EntryCategory("note", Res.string.entry_note, Res.drawable.ic_fp_note, 8),
+    EntryCategory("tags", Res.string.entry_tags, Res.drawable.ic_fp_tags, 9),
+    EntryCategory("ovulation_test", Res.string.entry_ovulation_test, Res.drawable.ic_item_test_strip, 10),
+    EntryCategory("medication", Res.string.entry_medication, Res.drawable.ic_item_pill, 11, defaultHidden = true),
 )
 
-data class EntryItem(val key: String, val name: String?, val label: Int, val icon: Int,
+data class EntryItem(val key: String, val name: String?, val label: StringResource, val icon: DrawableResource,
     val tag: Tag? = null, val order: Int = 0, val hidden: Boolean = false)
 /** [chosen]: the user picked this icon (or made the category), so headings show it; built-in headings stay text only. */
-internal data class ResolvedEntryAppearance(val label: String, val icon: Int, val iconKey: String, val chosen: Boolean = false) {
-    val headerIcon: Int? get() = icon.takeIf { chosen }
+internal data class ResolvedEntryAppearance(val label: String, val icon: DrawableResource, val iconKey: String, val chosen: Boolean = false) {
+    val headerIcon: DrawableResource? get() = icon.takeIf { chosen }
 }
 
 /** Android defaults feed the same pure resolver used for built-ins and own rows. */
 @Composable
-internal fun entryAppearance(key: String, label: Int, icon: Int, overrides: List<UiOverride>,
+internal fun entryAppearance(key: String, label: StringResource, icon: DrawableResource, overrides: List<UiOverride>,
     tag: Tag? = null, category: CustomCategory? = null): ResolvedEntryAppearance {
     val defaultIconKey = FpIcons.byKey.entries.find { it.value == icon }?.key ?: "default:$icon"
     val resolved = resolveEntryAppearance(key, category?.name ?: stringResource(label),
@@ -52,18 +54,18 @@ internal fun EntryCategory.appearance(state: DayEntryUiState) =
 internal fun EntryItem.appearance(state: DayEntryUiState) = entryAppearance(key, label, icon, state.overrides, tag)
 
 internal fun builtInEntryItems(field: String): List<EntryItem> {
-    val values: List<Triple<String, Int, Int>> = when (field) {
+    val values: List<Triple<String, StringResource, DrawableResource>> = when (field) {
         "mood" -> listOf(Mood.BAD, Mood.LOW, Mood.OKAY, Mood.GOOD, Mood.GREAT).map { Triple(it.name, moodLabel(it), moodIcon(it)) }
-        "flow" -> FlowLevel.entries.map { Triple(it.name, flowLabel(it), R.drawable.ic_item_drop) }
-        "pain" -> Pain.entries.map { Triple(it.name, painLabel(it), R.drawable.ic_item_pain) }
+        "flow" -> FlowLevel.entries.map { Triple(it.name, flowLabel(it), Res.drawable.ic_item_drop) }
+        "pain" -> Pain.entries.map { Triple(it.name, painLabel(it), Res.drawable.ic_item_pain) }
         // Cramps, bloating, headache lead, as in the short list since 1.0.
         "symptoms" -> Symptom.entries.sortedBy { listOf(Symptom.CRAMPS, Symptom.BLOATING, Symptom.HEADACHE).indexOf(it).let { i -> if (i < 0) 3 else i } }.map { Triple(it.name, symptomLabel(it), symptomIcon(it)) }
-        "sex" -> Sex.entries.map { Triple(it.name, sexLabel(it), R.drawable.ic_fp_sex) }
-        "discharge" -> Discharge.entries.map { Triple(it.name, dischargeLabel(it), R.drawable.ic_fp_discharge) }
-        "appetite" -> Appetite.entries.map { Triple(it.name, appetiteLabel(it), R.drawable.ic_item_cutlery) }
-        "libido" -> Libido.entries.map { Triple(it.name, libidoLabel(it), R.drawable.ic_item_sparkles) }
+        "sex" -> Sex.entries.map { Triple(it.name, sexLabel(it), Res.drawable.ic_fp_sex) }
+        "discharge" -> Discharge.entries.map { Triple(it.name, dischargeLabel(it), Res.drawable.ic_fp_discharge) }
+        "appetite" -> Appetite.entries.map { Triple(it.name, appetiteLabel(it), Res.drawable.ic_item_cutlery) }
+        "libido" -> Libido.entries.map { Triple(it.name, libidoLabel(it), Res.drawable.ic_item_sparkles) }
         "ovulation_test" -> OvulationTest.entries.map { Triple(it.name,
-            if (it == OvulationTest.POSITIVE) R.string.ovulation_positive else R.string.ovulation_negative, R.drawable.ic_fp_today) }
+            if (it == OvulationTest.POSITIVE) Res.string.ovulation_positive else Res.string.ovulation_negative, Res.drawable.ic_fp_today) }
         else -> emptyList()
     }
     return values.mapIndexed { index, (name, label, icon) -> EntryItem("item:$field:$name", name, label, icon, order = index) }
@@ -107,7 +109,7 @@ internal fun DayEntryUiState.categoryTags(category: EntryCategory): List<Tag> {
 internal fun DayEntryUiState.entryItems(category: EntryCategory, includeHidden: Boolean = false): List<EntryItem> {
     val builtIns = builtInEntryItems(category.key)
     val own = categoryTags(category).mapIndexed { index, tag ->
-        EntryItem("tag:${tag.id}", null, R.string.item_name, FpIcons.byKey[tag.iconKey] ?: R.drawable.ic_fp_tags,
+        EntryItem("tag:${tag.id}", null, Res.string.item_name, FpIcons.byKey[tag.iconKey] ?: Res.drawable.ic_fp_tags,
             tag, order = builtIns.size + index)
     }
     return (builtIns + own).map { item ->
@@ -124,7 +126,7 @@ internal fun EntryCategory.hiddenByDefault(situation: Situation): Boolean =
 internal fun entryCategories(state: DayEntryUiState, includeHidden: Boolean = false): List<EntryCategory> {
     val custom = state.customCategories.filter { it.builtInField() == null && (!it.archived ||
         !includeHidden && state.tags.any { tag -> tag.categoryId == it.id && tag.id in state.log.tagIds }) }.map {
-        EntryCategory("custom:${it.id}", R.string.entry_tags, FpIcons.byKey[it.iconKey] ?: R.drawable.ic_fp_tags, it.sortOrder, it)
+        EntryCategory("custom:${it.id}", Res.string.entry_tags, FpIcons.byKey[it.iconKey] ?: Res.drawable.ic_fp_tags, it.sortOrder, it)
     }
     return (builtInCategories + custom).map { category ->
         val override = state.overrides.find { it.key == category.overrideKey }

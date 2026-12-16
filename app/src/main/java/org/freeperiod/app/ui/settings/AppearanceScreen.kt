@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.jetbrains.compose.resources.StringResource
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.input.pointer.pointerInput
@@ -19,10 +21,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.ui.day.entryAppearance
@@ -38,15 +39,15 @@ fun AppearanceScreen(accent: Accent, onAccent: (Accent) -> Unit, onBack: () -> U
         Surface(color = LocalDaylight.current.background) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FpSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                FpTopBar(stringResource(R.string.appearance), onBack)
-                Text(stringResource(R.string.accent_colour_intro), style = MaterialTheme.typography.bodyMedium, color = LocalDaylight.current.muted)
-                Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.titleMedium)
+                FpTopBar(stringResource(Res.string.appearance), onBack)
+                Text(stringResource(Res.string.accent_colour_intro), style = MaterialTheme.typography.bodyMedium, color = LocalDaylight.current.muted)
+                Text(stringResource(Res.string.theme_mode), style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         FpChip(themeMode == mode, { onThemeMode(mode) }, stringResource(themeModeLabel(mode)), Modifier.weight(1f))
                     }
                 }
-                Text(stringResource(R.string.accent_colour), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.accent_colour), style = MaterialTheme.typography.titleMedium)
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Accent.entries.chunked(if (LocalDensity.current.fontScale >= 1.3f) 2 else 3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,22 +77,22 @@ fun AppearanceScreen(accent: Accent, onAccent: (Accent) -> Unit, onBack: () -> U
     }
 }
 
-internal fun themeModeLabel(mode: ThemeMode): Int = when (mode) {
-    ThemeMode.SYSTEM -> R.string.theme_system
-    ThemeMode.LIGHT -> R.string.theme_light
-    ThemeMode.DARK -> R.string.theme_dark
+internal fun themeModeLabel(mode: ThemeMode): StringResource = when (mode) {
+    ThemeMode.SYSTEM -> Res.string.theme_system
+    ThemeMode.LIGHT -> Res.string.theme_light
+    ThemeMode.DARK -> Res.string.theme_dark
 }
 
-internal fun accentLabel(accent: Accent): Int = when (accent) {
-    Accent.CORAL -> R.string.accent_coral
-    Accent.PLUM -> R.string.accent_plum
-    Accent.SAGE -> R.string.accent_sage
-    Accent.OCEAN -> R.string.accent_ocean
-    Accent.OCHRE -> R.string.accent_ochre
-    Accent.INK -> R.string.accent_ink
-    Accent.FOREST -> R.string.accent_forest
-    Accent.COBALT -> R.string.accent_cobalt
-    Accent.RUST -> R.string.accent_rust
+internal fun accentLabel(accent: Accent): StringResource = when (accent) {
+    Accent.CORAL -> Res.string.accent_coral
+    Accent.PLUM -> Res.string.accent_plum
+    Accent.SAGE -> Res.string.accent_sage
+    Accent.OCEAN -> Res.string.accent_ocean
+    Accent.OCHRE -> Res.string.accent_ochre
+    Accent.INK -> Res.string.accent_ink
+    Accent.FOREST -> Res.string.accent_forest
+    Accent.COBALT -> Res.string.accent_cobalt
+    Accent.RUST -> Res.string.accent_rust
 }
 
 /** A small, clearly labelled sample (not a working screen): it ignores touches and shows the accent at a glance. */
@@ -103,13 +104,13 @@ private fun AccentPreview(overrides: List<UiOverride>) {
         .clearAndSetSemantics {}, shape = FpShapes.card, color = t.background, border = BorderStroke(1.dp, t.line)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = CircleShape, color = t.accent.accent, contentColor = t.accent.onAccent) {
-                Text(stringResource(R.string.appearance_preview), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                Text(stringResource(Res.string.appearance_preview), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("12", Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium)
-                    Text(stringResource(R.string.wordmark_stop), Modifier.alignByBaseline(),
+                    Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline(),
                         style = MaterialTheme.typography.displayMedium.copy(fontFamily = DmSans), color = t.accent.accent)
                 }
                 Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -127,9 +128,9 @@ private fun AccentPreview(overrides: List<UiOverride>) {
                         FpChip(item.name == "GOOD", {}, entryAppearance(item.key, item.label, item.icon, overrides).label, Modifier.weight(1f))
                     }
             }
-            FpButton({}, Modifier.fillMaxWidth()) { Text(stringResource(R.string.log_today)) }
+            FpButton({}, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.log_today)) }
         }
     }
-    Text(stringResource(R.string.appearance_preview_hint), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+    Text(stringResource(Res.string.appearance_preview_hint), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
         color = t.muted, textAlign = TextAlign.Center)
 }

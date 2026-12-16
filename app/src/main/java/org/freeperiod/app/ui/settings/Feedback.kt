@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -12,11 +13,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 
 internal const val SUPPORT_EMAIL = "support@jaysay.it"
@@ -32,21 +32,21 @@ internal fun FeedbackDialog(onDismiss: () -> Unit) {
     val t = LocalDaylight.current
     var includeInfo by rememberSaveable { mutableStateOf(false) }
     var noMailApp by rememberSaveable { mutableStateOf(false) }
-    val subject = stringResource(R.string.feedback_subject)
+    val subject = stringResource(Res.string.feedback_subject)
     AlertDialog(onDismissRequest = onDismiss, containerColor = t.surface, textContentColor = t.ink,
-        title = { Text(stringResource(R.string.feedback)) },
+        title = { Text(stringResource(Res.string.feedback)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.feedback_text), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.feedback_text), style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.fillMaxWidth().toggleable(includeInfo, role = Role.Checkbox) { includeInfo = it },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Checkbox(includeInfo, onCheckedChange = null)
-                    Text(stringResource(R.string.feedback_include_info), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.feedback_include_info), style = MaterialTheme.typography.bodyMedium)
                 }
-                if (noMailApp) Text(stringResource(R.string.feedback_no_app, SUPPORT_EMAIL), color = MaterialTheme.colorScheme.error)
+                if (noMailApp) Text(stringResource(Res.string.feedback_no_app, SUPPORT_EMAIL), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
         confirmButton = {
             TextButton(onClick = {
                 val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
@@ -57,6 +57,6 @@ internal fun FeedbackDialog(onDismiss: () -> Unit) {
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
                 try { context.startActivity(intent); onDismiss() } catch (_: ActivityNotFoundException) { noMailApp = true }
-            }) { Text(stringResource(R.string.feedback_open)) }
+            }) { Text(stringResource(Res.string.feedback_open)) }
         })
 }

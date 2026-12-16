@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -25,7 +26,7 @@ class ImportScreenshotTest : SettingsScreenshotFixture() {
     @Test fun periodCalendar_enLight() = capture("import/periodCalendar_enLight", "File from another app") {
         val start = LocalDate.parse("2026-03-02")
         ImportUiState(periods = listOf(Period(0, start, start.plus(4, DAY))), dayLogs = listOf(org.freeperiod.engine.DayLog(start, note = "tired")),
-            notice = org.freeperiod.app.R.string.import_period_calendar_partial, merges = true).let { ImportScreen(it, {}, {}, {}, {}, {}) }
+            notice = Res.string.import_period_calendar_partial, merges = true).let { ImportScreen(it, {}, {}, {}, {}, {}) }
     }
 
     @Test fun floPassword_enLight() = capture("import/floPassword_enLight", "Enter the file's password. Clue shows it in the app when you request your data; Flo sends it by e-mail.") {

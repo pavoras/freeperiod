@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -15,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,7 @@ class IconScreenshotTest {
                     }.asImageBitmap()
                 }
                 Box(Modifier.testTag("launcher").background(LocalDaylight.current.background).padding(16.dp)) {
-                    Image(bitmap, stringResource(R.string.app_name), Modifier.size(with(LocalDensity.current) { 192.toDp() }))
+                    Image(bitmap, stringResource(Res.string.app_name), Modifier.size(with(LocalDensity.current) { 192.toDp() }))
                 }
             }
         }

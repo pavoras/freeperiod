@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -13,13 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpIcons
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.app.ui.theme.LocalDaylight
@@ -31,7 +31,7 @@ internal fun IconPicker(selected: String, onSelect: (String) -> Unit, modifier: 
     val t = LocalDaylight.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.item_icon), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.item_icon), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             // The current choice stays visible while the groups scroll.
             FpIcons.byKey[selected]?.let {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(t.accent.selectedChipBackground)

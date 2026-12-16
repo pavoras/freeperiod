@@ -1,5 +1,8 @@
 package org.freeperiod.app
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getQuantityString
+import org.freeperiod.shared.getString
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.padding
@@ -82,14 +85,14 @@ class LocaleTourScreenshotTest {
         // Check literal translations, rather than comparing two potentially English fallback strings.
         compose.waitForIdle()
         val context = compose.activity
-        assertEquals("Hari ini", context.getString(R.string.nav_today))
+        assertEquals("Hari ini", context.getString(Res.string.nav_today))
         for (tag in listOf("id-ID", "in-ID")) {
             val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(tag))
             })
-            assertEquals("Keputihan", localized.getString(R.string.entry_discharge))
+            assertEquals("Keputihan", localized.getString(Res.string.entry_discharge))
             for (count in listOf(0, 1, 2, 7)) {
-                assertEquals("$count haid", localized.resources.getQuantityString(R.plurals.restore_periods, count, count))
+                assertEquals("$count haid", localized.getQuantityString(Res.plurals.restore_periods, count, count))
                 assertEquals("Haid kamu mungkin mulai dalam $count hari",
                     localized.resources.getQuantityString(R.plurals.reminder_period_explicit, count, count))
             }
@@ -152,33 +155,33 @@ class LocaleTourScreenshotTest {
             }
         }
 
-        fun capture(name: String, title: Int, dialog: Boolean = false) {
+        fun capture(name: String, title: String, dialog: Boolean = false) {
             compose.waitForIdle()
-            if (dialog) compose.onNode(isDialog()).assertExists() else compose.onNodeWithText(context.getString(title)).assertIsDisplayed()
+            if (dialog) compose.onNode(isDialog()).assertExists() else compose.onNodeWithText(title).assertIsDisplayed()
             val node = if (dialog) compose.onNode(isDialog()) else compose.onRoot()
             node.captureRoboImage("src/test/screenshots/locale/${name}_$languageTag.png")
         }
         fun show(next: Screen) { compose.runOnIdle { screen = next }; compose.waitForIdle() }
 
-        capture("today", R.string.nav_settings)
+        capture("today", context.getString(Res.string.nav_settings))
         show(Screen.RING)
-        capture("cycle_ring", R.string.nav_settings)
+        capture("cycle_ring", context.getString(Res.string.nav_settings))
         show(Screen.DAY)
-        capture("day_entry", R.string.entry_mood, dialog = true)
+        capture("day_entry", context.getString(Res.string.entry_mood), dialog = true)
         show(Screen.HISTORY)
-        capture("history_overview", R.string.history_tab_overview)
-        compose.onNodeWithText(context.getString(R.string.history_tab_entries)).performClick()
-        capture("history_entries", R.string.history_tab_entries)
+        capture("history_overview", context.getString(Res.string.history_tab_overview))
+        compose.onNodeWithText(context.getString(Res.string.history_tab_entries)).performClick()
+        capture("history_entries", context.getString(Res.string.history_tab_entries))
         show(Screen.SETTINGS)
-        capture("settings", R.string.nav_settings)
+        capture("settings", context.getString(Res.string.nav_settings))
         show(Screen.IMPORT)
-        capture("import", R.string.import_csv)
+        capture("import", context.getString(Res.string.import_csv))
         show(Screen.ONBOARDING)
-        capture("onboarding", R.string.onboarding_welcome)
+        capture("onboarding", context.getString(Res.string.onboarding_welcome))
         show(Screen.LOCK)
-        capture("lock", R.string.locked_message)
+        capture("lock", context.getString(R.string.locked_message))
         show(Screen.DISCLAIMER)
-        compose.onNodeWithContentDescription(context.getString(R.string.pregnancy_chance_info)).performClick()
-        capture("medical_disclaimer", R.string.medical_disclaimer_title, dialog = true)
+        compose.onNodeWithContentDescription(context.getString(Res.string.pregnancy_chance_info)).performClick()
+        capture("medical_disclaimer", context.getString(Res.string.medical_disclaimer_title), dialog = true)
     }
 }

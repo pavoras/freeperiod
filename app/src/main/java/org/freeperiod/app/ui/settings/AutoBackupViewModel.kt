@@ -1,12 +1,13 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.backup.AutoBackup
 import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.backup.BackupPassword
@@ -19,7 +20,7 @@ data class AutoBackupUiState(
     val last: LocalDate? = null,
     val failed: Boolean = false,
     val busy: Boolean = false,
-    val message: Int? = null,
+    val message: StringResource? = null,
     val error: Boolean = false,
 )
 
@@ -58,16 +59,16 @@ class AutoBackupViewModel(private val backup: AutoBackup, settings: SettingsStor
         if (uri == null) { secret.fill('\u0000'); return }
         work {
             val ok = try { backup.enable(uri, secret, local.value.interval) } finally { secret.fill('\u0000') }
-            message(if (ok) R.string.auto_backup_on_done else R.string.auto_backup_folder_error, !ok)
+            message(if (ok) Res.string.auto_backup_on_done else Res.string.auto_backup_folder_error, !ok)
         }
     }
 
     fun backUpNow() = work {
         val ok = backup.run()
-        message(if (ok) R.string.backup_saved else R.string.auto_backup_failed, !ok)
+        message(if (ok) Res.string.backup_saved else Res.string.auto_backup_failed, !ok)
     }
 
-    fun turnOff() = work { backup.turnOff(); message(R.string.auto_backup_off_done) }
+    fun turnOff() = work { backup.turnOff(); message(Res.string.auto_backup_off_done) }
 
     private fun work(action: suspend () -> Unit) {
         if (local.value.busy) return
@@ -77,7 +78,7 @@ class AutoBackupViewModel(private val backup: AutoBackup, settings: SettingsStor
         }
     }
 
-    private fun message(text: Int, error: Boolean = false) = local.update { it.copy(message = text, error = error) }
+    private fun message(text: StringResource, error: Boolean = false) = local.update { it.copy(message = text, error = error) }
 
     private fun clearPassword() { password?.fill('\u0000'); password = null }
 

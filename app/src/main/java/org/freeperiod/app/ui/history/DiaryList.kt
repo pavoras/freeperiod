@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.history
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,9 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -27,7 +29,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpCard
 import org.freeperiod.app.ui.day.*
 import org.freeperiod.app.ui.theme.*
@@ -35,7 +36,7 @@ import org.freeperiod.app.toEpochDay
 import org.freeperiod.engine.*
 
 /** One logged item on a diary card: its words and how it is drawn (an icon, or the flow and pain glyphs). */
-private data class DiaryMark(val label: String, val icon: Int, val flow: FlowLevel? = null, val pain: Pain? = null)
+private data class DiaryMark(val label: String, val icon: DrawableResource, val flow: FlowLevel? = null, val pain: Pain? = null)
 
 /** The diary as a list: one card per day with an entry, newest first, under month headings. A card opens its day. */
 @Composable
@@ -51,7 +52,7 @@ internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, mo
         LazyColumn(Modifier.fillMaxSize().testTag("diary-list"), state = list,
             contentPadding = PaddingValues(start = FpSpacing.screen, end = FpSpacing.screen, top = contentTop, bottom = FpSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
-            if (state.diary.isEmpty()) item { Text(stringResource(R.string.diary_empty), style = MaterialTheme.typography.bodyLarge) }
+            if (state.diary.isEmpty()) item { Text(stringResource(Res.string.diary_empty), style = MaterialTheme.typography.bodyLarge) }
             months.forEach { (month, days) ->
                 item(key = "month:$month") {
                     Text(month.format(monthFormat), Modifier.padding(top = if (month == months.keys.first()) 0.dp else FpSpacing.gap),
@@ -63,7 +64,7 @@ internal fun DiaryList(state: HistoryUiState, onOpenDay: (LocalDate) -> Unit, mo
         if (scrolled) SmallFloatingActionButton(onClick = { scope.launch { list.animateScrollToItem(0) } },
             Modifier.align(Alignment.BottomEnd).padding(FpSpacing.screen), containerColor = LocalDaylight.current.accent.container,
             contentColor = LocalDaylight.current.accent.onContainer) {
-            Icon(painterResource(R.drawable.ic_fp_up), stringResource(R.string.scroll_to_top))
+            Icon(painterResource(Res.drawable.ic_fp_up), stringResource(Res.string.scroll_to_top))
         }
     }
 }
@@ -84,7 +85,7 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
     var expanded by rememberSaveable(log.date) { mutableStateOf(false) }
     var overflows by remember(log.note) { mutableStateOf(false) }
     FpCard(Modifier.fillMaxWidth().testTag("diary-day-${log.date}")) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.diary_open_day)) { onOpenDay(log.date) }
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(Res.string.diary_open_day)) { onOpenDay(log.date) }
             .padding(FpSpacing.section), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // The day's mood leads; without one, the flow; otherwise a quiet note mark.
             Box(Modifier.size(44.dp).background(if (mood != null) tones.accent.container else tones.background, CircleShape),
@@ -92,13 +93,13 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
                 when {
                     mood != null -> Icon(painterResource(mood.icon), null, Modifier.size(28.dp), tint = tones.accent.onContainer)
                     log.flow != null && log.flow != FlowLevel.NONE -> FlowGlyph(requireNotNull(log.flow))
-                    else -> Icon(painterResource(R.drawable.ic_fp_note), null, Modifier.size(22.dp), tint = tones.muted)
+                    else -> Icon(painterResource(Res.drawable.ic_fp_note), null, Modifier.size(22.dp), tint = tones.muted)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
                     Text(log.date.toJavaLocalDate().format(date), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
-                    if (day.periodDay) Text(stringResource(R.string.diary_period_day),
+                    if (day.periodDay) Text(stringResource(Res.string.diary_period_day),
                         Modifier.background(tones.accent.periodFill.copy(alpha = 0.25f), FpShapes.chip).padding(horizontal = 8.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall)
                 }
@@ -118,7 +119,7 @@ private fun DiaryCard(state: HistoryUiState, day: DiaryDay, onOpenDay: (LocalDat
                 log.note?.takeIf { it.isNotBlank() }?.let { note ->
                     Text(note, style = MaterialTheme.typography.bodyMedium, maxLines = if (expanded) Int.MAX_VALUE else 3,
                         overflow = TextOverflow.Ellipsis, onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow })
-                    if (overflows || expanded) Text(stringResource(if (expanded) R.string.diary_less else R.string.diary_more),
+                    if (overflows || expanded) Text(stringResource(if (expanded) Res.string.diary_less else Res.string.diary_more),
                         Modifier.heightIn(min = FpSpacing.touch).clickable(role = Role.Button) { expanded = !expanded }
                             .wrapContentHeight(Alignment.CenterVertically),
                         style = MaterialTheme.typography.labelLarge, color = tones.actionText)
@@ -137,12 +138,12 @@ private fun diaryMarks(entry: DayEntryUiState): List<DiaryMark> = entryCategorie
         val selected = entry.entryItems(category).filter { entry.selected(it) }
         if (category.key in configurableChoiceFields) {
             if (selected.isEmpty()) emptyList() else listOf(DiaryMark(
-                stringResource(R.string.diary_level, categoryLabel, selected.map { it.appearance(entry).label }.joinToString()),
+                stringResource(Res.string.diary_level, categoryLabel, selected.map { it.appearance(entry).label }.joinToString()),
                 category.appearance(entry).icon))
         } else selected.map { item ->
             val appearance = item.appearance(entry)
             val label = item.tag?.let { countedLabel(appearance.label, entry.log.count(it.id)) } ?: appearance.label
-            DiaryMark(if (pickOne) stringResource(R.string.diary_level, categoryLabel, label) else label, appearance.icon,
+            DiaryMark(if (pickOne) stringResource(Res.string.diary_level, categoryLabel, label) else label, appearance.icon,
                 flow = entry.log.flow.takeIf { category.key == "flow" && item.tag == null },
                 pain = entry.log.pain.takeIf { category.key == "pain" && item.tag == null })
         }

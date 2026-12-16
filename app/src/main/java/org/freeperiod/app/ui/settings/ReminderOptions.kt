@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,8 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -24,7 +25,6 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toJavaLocalTime
-import org.freeperiod.app.R
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.reminders.Notifications
 
@@ -57,31 +57,31 @@ fun ReminderOptions(settings: AppSettings, enabled: Boolean, notificationsAvaila
     showDetails: Boolean = true) {
     var daysDialog by rememberSaveable { mutableStateOf(false) }
     var timeDialog by rememberSaveable { mutableStateOf(false) }
-    SettingsSwitch(R.string.period_reminder, settings.periodReminder, enabled, onPeriod)
-    if (showDetails && settings.periodReminder) SettingsRow(R.string.reminder_days_before, enabled, { daysDialog = true },
-        pluralStringResource(R.plurals.reminder_days_value, settings.periodReminderDaysBefore, settings.periodReminderDaysBefore))
-    SettingsSwitch(R.string.daily_reminder, settings.dailyReminder, enabled, onDaily)
+    SettingsSwitch(Res.string.period_reminder, settings.periodReminder, enabled, onPeriod)
+    if (showDetails && settings.periodReminder) SettingsRow(Res.string.reminder_days_before, enabled, { daysDialog = true },
+        pluralStringResource(Res.plurals.reminder_days_value, settings.periodReminderDaysBefore, settings.periodReminderDaysBefore))
+    SettingsSwitch(Res.string.daily_reminder, settings.dailyReminder, enabled, onDaily)
     if (showDetails && settings.dailyReminder) {
         val locale = LocalConfiguration.current.locales[0]
-        SettingsRow(R.string.daily_reminder_time, enabled, { timeDialog = true },
+        SettingsRow(Res.string.daily_reminder_time, enabled, { timeDialog = true },
             settings.dailyReminderTime.toJavaLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
     }
-    if (settings.periodReminder || settings.dailyReminder) Text(stringResource(R.string.reminder_timing), style = MaterialTheme.typography.bodySmall)
-    if (showDetails) SettingsSwitch(R.string.explicit_notifications, settings.explicitNotifications, enabled, onExplicit)
+    if (settings.periodReminder || settings.dailyReminder) Text(stringResource(Res.string.reminder_timing), style = MaterialTheme.typography.bodySmall)
+    if (showDetails) SettingsSwitch(Res.string.explicit_notifications, settings.explicitNotifications, enabled, onExplicit)
     if ((settings.periodReminder || settings.dailyReminder) && !notificationsAvailable) {
-        Text(stringResource(R.string.notifications_off), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = onSystemSettings) { Text(stringResource(R.string.notification_settings)) }
+        Text(stringResource(Res.string.notifications_off), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onSystemSettings) { Text(stringResource(Res.string.notification_settings)) }
     }
     if (daysDialog) {
         var days by rememberSaveable { mutableStateOf(settings.periodReminderDaysBefore.toFloat()) }
-        AlertDialog(onDismissRequest = { daysDialog = false }, title = { Text(stringResource(R.string.reminder_days_before)) },
+        AlertDialog(onDismissRequest = { daysDialog = false }, title = { Text(stringResource(Res.string.reminder_days_before)) },
             text = {
                 Column {
-                    Text(pluralStringResource(R.plurals.reminder_days_value, days.roundToInt(), days.roundToInt()))
+                    Text(pluralStringResource(Res.plurals.reminder_days_value, days.roundToInt(), days.roundToInt()))
                     Slider(days, { days = it }, valueRange = 1f..5f, steps = 3)
                 }
-            }, confirmButton = { TextButton(onClick = { onDaysBefore(days.roundToInt()); daysDialog = false }) { Text(stringResource(R.string.settings_save)) } },
-            dismissButton = { TextButton(onClick = { daysDialog = false }) { Text(stringResource(R.string.cancel)) } })
+            }, confirmButton = { TextButton(onClick = { onDaysBefore(days.roundToInt()); daysDialog = false }) { Text(stringResource(Res.string.settings_save)) } },
+            dismissButton = { TextButton(onClick = { daysDialog = false }) { Text(stringResource(Res.string.cancel)) } })
     }
     if (timeDialog) ReminderTimeDialog(settings.dailyReminderTime, { timeDialog = false }) { onTime(it); timeDialog = false }
 }
@@ -90,8 +90,8 @@ fun ReminderOptions(settings: AppSettings, enabled: Boolean, notificationsAvaila
 @Composable
 private fun ReminderTimeDialog(current: LocalTime, onDismiss: () -> Unit, onSave: (LocalTime) -> Unit) {
     val state = rememberTimePickerState(current.hour, current.minute, android.text.format.DateFormat.is24HourFormat(LocalContext.current))
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.daily_reminder_time)) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.daily_reminder_time)) },
         text = { TimePicker(state) }, confirmButton = {
-            TextButton(onClick = { onSave(LocalTime(state.hour, state.minute)) }) { Text(stringResource(R.string.settings_save)) }
-        }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+            TextButton(onClick = { onSave(LocalTime(state.hour, state.minute)) }) { Text(stringResource(Res.string.settings_save)) }
+        }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } })
 }

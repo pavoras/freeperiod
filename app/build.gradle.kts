@@ -138,6 +138,7 @@ room {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":shared"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

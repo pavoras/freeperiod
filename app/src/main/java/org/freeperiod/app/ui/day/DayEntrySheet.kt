@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,8 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -27,7 +29,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.toEpochDay
@@ -89,10 +90,10 @@ fun DayEntrySheet(
     val editable = !state.readOnly && !state.loading
     var askEndDate by remember(state.date) { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val clearedMessage = stringResource(R.string.day_cleared)
-    val undoLabel = stringResource(R.string.undo)
-    val suggestionMessage = stringResource(R.string.mark_period_start)
-    val startLabel = stringResource(R.string.mark_start)
+    val clearedMessage = stringResource(Res.string.day_cleared)
+    val undoLabel = stringResource(Res.string.undo)
+    val suggestionMessage = stringResource(Res.string.mark_period_start)
+    val startLabel = stringResource(Res.string.mark_start)
     var note by remember(state.date) { mutableStateOf(state.log.note.orEmpty()) }
     var noteDirty by remember(state.date) { mutableStateOf(false) }
     val latestState by rememberUpdatedState(state)
@@ -128,32 +129,32 @@ fun DayEntrySheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.day_entry), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = tones.muted)
+                        Text(stringResource(Res.string.day_entry), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = tones.muted)
                         // Where the categories come from, one tap away from where they are used.
                         if (onCustomize != null) TextButton(onClick = onCustomize, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Icon(painterResource(R.drawable.ic_fp_settings), null, Modifier.size(18.dp))
+                            Icon(painterResource(Res.drawable.ic_fp_settings), null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.customize_categories), style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(Res.string.customize_categories), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(dateText, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                         IconButton(onClick = { onDateChange(state.date.minus(1, DAY)) }) {
-                            Icon(painterResource(R.drawable.ic_fp_previous), stringResource(R.string.previous_day))
+                            Icon(painterResource(Res.drawable.ic_fp_previous), stringResource(Res.string.previous_day))
                         }
                         IconButton(onClick = { onDateChange(state.date.plus(1, DAY)) }, enabled = state.date < state.today) {
-                            Icon(painterResource(R.drawable.ic_fp_next), stringResource(R.string.next_day))
+                            Icon(painterResource(Res.drawable.ic_fp_next), stringResource(Res.string.next_day))
                         }
                         IconButton(onClick = onDismiss) {
-                            Icon(painterResource(R.drawable.ic_fp_close), stringResource(R.string.close))
+                            Icon(painterResource(Res.drawable.ic_fp_close), stringResource(Res.string.close))
                         }
                     }
                     WeekStrip(state.date, state.today, state.entryDays, state.periodDays, onDateChange)
-                    if (state.readOnly) Text(stringResource(R.string.day_read_only), style = MaterialTheme.typography.bodyMedium)
+                    if (state.readOnly) Text(stringResource(Res.string.day_read_only), style = MaterialTheme.typography.bodyMedium)
                     else Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_item_check), null, Modifier.size(14.dp), tint = tones.muted)
-                        Text(stringResource(R.string.day_saved_automatically), style = MaterialTheme.typography.labelSmall, color = tones.muted)
+                        Icon(painterResource(Res.drawable.ic_item_check), null, Modifier.size(14.dp), tint = tones.muted)
+                        Text(stringResource(Res.string.day_saved_automatically), style = MaterialTheme.typography.labelSmall, color = tones.muted)
                     }
                 }
                 if (state.loading) item { CircularProgressIndicator() }
@@ -179,7 +180,7 @@ fun DayEntrySheet(
                             "sex", "discharge", "appetite", "libido" -> {
                                 val appearance = category.appearance(state)
                                 val summary = state.entryItems(category).filter { state.selected(it) }.map { it.appearance(state).label }
-                                    .joinToString().ifBlank { stringResource(R.string.entry_none) }
+                                    .joinToString().ifBlank { stringResource(Res.string.entry_none) }
                                 val open = when (category.key) { "sex" -> sexOpen; "discharge" -> dischargeOpen; else -> category.key in customOpen.split(',') }
                                 FpSectionRow(appearance.headerIcon, appearance.label, summary, open) {
                                     when (category.key) {
@@ -193,10 +194,10 @@ fun DayEntrySheet(
                             }
                             "note" -> {
                                 val appearance = category.appearance(state)
-                                FpSectionRow(appearance.headerIcon, appearance.label, notePreview(note).ifBlank { stringResource(R.string.entry_none) }, noteOpen) { noteOpen = !noteOpen; focusNote = noteOpen }
+                                FpSectionRow(appearance.headerIcon, appearance.label, notePreview(note).ifBlank { stringResource(Res.string.entry_none) }, noteOpen) { noteOpen = !noteOpen; focusNote = noteOpen }
                                 if (noteOpen) TextField(value = note, onValueChange = {
                                     if (it.length <= 2000 || it.length < note.length) { note = it; noteDirty = true; actions.note(it) }
-                                }, placeholder = { Text(stringResource(R.string.entry_note_placeholder)) }, enabled = editable,
+                                }, placeholder = { Text(stringResource(Res.string.entry_note_placeholder)) }, enabled = editable,
                                     modifier = Modifier.fillMaxWidth().focusRequester(noteFocus).testTag("entry-note"), minLines = 3, shape = FpShapes.button,
                                     colors = TextFieldDefaults.colors(focusedContainerColor = tones.accent.container, unfocusedContainerColor = tones.accent.container,
                                         focusedTextColor = tones.accent.onContainer, unfocusedTextColor = tones.accent.onContainer,
@@ -223,7 +224,7 @@ fun DayEntrySheet(
                                 val appearance = category.appearance(state)
                                 FpSectionRow(appearance.headerIcon, appearance.label,
                                     items.filter { state.selected(it) }.map { it.appearance(state).label }.joinToString()
-                                        .ifBlank { stringResource(R.string.entry_none) }, open) {
+                                        .ifBlank { stringResource(Res.string.entry_none) }, open) {
                                     if (category.key == "tags") tagsOpen = !tagsOpen
                                     else { val keys = customOpen.split(',').filter { it.isNotBlank() }.toSet()
                                         customOpen = (if (open) keys - category.key else keys + category.key).joinToString(",") }
@@ -239,7 +240,7 @@ fun DayEntrySheet(
                 item {
                     TextButton(onClick = { note = ""; noteDirty = true; actions.clear() },
                         enabled = editable && !state.log.isEmpty(), modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.clear_day))
+                        Text(stringResource(Res.string.clear_day))
                     }
                 }
             }
@@ -317,7 +318,7 @@ private fun EntryChoices(category: EntryCategory, state: DayEntryUiState, action
     val iconFields = setOf("mood", "symptoms", "flow", "pain")
     val ownIcon = items.map { item -> item.tag != null || state.overrides.any { it.key == item.key && it.iconKey != null } }
     val showIcon = items.mapIndexed { i, _ -> category.key in iconFields || ownIcon[i] }
-    val moreLabel = stringResource(if (moreSymptoms) R.string.entry_less else R.string.entry_more)
+    val moreLabel = stringResource(if (moreSymptoms) Res.string.entry_less else Res.string.entry_more)
     // No bleeding is the usual answer outside a period: shown as chosen until something else is picked (nothing is saved).
     val impliedNone = category.key == "flow" && state.log.flow == null && !state.periodDay && !state.readOnly
     val values = if (onMore != null) items + null else items
@@ -327,7 +328,7 @@ private fun EntryChoices(category: EntryCategory, state: DayEntryUiState, action
     ChoiceGrid(values, labels, if (category.key == "symptoms") 4 else 5, inlineIcon = category.key !in iconFields && showIcon.any { it },
         style = labelStyle, chipPadding = chipPadding) { item ->
         if (item == null) FpChip(moreSymptoms, { onMore?.invoke() }, moreLabel, Modifier.fillMaxWidth(), stacked = true,
-            icon = { Icon(painterResource(R.drawable.ic_fp_more), null, Modifier.size(20.dp)) })
+            icon = { Icon(painterResource(Res.drawable.ic_fp_more), null, Modifier.size(20.dp)) })
         else {
             val appearance = appearances[items.indexOf(item)]
             val selected = state.selected(item)
@@ -359,11 +360,11 @@ private fun EntryChoices(category: EntryCategory, state: DayEntryUiState, action
 
 internal fun notePreview(note: String): String = note.trim().split(Regex("\\s+")).take(7).joinToString(" ")
 
-internal fun errorLabel(error: DayEntryError): Int = when (error) {
-    DayEntryError.OVERLAP -> R.string.day_overlap
-    DayEntryError.END_BEFORE_START -> R.string.error_period_end_before_start
-    DayEntryError.START_IN_FUTURE -> R.string.error_period_start_future
-    DayEntryError.END_IN_FUTURE -> R.string.error_period_end_future
-    DayEntryError.TAG_NAME -> R.string.tag_name_error
-    DayEntryError.STORAGE -> R.string.error_storage
+internal fun errorLabel(error: DayEntryError): StringResource = when (error) {
+    DayEntryError.OVERLAP -> Res.string.day_overlap
+    DayEntryError.END_BEFORE_START -> Res.string.error_period_end_before_start
+    DayEntryError.START_IN_FUTURE -> Res.string.error_period_start_future
+    DayEntryError.END_IN_FUTURE -> Res.string.error_period_end_future
+    DayEntryError.TAG_NAME -> Res.string.tag_name_error
+    DayEntryError.STORAGE -> Res.string.error_storage
 }

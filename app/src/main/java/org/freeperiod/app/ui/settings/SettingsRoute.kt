@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -17,14 +19,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.datetime.LocalTime
 import org.freeperiod.app.AppContainer
-import org.freeperiod.app.R
 import org.freeperiod.app.summary.SummaryPdf
 import org.freeperiod.app.summary.summaryRows
 import org.freeperiod.engine.summary
@@ -113,8 +114,8 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
         Column {
-            if (trackingState.error) Text(stringResource(R.string.error_storage))
-            if (externalError) Text(stringResource(R.string.settings_external_error))
+            if (trackingState.error) Text(stringResource(Res.string.error_storage))
+            if (externalError) Text(stringResource(Res.string.settings_external_error))
             when (page) {
                 // Keyed by [homeSeen]: Settings tapped again also scrolls the overview back to the top.
                 SettingsPage.MAIN -> key(homeSeen) { Column {
@@ -140,7 +141,7 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                     extras = TrackingExtras(optionalCategories.filter { field ->
                             trackingState.data.overrides.any { it.key == "category:$field" && !it.hidden } }.toSet(),
                         { field, show -> tracking.showCategory(field, show) },
-                        { on, hide -> tracking.painDiary(on, painDiaryCategories(context::getString), hide) }))
+                        { on, hide -> tracking.painDiary(on, painDiaryCategories({ context.getString(it) }), hide) }))
                 SettingsPage.REMINDERS -> RemindersScreen(trackingState.data.reminders, ::saveReminder,
                     { editReminder(it); page = SettingsPage.REMINDER_EDITOR }, {
                         editReminder(org.freeperiod.engine.Reminder(0, org.freeperiod.engine.ReminderKind.CUSTOM, null,
@@ -155,7 +156,7 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                     { key, hidden, order -> tracking.override(key, hidden, order) }, { tracking.reorder(it) },
                     { tracking.category(it) }, { tracking.archive(it) },
                     { name, icon, category, field -> tracking.item(name, icon, category, field,
-                        context.getString(org.freeperiod.app.ui.day.builtInCategories.find { it.key == field }?.label ?: R.string.entry_tags)) },
+                        context.getString(org.freeperiod.app.ui.day.builtInCategories.find { it.key == field }?.label ?: Res.string.entry_tags)) },
                     onRestore = { tracking.restore(it) }, onAppearance = { tracking.appearance(it) },
                     onEditItem = { tracking.editItem(it) }, onDeleteItem = { tracking.deleteItem(it) },
                     archive = ArchiveActions({ tracking.deleteCategory(it) }, { tracking.restoreItem(it) },
@@ -171,7 +172,7 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                 SettingsPage.SUMMARY -> SummaryScreen(recovery.busy || recovery.awaitingDocument, recovery.message, recovery.error, { months, notes ->
                     backup.exportSummary(months) { data, from, to ->
                         val facts = summary(data.periods, data.dayLogs, from, to)
-                        SummaryPdf.render(facts, summaryRows(facts, data, context::getString, notes), context::getString, to, locale)
+                        SummaryPdf.render(facts, summaryRows(facts, data, { context.getString(it) }, notes), { context.getString(it) }, to, locale)
                     }
                 }, back)
                 SettingsPage.PRIVACY -> PrivacyScreen(back, { openExternal(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.PRIVACY_URL))) },

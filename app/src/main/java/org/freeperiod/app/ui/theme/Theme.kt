@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.theme
 
+import org.freeperiod.shared.ProvideResourceLocale
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -39,7 +40,10 @@ fun FreePeriodTheme(
         surfaceContainerHigh = t.accent.container, surfaceContainerHighest = t.accent.container,
         surfaceTint = t.accent.accent, outline = t.control, outlineVariant = t.line,
     )
-    CompositionLocalProvider(LocalDaylight provides t) {
-        MaterialTheme(colorScheme = colors, typography = FpTypography, shapes = FpMaterialShapes, content = content)
+    // Compose resources (texts, icons, fonts) follow the app's Android locale.
+    ProvideResourceLocale {
+        CompositionLocalProvider(LocalDaylight provides t) {
+            MaterialTheme(colorScheme = colors, typography = fpTypography(), shapes = FpMaterialShapes, content = content)
+        }
     }
 }

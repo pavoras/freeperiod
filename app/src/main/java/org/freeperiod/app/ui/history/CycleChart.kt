@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.history
 
+import org.jetbrains.compose.resources.StringResource
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,8 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +30,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.minus
 import kotlinx.datetime.toJavaLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.engine.*
 
@@ -50,9 +51,9 @@ internal fun CycleChart(cycles: List<Cycle>, onSelect: (Long) -> Unit, onVisible
     Box(Modifier.fillMaxWidth().height(252.dp)) {
         LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(FpSpacing.gap), modifier = Modifier.fillMaxSize().testTag("cycle-chart")) {
             items(cycles, key = { it.startPeriodId }) { cycle ->
-                val reason = cycle.ineligibleReason?.let { stringResource(reasonLabel(it)) } ?: stringResource(R.string.history_included)
-                val periodLength = cycle.periodLength?.let { pluralStringResource(R.plurals.history_period_days, it, it) } ?: stringResource(R.string.history_need_period)
-                val description = stringResource(R.string.history_bar_description, cycle.start.toJavaLocalDate().format(fullDate),
+                val reason = cycle.ineligibleReason?.let { stringResource(reasonLabel(it)) } ?: stringResource(Res.string.history_included)
+                val periodLength = cycle.periodLength?.let { pluralStringResource(Res.plurals.history_period_days, it, it) } ?: stringResource(Res.string.history_need_period)
+                val description = stringResource(Res.string.history_bar_description, cycle.start.toJavaLocalDate().format(fullDate),
                     cycle.nextStart.minus(1, DAY).toJavaLocalDate().format(fullDate), cycle.length, periodLength, reason)
                 Column(Modifier.width(68.dp).fillMaxHeight().testTag("history-bar-${cycle.startPeriodId}")
                     .clickable(role = Role.Button) { onSelect(cycle.startPeriodId) }
@@ -82,8 +83,8 @@ internal fun CycleChart(cycles: List<Cycle>, onSelect: (Long) -> Unit, onVisible
     }
 }
 
-internal fun reasonLabel(reason: IneligibleReason): Int = when (reason) {
-    IneligibleReason.EXCLUDED_BY_USER -> R.string.history_excluded
-    IneligibleReason.TOO_SHORT -> R.string.history_too_short
-    IneligibleReason.TOO_LONG -> R.string.history_too_long
+internal fun reasonLabel(reason: IneligibleReason): StringResource = when (reason) {
+    IneligibleReason.EXCLUDED_BY_USER -> Res.string.history_excluded
+    IneligibleReason.TOO_SHORT -> Res.string.history_too_short
+    IneligibleReason.TOO_LONG -> Res.string.history_too_long
 }

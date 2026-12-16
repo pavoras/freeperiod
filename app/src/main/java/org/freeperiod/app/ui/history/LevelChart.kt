@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.history
 
+import org.jetbrains.compose.resources.DrawableResource
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -9,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,15 +27,14 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.components.FpChip
 import org.freeperiod.app.ui.theme.*
 import org.freeperiod.app.daysBetween
 
 /** Time spans the History charts can show; [days] ends today. */
-enum class ChartRange(val days: Int, val label: Int) {
-    WEEK(7, R.string.history_range_week), MONTH(30, R.string.history_range_month),
-    QUARTER(91, R.string.history_range_quarter), YEAR(365, R.string.history_range_year),
+enum class ChartRange(val days: Int, val label: StringResource) {
+    WEEK(7, Res.string.history_range_week), MONTH(30, Res.string.history_range_month),
+    QUARTER(91, Res.string.history_range_quarter), YEAR(365, Res.string.history_range_year),
 }
 
 /** The longest range: History loads this much once and every chart cuts its range from it. */
@@ -46,13 +48,13 @@ private val axisWidth = 100.dp
 internal fun ChartRangePicker(range: ChartRange, onRange: (ChartRange) -> Unit) {
     val t = LocalDaylight.current
     Column(verticalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
-        Text(stringResource(R.string.history_charts), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(Res.string.history_charts), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ChartRange.entries.forEach { option ->
                 FpChip(option == range, { onRange(option) }, stringResource(option.label), Modifier.weight(1f))
             }
         }
-        Text(stringResource(R.string.history_chart_basis), style = MaterialTheme.typography.bodySmall, color = t.muted)
+        Text(stringResource(Res.string.history_chart_basis), style = MaterialTheme.typography.bodySmall, color = t.muted)
     }
 }
 
@@ -61,21 +63,21 @@ internal fun ChartRangePicker(range: ChartRange, onRange: (ChartRange) -> Unit) 
  * no averages, scores or trends. [icons] puts the level icons on the axis instead of their names.
  */
 @Composable
-internal fun LevelChart(title: String, levels: List<Pair<String, Int>>, values: Map<LocalDate, Int>,
+internal fun LevelChart(title: String, levels: List<Pair<String, DrawableResource?>>, values: Map<LocalDate, Int>,
     periodDays: Set<LocalDate>, to: LocalDate, icons: Boolean, days: Int, rowHeight: Dp = 28.dp) {
     val t = LocalDaylight.current
     val from = to.minus(days - 1L, DAY)
     val shown = values.filterKeys { it in from..to }.toSortedMap()
     val locale = LocalConfiguration.current.locales[0]
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    val spoken = pluralStringResource(R.plurals.history_chart_days, shown.size, shown.size, days)
+    val spoken = pluralStringResource(Res.plurals.history_chart_days, shown.size, shown.size, days)
     Column(verticalArrangement = Arrangement.spacedBy(FpSpacing.gap)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$title. $spoken" }) {
             Column(Modifier.width(axisWidth)) {
                 levels.asReversed().forEach { (label, icon) ->
                     Box(Modifier.height(rowHeight).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                        if (icons) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = t.muted)
+                        if (icons && icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = t.muted)
                         else Text(label, style = MaterialTheme.typography.labelSmall, color = t.muted, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                     }
@@ -108,7 +110,7 @@ internal fun LevelChart(title: String, levels: List<Pair<String, Int>>, values: 
         }
         Row(Modifier.fillMaxWidth().padding(start = axisWidth)) {
             Text(from.toJavaLocalDate().format(dates), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = t.muted)
-            Text(stringResource(R.string.history_chart_today), style = MaterialTheme.typography.labelSmall, color = t.muted)
+            Text(stringResource(Res.string.history_chart_today), style = MaterialTheme.typography.labelSmall, color = t.muted)
         }
         Text(spoken, style = MaterialTheme.typography.bodySmall, color = t.muted)
     }

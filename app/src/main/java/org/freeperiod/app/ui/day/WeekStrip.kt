@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -14,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,7 +29,6 @@ import java.time.temporal.WeekFields
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FpShapes
 import org.freeperiod.app.ui.theme.LocalDaylight
 
@@ -43,9 +43,9 @@ internal fun WeekStrip(date: LocalDate, today: LocalDate, entryDays: Set<LocalDa
     val t = LocalDaylight.current
     val first = date.toJavaLocalDate().with(WeekFields.of(locale).dayOfWeek(), 1)
     val spoken = DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")).withLocale(locale)
-    val periodLabel = stringResource(R.string.legend_period)
-    val entryLabel = stringResource(R.string.legend_entry)
-    val todayLabel = stringResource(R.string.legend_today)
+    val periodLabel = stringResource(Res.string.legend_period)
+    val entryLabel = stringResource(Res.string.legend_entry)
+    val todayLabel = stringResource(Res.string.legend_today)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         (0L..6L).map(first::plusDays).forEach { javaDay ->
             val day = javaDay.toKotlinLocalDate()

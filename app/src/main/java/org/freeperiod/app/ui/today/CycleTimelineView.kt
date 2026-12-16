@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +16,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -24,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.engine.BracketKind
 import org.freeperiod.engine.CycleTimeline
@@ -46,7 +46,7 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
             Column(Modifier.width(labelWidth).offset(x = left)) {
                 Text(timeline.today.toJavaLocalDate().format(dateFormat), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.legend_today), Modifier.fillMaxWidth(), color = t.ink,
+                Text(stringResource(Res.string.legend_today), Modifier.fillMaxWidth(), color = t.ink,
                     style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
             }
         }
@@ -84,13 +84,13 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(timeline.axisStart.toJavaLocalDate().format(dateFormat), color = t.muted, style = MaterialTheme.typography.labelSmall)
-                Text(stringResource(R.string.timeline_start), color = t.muted, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(Res.string.timeline_start), color = t.muted, style = MaterialTheme.typography.labelSmall)
             }
             if (bracket != null) Column(Modifier.weight(1.4f)) {
                 Text(formatPredictionRange(bracket.start, bracket.endInclusive, timeline.today, locale), Modifier.fillMaxWidth(),
                     color = t.muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
                 Text(stringResource(if (timeline.bracketKind == BracketKind.SCHEDULED_BREAK)
-                    R.string.timeline_scheduled_break else R.string.timeline_likely), Modifier.fillMaxWidth(), color = t.muted,
+                    Res.string.timeline_scheduled_break else Res.string.timeline_likely), Modifier.fillMaxWidth(), color = t.muted,
                     style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
             }
         }

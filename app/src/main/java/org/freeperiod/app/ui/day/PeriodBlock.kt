@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -9,11 +10,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.FpShapes
 import org.freeperiod.app.ui.theme.LocalDaylight
 
@@ -26,10 +26,10 @@ internal fun PeriodBlock(started: Boolean, ended: Boolean, showEnd: Boolean, sta
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(14.dp).background(t.accent.periodFill, CircleShape).border(1.dp, t.accent.periodBorder, CircleShape))
-                Text(stringResource(R.string.day_period_heading), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.day_period_heading), style = MaterialTheme.typography.titleMedium)
             }
-            PeriodToggle(stringResource(R.string.period_start_day), started, startEnabled, onStart)
-            if (showEnd) PeriodToggle(stringResource(R.string.period_end_day), ended, endEnabled, onEnd)
+            PeriodToggle(stringResource(Res.string.period_start_day), started, startEnabled, onStart)
+            if (showEnd) PeriodToggle(stringResource(Res.string.period_end_day), ended, endEnabled, onEnd)
         }
     }
 }

@@ -109,7 +109,8 @@ The full local gate (tests, screenshot comparison, lint, release builds, `INTERN
 
 - Bugs and ideas: [GitHub issues](https://github.com/pavoras/freeperiod/issues), or e-mail support@jaysay.it.
 - The in-app "Send feedback" opens your mail app with a draft you can read first; it never attaches your entries.
-- Translations: the app texts live in `app/src/main/res/values*/strings.xml`; `py -I tools/translation-check.py <lang>`
+- Translations: the app texts live in `shared/src/commonMain/composeResources/values*/strings.xml`
+  (notification and lock-screen texts: `app/src/main/res/values*/strings.xml`); `py -I tools/translation-check.py <lang>`
   checks a translation offline (keys, placeholders, plurals).
 
 ## Licence

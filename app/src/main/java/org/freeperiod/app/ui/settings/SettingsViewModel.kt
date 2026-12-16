@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -7,7 +9,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
-import org.freeperiod.app.R
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.ThemeMode
 import org.freeperiod.app.data.Repository
@@ -25,7 +26,7 @@ data class SettingsUiState(
     val accent: Accent = Accent.CORAL,
     val loading: Boolean = true,
     val writing: Boolean = false,
-    val message: Int? = null,
+    val message: StringResource? = null,
     val device: AppSettings = AppSettings(),
     val lockCanEnable: Boolean = false,
     /** Median of the recent logged cycles, as the prediction uses it; null until one full cycle exists. */
@@ -47,7 +48,7 @@ class SettingsViewModel(private val repository: Repository, private val settings
                     device = device, lockCanEnable = canLock(),
                     measuredCycleLength = lengths.takeIf { it.isNotEmpty() }?.let { Stats.median(it.takeLast(6)).roundToInt() },
                     measuredCycles = lengths.size)
-            }.catch { mutableState.update { it.copy(loading = false, message = R.string.error_storage) } }
+            }.catch { mutableState.update { it.copy(loading = false, message = Res.string.error_storage) } }
                 .collect { value -> mutableState.update { value.copy(writing = it.writing, message = it.message) } }
         }
     }
@@ -73,7 +74,7 @@ class SettingsViewModel(private val repository: Repository, private val settings
     fun setExplicitNotifications(enabled: Boolean): Job = enqueue { settings.update { it.copy(explicitNotifications = enabled) } }
     fun setLockEnabled(enabled: Boolean): Job = enqueue {
         if (enabled && !canLock()) {
-            mutableState.update { it.copy(message = R.string.lock_unavailable) }
+            mutableState.update { it.copy(message = Res.string.lock_unavailable) }
         } else settings.update { it.copy(lockEnabled = enabled) }
     }
     fun setLockTimeout(timeout: LockTimeout): Job = enqueue { settings.update { it.copy(lockTimeout = timeout) } }
@@ -83,7 +84,7 @@ class SettingsViewModel(private val repository: Repository, private val settings
             settings = BackupSettings(null, false)))
         // Deleting everything also forgets the automatic-backup folder and password.
         autoBackupOff()
-        mutableState.update { it.copy(message = R.string.data_deleted) }
+        mutableState.update { it.copy(message = Res.string.data_deleted) }
     }
 
     private fun enqueue(action: suspend () -> Unit): Job {
@@ -93,7 +94,7 @@ class SettingsViewModel(private val repository: Repository, private val settings
             mutableState.update { it.copy(writing = true, message = null) }
             try { action() }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { mutableState.update { it.copy(message = R.string.error_storage) } }
+            catch (_: Exception) { mutableState.update { it.copy(message = Res.string.error_storage) } }
             finally { mutableState.update { it.copy(writing = false) } }
         }.also { pending = it }
     }
