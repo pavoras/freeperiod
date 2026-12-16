@@ -1,9 +1,9 @@
 package org.freeperiod.app.ui.today
 
 import org.freeperiod.shared.format.AndroidFormats
-import android.content.Context
-import android.content.res.Configuration
-import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.junit4.createComposeRule
+import org.freeperiod.app.ui.composedText
+import org.junit.Rule
 import java.util.Locale
 import kotlinx.datetime.LocalDate
 import org.freeperiod.engine.*
@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TimelineDescriptionTest {
+    @get:Rule val compose = createComposeRule()
     private fun date(value: String) = LocalDate.parse(value)
     private val today = date("2026-04-12")
     private val timeline = CycleTimeline(date("2026-04-10"), date("2026-05-09"), today,
@@ -45,9 +46,6 @@ class TimelineDescriptionTest {
             describe(timeline.copy(expectedPeriodRest = null, bracket = null, bracketKind = null), Locale.US))
     }
 
-    private fun describe(value: CycleTimeline, locale: Locale): String {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale) })
-        return timelineDescription(value, localized, AndroidFormats(locale))
-    }
+    private fun describe(value: CycleTimeline, locale: Locale): String =
+        compose.composedText(locale) { timelineDescription(value, AndroidFormats(locale)) }
 }

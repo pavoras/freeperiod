@@ -13,17 +13,6 @@ import org.freeperiod.app.backup.AutoBackupInterval
 import org.freeperiod.app.backup.BackupPassword
 import org.freeperiod.app.data.SettingsStore
 
-data class AutoBackupUiState(
-    val on: Boolean = false,
-    val folderName: String? = null,
-    val interval: AutoBackupInterval = AutoBackupInterval.WEEKLY,
-    val last: LocalDate? = null,
-    val failed: Boolean = false,
-    val busy: Boolean = false,
-    val message: StringResource? = null,
-    val error: Boolean = false,
-)
-
 class AutoBackupViewModel(private val backup: AutoBackup, settings: SettingsStore) : ViewModel() {
     private val local = MutableStateFlow(AutoBackupUiState())
     val state = combine(settings.settings, local) { device, ui ->

@@ -19,10 +19,6 @@ import org.freeperiod.engine.*
 import org.freeperiod.engine.backup.BackupData
 import org.freeperiod.engine.backup.BackupSettings
 
-private const val PAIN_DIARY_DAILY = "${PAIN_DIARY}daily"
-
-data class TrackingSettingsState(val data: BackupData = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false)), val loading: Boolean = true, val error: Boolean = false)
-
 class TrackingSettingsViewModel(private val repository: Repository) : ViewModel() {
     private val mutable = MutableStateFlow(TrackingSettingsState())
     val state = mutable.asStateFlow()

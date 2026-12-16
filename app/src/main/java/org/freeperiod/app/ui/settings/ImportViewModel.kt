@@ -21,22 +21,6 @@ import org.freeperiod.engine.Period
 import org.freeperiod.engine.DayLog
 import org.freeperiod.engine.importing.*
 
-data class ImportUiState(
-    val periods: List<Period> = emptyList(),
-    val formats: List<CsvDateFormat> = emptyList(),
-    val busy: Boolean = false,
-    val error: StringResource? = null,
-    val imported: Int? = null,
-    val skipped: Int = 0,
-    val dayLogs: List<DayLog> = emptyList(),
-    /** A Flo ZIP was chosen and needs the password from Flo's e-mail. */
-    val floPassword: Boolean = false,
-    /** A note on what the chosen file leaves out (shown with the preview). */
-    val notice: StringResource? = null,
-    /** Entries from another app keep what is already logged instead of replacing it. */
-    val merges: Boolean = false,
-)
-
 class ImportViewModel(private val repository: Repository, private val io: DocumentIo,
     private val clock: () -> LocalDate, private val databases: AppDatabaseReader? = null) : ViewModel() {
     private val mutable = MutableStateFlow(ImportUiState())

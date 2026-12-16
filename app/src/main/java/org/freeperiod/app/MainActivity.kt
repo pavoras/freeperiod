@@ -1,5 +1,8 @@
 package org.freeperiod.app
 
+import org.freeperiod.app.ui.settings.AndroidFeedbackMail
+import org.freeperiod.app.ui.settings.LocalFeedbackMail
+import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -77,6 +80,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        val feedbackMail = AndroidFeedbackMail(this)
         setContent {
             val settings = deviceSettings
             val locked by appLock.locked.collectAsStateWithLifecycle()
@@ -91,7 +95,9 @@ class MainActivity : FragmentActivity() {
                 settings?.let {
                     if (it.lockEnabled && locked) LockedScreen(::authenticate, unlockMessage)
                     else navigationState.SaveableStateProvider("app-navigation") {
-                        AppNav(container, todayViewModel, it.onboardingDone)
+                        CompositionLocalProvider(LocalFeedbackMail provides feedbackMail) {
+                            AppNav(container, todayViewModel, it.onboardingDone)
+                        }
                     }
                 }
             }

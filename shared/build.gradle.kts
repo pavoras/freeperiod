@@ -52,6 +52,9 @@ kotlin {
             api(libs.jb.lifecycle.runtime.compose)
             api(libs.jb.navigation.compose)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
