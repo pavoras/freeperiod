@@ -1,13 +1,11 @@
 package org.freeperiod.app.ui.nav
 
-import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.animation.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -19,13 +17,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
-import java.time.ZonedDateTime
-import java.time.Duration
+import androidx.savedstate.read
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import org.freeperiod.app.AppContainer
-import org.freeperiod.app.R
+import org.freeperiod.app.data.Repository
+import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.shared.BackHandler
 import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.today.TodayHandlers
 import org.freeperiod.app.ui.today.TodayScreen
@@ -36,16 +42,32 @@ import org.freeperiod.app.ui.day.DayEntryActions
 import org.freeperiod.app.ui.day.DayEntrySheet
 import org.freeperiod.app.ui.day.DayEntrySheetFrame
 import org.freeperiod.app.ui.day.DayEntryViewModel
-import org.freeperiod.app.ui.settings.ImportRoute
-import org.freeperiod.app.ui.settings.SettingsRoute
-import org.freeperiod.app.ui.settings.rememberReminderAccess
 import org.freeperiod.app.ui.onboarding.*
 import org.freeperiod.app.dateFromEpochDay
 import org.freeperiod.app.toEpochDay
-import androidx.compose.ui.platform.LocalContext
+
+/** What the navigation graph needs from the platform app. */
+interface AppNavPlatform {
+    val repository: Repository
+    val settings: SettingsStore
+    val clock: () -> LocalDate
+
+    /** Notification permission state for onboarding's reminder options. */
+    @Composable fun reminderAccess(): ReminderPermission
+
+    /** Runs after a day sheet closes; the app may ask for a store rating. */
+    @Composable fun rememberAfterDayLogged(): suspend (LocalDate) -> Unit
+
+    @Composable fun ImportRoute(onRestored: () -> Unit, onBack: () -> Unit)
+
+    @Composable fun SettingsRoute(dayEntryOnly: Boolean, home: Int, onExit: () -> Unit)
+}
+
+/** [openSettings] opens the system notification settings; false when the system has no such screen. */
+class ReminderPermission(val available: Boolean, val request: () -> Unit, val openSettings: () -> Boolean)
 
 @Composable
-fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDone: Boolean) {
+fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboardingDone: Boolean) {
     val scope = rememberCoroutineScope()
     // Recreate the graph when onboarding completes, removing onboarding from back navigation.
     key(onboardingDone) {
@@ -79,9 +101,8 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
                     })
                     val state by model.state.collectAsStateWithLifecycle()
                     ResumeAndMidnightEffect(model::onResume)
-                    val access = rememberReminderAccess(container.notifications)
-                    val context = LocalContext.current
-                    androidx.activity.compose.BackHandler(state.page > 0, onBack = model::back)
+                    val access = container.reminderAccess()
+                    BackHandler(state.page > 0, onBack = model::back)
                     OnboardingScreen(state, OnboardingActions(
                         track = { key, on -> model.setTracked(key, on) },
                         importPeriods = { navigation.navigate("import") },
@@ -89,21 +110,17 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
                         phase = model::setPhase, method = model::setMethod, pillRhythm = model::setPillRhythm, packStart = model::setPackStart,
                         day = model::toggleDay, range = model::markRange, rangeMode = model::setRangeMode, ongoing = model::setOngoing, dismissOngoing = model::dismissOngoingQuestion,
                         length = model::setTypicalLength, unknown = model::setUnknown,
-                        periodReminder = { model.setPeriodReminder(it); if (it) access.requestPermission() },
-                        dailyReminder = { model.setDailyReminder(it); if (it) access.requestPermission() },
-                        methodReminder = { model.setMethodReminder(it); if (it?.enabled == true) access.requestPermission() },
-                        systemSettings = {
-                            try { context.startActivity(access.settingsIntent) }
-                            catch (_: ActivityNotFoundException) { model.systemSettingsUnavailable() }
-                            catch (_: SecurityException) { model.systemSettingsUnavailable() }
-                        }), access.available)
+                        periodReminder = { model.setPeriodReminder(it); if (it) access.request() },
+                        dailyReminder = { model.setDailyReminder(it); if (it) access.request() },
+                        methodReminder = { model.setMethodReminder(it); if (it?.enabled == true) access.request() },
+                        systemSettings = { if (!access.openSettings()) model.systemSettingsUnavailable() }), access.available)
                 }
                 composable("import") { importEntry ->
                     val onboardingEntry = remember(importEntry) { navigation.getBackStackEntry("onboarding") }
                     val model: OnboardingViewModel = viewModel(viewModelStoreOwner = onboardingEntry, factory = viewModelFactory {
                         initializer { OnboardingViewModel(container.repository, container.settings, container.clock, createSavedStateHandle()) }
                     })
-                    ImportRoute(container, onRestored = { model.finishRestoredBackup() }) { navigation.popBackStack() }
+                    container.ImportRoute(onRestored = { model.finishRestoredBackup() }) { navigation.popBackStack() }
                 }
                 composable("today") {
                     val state by todayViewModel.state.collectAsStateWithLifecycle()
@@ -129,13 +146,13 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
                     HistoryScreen(state, onInclude = { id, included -> model.setCycleIncluded(id, included) }, onDismissHint = { model.dismissLongCycleHint(it) },
                         onOpenDay = { navigation.navigate("day/${it.toEpochDay()}") }, top = historyTop)
                 }
-                composable("settings") { SettingsRoute(container, home = settingsHome) }
-                composable("settings/day-entry") { SettingsRoute(container, dayEntryOnly = true) { navigation.popBackStack() } }
+                composable("settings") { container.SettingsRoute(dayEntryOnly = false, home = settingsHome) {} }
+                composable("settings/day-entry") { container.SettingsRoute(dayEntryOnly = true, home = 0) { navigation.popBackStack() } }
                 composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType })) { day ->
                     // One sheet stays open; the arrows slide the next or previous day in from the side they point to.
-                    var shown by rememberSaveable { mutableLongStateOf(requireNotNull(day.arguments).getLong("epochDay")) }
+                    var shown by rememberSaveable { mutableLongStateOf(requireNotNull(day.arguments).read { getLong("epochDay") }) }
                     val dismissals = remember { mutableMapOf<Long, () -> Unit>() }
-                    val context = LocalContext.current
+                    val afterDayLogged = container.rememberAfterDayLogged()
                     Surface(Modifier.fillMaxSize()) {
                         DayEntrySheetFrame({ dismissals[shown]?.invoke() }) {
                             AnimatedContent(shown, transitionSpec = {
@@ -163,7 +180,7 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
                                 )
                                 val dismiss = { scope.launch {
                                     model.awaitWrites(); navigation.popBackStack()
-                                    container.ratingMoments.afterDayLogged(context.findActivity(), date)
+                                    afterDayLogged(date)
                                 }; Unit }
                                 SideEffect { dismissals[epochDay] = dismiss }
                                 DayEntrySheet(state, actions, onDateChange = { selected ->
@@ -180,12 +197,6 @@ fun AppNav(container: AppContainer, todayViewModel: TodayViewModel, onboardingDo
     }
 }
 
-private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
-    is android.app.Activity -> this
-    is android.content.ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 @Composable
 private fun ResumeAndMidnightEffect(onResume: () -> Job) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -196,11 +207,17 @@ private fun ResumeAndMidnightEffect(onResume: () -> Job) {
             while (true) {
                 // Wall-clock time schedules the wake-up; each model calculates dates with
                 // its injected clock, including future-day editability after midnight.
-                val now = ZonedDateTime.now()
-                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-                delay(Duration.between(now, midnight).toMillis().coerceAtLeast(1))
+                delay(millisUntilMidnight().coerceAtLeast(1))
                 refresh().join()
             }
         }
     }
+}
+
+@OptIn(ExperimentalTime::class)
+private fun millisUntilMidnight(): Long {
+    val zone = TimeZone.currentSystemDefault()
+    val now = Clock.System.now()
+    val midnight = now.toLocalDateTime(zone).date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+    return (midnight - now).inWholeMilliseconds
 }

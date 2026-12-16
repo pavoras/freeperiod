@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import org.freeperiod.app.data.AppSettings
 import org.freeperiod.app.lock.*
 import org.freeperiod.app.ui.nav.AppNav
+import org.freeperiod.app.ui.nav.AndroidAppNav
 import org.freeperiod.app.ui.today.TodayViewModel
 
 class MainActivity : FragmentActivity() {
@@ -81,6 +82,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         val feedbackMail = AndroidFeedbackMail(this)
+        val appNav = AndroidAppNav(container)
         setContent {
             val settings = deviceSettings
             val locked by appLock.locked.collectAsStateWithLifecycle()
@@ -96,7 +98,7 @@ class MainActivity : FragmentActivity() {
                     if (it.lockEnabled && locked) LockedScreen(::authenticate, unlockMessage)
                     else navigationState.SaveableStateProvider("app-navigation") {
                         CompositionLocalProvider(LocalFeedbackMail provides feedbackMail) {
-                            AppNav(container, todayViewModel, it.onboardingDone)
+                            AppNav(appNav, todayViewModel, it.onboardingDone)
                         }
                     }
                 }
