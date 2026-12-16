@@ -2,8 +2,9 @@ package org.freeperiod.app.ui.onboarding
 
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.StringResource
-import org.freeperiod.shared.getString
-import android.os.Bundle
+import androidx.savedstate.SavedState
+import androidx.savedstate.read
+import androidx.savedstate.savedState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,7 +30,7 @@ import org.freeperiod.engine.*
 class OnboardingViewModel(private val repository: Repository, private val settings: SettingsStore,
     private val clock: () -> LocalDate, private val savedState: SavedStateHandle) : ViewModel() {
     constructor(repository: Repository, settings: SettingsStore, clock: () -> LocalDate) : this(repository, settings, clock, SavedStateHandle())
-    private val mutableState = MutableStateFlow(restoreOnboarding(savedState["draft"], clock()))
+    private val mutableState = MutableStateFlow(restoreOnboarding(savedState.get<SavedState>("draft"), clock()))
     val state = mutableState.asStateFlow()
     init { viewModelScope.launch { repository.periods.collect { periods -> change { it.copy(existingPeriods = periods) } } } }
     private fun change(transform: (OnboardingUiState) -> OnboardingUiState) {
@@ -137,30 +138,34 @@ class OnboardingViewModel(private val repository: Repository, private val settin
         finally { change { it.copy(busy = false) } }
     }
 }
-private fun OnboardingUiState.savedDraft() = Bundle().apply {
+// The keys and value types are the ones the Android Bundle draft has always used, so a draft saved before an
+// update restores after it.
+private fun OnboardingUiState.savedDraft() = savedState {
     putInt("page", page); putLongArray("days", selectedDays.map { it.toEpochDay() }.toLongArray())
     putString("phase", phase.name); putString("method", method.name)
     putString("active", pillActive); putString("break", pillBreak); putString("pack", packStart)
     putString("length", typicalLength); putBoolean("unknown", unknown)
     putBoolean("periodReminder", periodReminder); putBoolean("dailyReminder", dailyReminder)
-    putString("methodReminder", methodReminder?.let { Json.encodeToString(it) })
+    methodReminder?.let { putString("methodReminder", Json.encodeToString(it)) } ?: putNull("methodReminder")
     ongoing?.let { putBoolean("ongoing", it) }; putBoolean("askOngoing", askOngoing)
     putBoolean("rangeMode", rangeMode); rangeStart?.let { putLong("rangeStart", it.toEpochDay()) }
     putBoolean("committed", periodsCommitted); putInt("skipped", skippedPeriods)
     putStringArray("tracked", tracked.toTypedArray())
 }
-private fun restoreOnboarding(bundle: Bundle?, today: LocalDate): OnboardingUiState {
-    if (bundle == null) return OnboardingUiState(today = today)
-    return OnboardingUiState(page = bundle.getInt("page"), today = today,
-        selectedDays = (bundle.getLongArray("days") ?: longArrayOf()).map(::dateFromEpochDay).toSet(),
-        phase = LifePhase.valueOf(bundle.getString("phase") ?: LifePhase.REGULAR.name),
-        method = Method.valueOf(bundle.getString("method") ?: Method.NONE.name),
-        pillActive = bundle.getString("active").orEmpty(), pillBreak = bundle.getString("break").orEmpty(), packStart = bundle.getString("pack").orEmpty(),
-        typicalLength = bundle.getString("length").orEmpty(), unknown = bundle.getBoolean("unknown"),
-        periodReminder = bundle.getBoolean("periodReminder"), dailyReminder = bundle.getBoolean("dailyReminder"),
-        methodReminder = bundle.getString("methodReminder")?.let { Json.decodeFromString<Reminder>(it) },
-        ongoing = if (bundle.containsKey("ongoing")) bundle.getBoolean("ongoing") else null, askOngoing = bundle.getBoolean("askOngoing"),
-        rangeMode = bundle.getBoolean("rangeMode"), rangeStart = if (bundle.containsKey("rangeStart")) dateFromEpochDay(bundle.getLong("rangeStart")) else null,
-        periodsCommitted = bundle.getBoolean("committed"), skippedPeriods = bundle.getInt("skipped"),
-        tracked = bundle.getStringArray("tracked")?.toSet() ?: OnboardingUiState(today = today).tracked)
+private fun restoreOnboarding(draft: SavedState?, today: LocalDate): OnboardingUiState {
+    if (draft == null) return OnboardingUiState(today = today)
+    return draft.read {
+        OnboardingUiState(page = getIntOrNull("page") ?: 0, today = today,
+            selectedDays = (getLongArrayOrNull("days") ?: longArrayOf()).map(::dateFromEpochDay).toSet(),
+            phase = LifePhase.valueOf(getStringOrNull("phase") ?: LifePhase.REGULAR.name),
+            method = Method.valueOf(getStringOrNull("method") ?: Method.NONE.name),
+            pillActive = getStringOrNull("active").orEmpty(), pillBreak = getStringOrNull("break").orEmpty(), packStart = getStringOrNull("pack").orEmpty(),
+            typicalLength = getStringOrNull("length").orEmpty(), unknown = getBooleanOrNull("unknown") ?: false,
+            periodReminder = getBooleanOrNull("periodReminder") ?: false, dailyReminder = getBooleanOrNull("dailyReminder") ?: false,
+            methodReminder = getStringOrNull("methodReminder")?.let { Json.decodeFromString<Reminder>(it) },
+            ongoing = if (contains("ongoing")) getBooleanOrNull("ongoing") else null, askOngoing = getBooleanOrNull("askOngoing") ?: false,
+            rangeMode = getBooleanOrNull("rangeMode") ?: false, rangeStart = if (contains("rangeStart")) getLongOrNull("rangeStart")?.let(::dateFromEpochDay) else null,
+            periodsCommitted = getBooleanOrNull("committed") ?: false, skippedPeriods = getIntOrNull("skipped") ?: 0,
+            tracked = getStringArrayOrNull("tracked")?.toSet() ?: OnboardingUiState(today = today).tracked)
+    }
 }

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -39,6 +40,7 @@ kotlin {
             dependencies {
                 api(libs.room.runtime)
                 api(libs.datastore.preferences)
+                implementation(libs.kotlinx.serialization.json)
             }
         }
         commonMain.dependencies {
