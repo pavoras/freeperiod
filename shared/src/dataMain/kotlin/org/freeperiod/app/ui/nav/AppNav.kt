@@ -29,8 +29,9 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import org.freeperiod.app.data.Repository
-import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.app.ui.settings.ImportRoute
+import org.freeperiod.app.ui.settings.SettingsPlatform
+import org.freeperiod.app.ui.settings.SettingsRoute
 import org.freeperiod.shared.BackHandler
 import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.today.TodayHandlers
@@ -47,24 +48,10 @@ import org.freeperiod.app.dateFromEpochDay
 import org.freeperiod.app.toEpochDay
 
 /** What the navigation graph needs from the platform app. */
-interface AppNavPlatform {
-    val repository: Repository
-    val settings: SettingsStore
-    val clock: () -> LocalDate
-
-    /** Notification permission state for onboarding's reminder options. */
-    @Composable fun reminderAccess(): ReminderPermission
-
+interface AppNavPlatform : SettingsPlatform {
     /** Runs after a day sheet closes; the app may ask for a store rating. */
     @Composable fun rememberAfterDayLogged(): suspend (LocalDate) -> Unit
-
-    @Composable fun ImportRoute(onRestored: () -> Unit, onBack: () -> Unit)
-
-    @Composable fun SettingsRoute(dayEntryOnly: Boolean, home: Int, onExit: () -> Unit)
 }
-
-/** [openSettings] opens the system notification settings; false when the system has no such screen. */
-class ReminderPermission(val available: Boolean, val request: () -> Unit, val openSettings: () -> Boolean)
 
 @Composable
 fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboardingDone: Boolean) {
@@ -120,7 +107,7 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                     val model: OnboardingViewModel = viewModel(viewModelStoreOwner = onboardingEntry, factory = viewModelFactory {
                         initializer { OnboardingViewModel(container.repository, container.settings, container.clock, createSavedStateHandle()) }
                     })
-                    container.ImportRoute(onRestored = { model.finishRestoredBackup() }) { navigation.popBackStack() }
+                    ImportRoute(container, onRestored = { model.finishRestoredBackup() }) { navigation.popBackStack() }
                 }
                 composable("today") {
                     val state by todayViewModel.state.collectAsStateWithLifecycle()
@@ -146,8 +133,8 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                     HistoryScreen(state, onInclude = { id, included -> model.setCycleIncluded(id, included) }, onDismissHint = { model.dismissLongCycleHint(it) },
                         onOpenDay = { navigation.navigate("day/${it.toEpochDay()}") }, top = historyTop)
                 }
-                composable("settings") { container.SettingsRoute(dayEntryOnly = false, home = settingsHome) {} }
-                composable("settings/day-entry") { container.SettingsRoute(dayEntryOnly = true, home = 0) { navigation.popBackStack() } }
+                composable("settings") { SettingsRoute(container, dayEntryOnly = false, home = settingsHome) {} }
+                composable("settings/day-entry") { SettingsRoute(container, dayEntryOnly = true, home = 0) { navigation.popBackStack() } }
                 composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType })) { day ->
                     // One sheet stays open; the arrows slide the next or previous day in from the side they point to.
                     var shown by rememberSaveable { mutableLongStateOf(requireNotNull(day.arguments).read { getLong("epochDay") }) }

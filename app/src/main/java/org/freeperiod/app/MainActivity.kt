@@ -82,7 +82,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         val feedbackMail = AndroidFeedbackMail(this)
-        val appNav = AndroidAppNav(container)
+        val appNav = AndroidAppNav(container, applicationContext)
         setContent {
             val settings = deviceSettings
             val locked by appLock.locked.collectAsStateWithLifecycle()

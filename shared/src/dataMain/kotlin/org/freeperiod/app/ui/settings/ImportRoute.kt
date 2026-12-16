@@ -1,10 +1,6 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
-import android.content.ActivityNotFoundException
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,38 +8,35 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
-import org.freeperiod.app.AppContainer
+import org.freeperiod.shared.BackHandler
+import org.freeperiod.shared.rememberOpenDocument
 
 /** Both entry points share the same preview and the existing authenticated restore flow. */
 @Composable
-fun ImportRoute(container: AppContainer, onRestored: () -> Unit = {}, start: ImportStart? = null, onBack: () -> Unit) {
+fun ImportRoute(container: SettingsPlatform, onRestored: () -> Unit = {}, start: ImportStart? = null, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val model: ImportViewModel = viewModel(key = "csv-import", factory = viewModelFactory {
-        initializer { ImportViewModel(container.repository, container.backupIo, container.clock, container.appDatabaseReader) }
+        initializer { ImportViewModel(container.repository, container.documentIo, container.clock, container.appDatabases) }
     })
     val backup: BackupViewModel = viewModel(key = "import-backup", factory = viewModelFactory {
-        initializer { BackupViewModel(container.repository, container.backupIo, container.clock) }
+        initializer { BackupViewModel(container.repository, container.documentIo, container.clock) }
     })
     val state by model.state.collectAsStateWithLifecycle()
     val recovery by backup.state.collectAsStateWithLifecycle()
     var restoring by rememberSaveable { mutableStateOf(false) }
     // Opened from the backup page for one kind of file: cancelling that picker goes straight back there.
-    val csv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+    val csv = rememberOpenDocument {
         if (it == null && start != null) onBack() else model.read(it)
     }
-    val app = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+    val app = rememberOpenDocument {
         if (it == null && start != null) onBack() else model.readApp(it)
     }
     val launchCsv = {
-        try { csv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")) }
-        catch (_: ActivityNotFoundException) { model.documentUnavailable() }
-        catch (_: SecurityException) { model.documentUnavailable() }
+        if (!csv(listOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))) model.documentUnavailable()
     }
     val launchApp = {
-        try { app.launch(arrayOf("application/zip", "application/json", "application/vnd.sqlite3", "application/x-sqlite3",
-            "application/octet-stream", "*/*")) }
-        catch (_: ActivityNotFoundException) { model.documentUnavailable() }
-        catch (_: SecurityException) { model.documentUnavailable() }
+        if (!app(listOf("application/zip", "application/json", "application/vnd.sqlite3", "application/x-sqlite3",
+            "application/octet-stream", "*/*"))) model.documentUnavailable()
     }
     var started by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(start) {
@@ -52,15 +45,13 @@ fun ImportRoute(container: AppContainer, onRestored: () -> Unit = {}, start: Imp
         if (start == ImportStart.CSV) launchCsv() else launchApp()
     }
     // "Backup" opens the file picker at once; cancelling it returns to the import choices.
-    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+    val restore = rememberOpenDocument {
         backup.restoreDocument(it)
         if (it == null) restoring = false
     }
     LaunchedEffect(backup) {
         backup.documents.collect { request ->
-            if (request == DocumentRequest.Open) try { restore.launch(arrayOf("application/octet-stream", "*/*")) }
-            catch (_: ActivityNotFoundException) { backup.documentLaunchFailed() }
-            catch (_: SecurityException) { backup.documentLaunchFailed() }
+            if (request == DocumentRequest.Open && !restore(listOf("application/octet-stream", "*/*"))) backup.documentLaunchFailed()
         }
     }
     val closeRestore = { backup.cancelRestore(); restoring = false }

@@ -1,16 +1,6 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
-import org.freeperiod.shared.getString
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -18,18 +8,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.datetime.LocalTime
-import org.freeperiod.app.AppContainer
-import org.freeperiod.app.summary.SummaryPdf
 import org.freeperiod.app.summary.summaryRows
 import org.freeperiod.engine.summary
-import org.freeperiod.app.lock.lockAvailable
+import org.freeperiod.shared.BackHandler
+import org.freeperiod.shared.appLanguageSettingAvailable
+import org.freeperiod.shared.appVersion
+import org.freeperiod.shared.rememberCreateDocument
+import org.freeperiod.shared.rememberExternalPages
+import org.freeperiod.shared.rememberOpenDocument
+import org.freeperiod.shared.rememberOpenFolder
+import org.freeperiod.shared.rememberText
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -37,14 +31,13 @@ import kotlinx.serialization.json.Json
 private enum class SettingsPage { MAIN, APPEARANCE, BACKUP, PRIVACY, ABOUT, SUPPORT, SITUATION, REMINDERS, REMINDER_EDITOR, DAY_ENTRY, IMPORT, SUMMARY }
 
 @Composable
-fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: Int = 0, onExit: () -> Unit = {}) {
-    val context = LocalContext.current
-    val appContext = context.applicationContext
+fun SettingsRoute(container: SettingsPlatform, dayEntryOnly: Boolean = false, home: Int = 0, onExit: () -> Unit = {}) {
+    val text = rememberText()
     val model: SettingsViewModel = viewModel(factory = viewModelFactory {
-        initializer { SettingsViewModel(container.repository, container.settings, { lockAvailable(appContext) }) { container.autoBackup.turnOff() } }
+        initializer { SettingsViewModel(container.repository, container.settings, { container.lockAvailable() }) { container.autoBackup.turnOff() } }
     })
     val backup: BackupViewModel = viewModel(factory = viewModelFactory {
-        initializer { BackupViewModel(container.repository, container.backupIo, container.clock) }
+        initializer { BackupViewModel(container.repository, container.documentIo, container.clock) }
     })
     val auto: AutoBackupViewModel = viewModel(factory = viewModelFactory {
         initializer { AutoBackupViewModel(container.autoBackup, container.settings) }
@@ -59,16 +52,16 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
     fun editReminder(value: org.freeperiod.engine.Reminder) { editingReminderJson = Json.encodeToString(value) }
     val settings by model.state.collectAsStateWithLifecycle()
     val recovery by backup.state.collectAsStateWithLifecycle()
-    val support by container.supporter.state.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
-    val reminderAccess = rememberReminderAccess(container.notifications)
+    val support by container.support.collectAsStateWithLifecycle()
+    val buySupport = container.rememberBuySupport()
+    val reminderAccess = container.reminderAccess()
     // Opened from the day entry: only Customize day entry, and back returns there.
     var page by rememberSaveable { mutableStateOf(if (dayEntryOnly) SettingsPage.DAY_ENTRY else SettingsPage.MAIN) }
     var importStart by rememberSaveable { mutableStateOf<ImportStart?>(null) }
     var externalError by remember { mutableStateOf(false) }
     val back = { if (dayEntryOnly && page == SettingsPage.DAY_ENTRY) onExit() else page = when (page) { SettingsPage.REMINDER_EDITOR -> SettingsPage.REMINDERS; SettingsPage.IMPORT -> SettingsPage.BACKUP; else -> SettingsPage.MAIN }; backup.cancelRestore() }
     fun saveReminder(value: org.freeperiod.engine.Reminder) {
-        if (value.enabled && trackingState.data.reminders.none { it.enabled }) reminderAccess.requestPermission()
+        if (value.enabled && trackingState.data.reminders.none { it.enabled }) reminderAccess.request()
         tracking.reminder(value)
     }
     BackHandler(page != SettingsPage.MAIN || dayEntryOnly, onBack = back)
@@ -77,41 +70,34 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
     LaunchedEffect(home) {
         if (home != homeSeen) { homeSeen = home; page = SettingsPage.MAIN; backup.cancelRestore() }
     }
-    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { backup.createdDocument(it) }
-    val createCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { backup.createdDocument(it) }
-    val createPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { backup.createdDocument(it) }
-    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { backup.restoreDocument(it) }
-    val chooseFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { auto.folderChosen(it?.toString()) }
+    val createBackup = rememberCreateDocument("application/octet-stream") { backup.createdDocument(it) }
+    val createCsv = rememberCreateDocument("text/csv") { backup.createdDocument(it) }
+    val createPdf = rememberCreateDocument("application/pdf") { backup.createdDocument(it) }
+    val openBackup = rememberOpenDocument { backup.restoreDocument(it) }
+    val chooseFolder = rememberOpenFolder { auto.folderChosen(it) }
     LaunchedEffect(auto) {
-        auto.folderRequests.collect {
-            try { chooseFolder.launch(null) }
-            catch (_: ActivityNotFoundException) { auto.folderChosen(null) }
-            catch (_: SecurityException) { auto.folderChosen(null) }
-        }
+        auto.folderRequests.collect { if (!chooseFolder()) auto.folderChosen(null) }
     }
     LaunchedEffect(backup) {
         backup.documents.collect { request ->
-            try {
-                when (request) {
-                    DocumentRequest.Open -> openBackup.launch(arrayOf("application/octet-stream", "*/*"))
-                    is DocumentRequest.Create -> when (request.mime) {
-                        "text/csv" -> createCsv.launch(request.filename)
-                        "application/pdf" -> createPdf.launch(request.filename)
-                        else -> createBackup.launch(request.filename)
-                    }
+            val launched = when (request) {
+                DocumentRequest.Open -> openBackup(listOf("application/octet-stream", "*/*"))
+                is DocumentRequest.Create -> when (request.mime) {
+                    "text/csv" -> createCsv(request.filename)
+                    "application/pdf" -> createPdf(request.filename)
+                    else -> createBackup(request.filename)
                 }
-            } catch (_: ActivityNotFoundException) { backup.documentLaunchFailed() }
-            catch (_: SecurityException) { backup.documentLaunchFailed() }
+            }
+            if (!launched) backup.documentLaunchFailed()
         }
     }
-    fun openExternal(intent: Intent) {
+    val pages = rememberExternalPages()
+    fun openExternal(open: () -> Boolean) {
         externalError = false
-        try { context.startActivity(intent) }
-        catch (_: ActivityNotFoundException) { externalError = true }
-        catch (_: SecurityException) { externalError = true }
+        externalError = !open()
     }
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    val summaryPdf = container.rememberSummaryPdf()
+    val version = appVersion()
     Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
         Column {
             if (trackingState.error) Text(stringResource(Res.string.error_storage))
@@ -125,30 +111,28 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                         situation = { page = SettingsPage.SITUATION }, reminders = { page = SettingsPage.REMINDERS },
                         dayEntry = { page = SettingsPage.DAY_ENTRY },
                         appearance = { page = SettingsPage.APPEARANCE }, language = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                openExternal(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${context.packageName}")))
-                            }
+                            if (appLanguageSettingAvailable()) openExternal(pages::openLanguageSettings)
                         }, backup = { page = SettingsPage.BACKUP }, csv = { backup.exportCsv() }, summary = { page = SettingsPage.SUMMARY },
                         privacy = { page = SettingsPage.PRIVACY }, about = { page = SettingsPage.ABOUT },
                         support = { page = SettingsPage.SUPPORT }, deleteAll = { model.deleteAllData() },
                         lockEnabled = { model.setLockEnabled(it) }, lockTimeout = { model.setLockTimeout(it) }),
                         recovery.busy || recovery.awaitingDocument, support)
                     // Earlier purchases count on every phone; Play needs a moment, so ask whenever Settings opens.
-                    LaunchedEffect(Unit) { container.supporter.refresh() }
+                    LaunchedEffect(Unit) { container.refreshSupport() }
                 } }
                 SettingsPage.SITUATION -> SituationScreen(trackingState.data.situation, container.clock(), { tracking.situation(it) }, back,
                     onOfferReminder = { editReminder(it); page = SettingsPage.REMINDER_EDITOR },
                     extras = TrackingExtras(optionalCategories.filter { field ->
                             trackingState.data.overrides.any { it.key == "category:$field" && !it.hidden } }.toSet(),
                         { field, show -> tracking.showCategory(field, show) },
-                        { on, hide -> tracking.painDiary(on, painDiaryCategories({ context.getString(it) }), hide) }))
+                        { on, hide -> tracking.painDiary(on, painDiaryCategories(text), hide) }))
                 SettingsPage.REMINDERS -> RemindersScreen(trackingState.data.reminders, ::saveReminder,
                     { editReminder(it); page = SettingsPage.REMINDER_EDITOR }, {
                         editReminder(org.freeperiod.engine.Reminder(0, org.freeperiod.engine.ReminderKind.CUSTOM, null,
                             org.freeperiod.engine.Recurrence.Daily, LocalTime(20, 0), false))
                         page = SettingsPage.REMINDER_EDITOR
                     }, { tracking.deleteReminder(it) }, back, settings.device.explicitNotifications, { model.setExplicitNotifications(it) },
-                    reminderAccess.available, { openExternal(reminderAccess.settingsIntent) })
+                    reminderAccess.available, { openExternal(reminderAccess.openSettings) })
                 SettingsPage.REMINDER_EDITOR -> editingReminder?.let {
                     ReminderEditor(it, container.clock(), { value -> saveReminder(value); page = SettingsPage.REMINDERS }, back)
                 } ?: RemindersScreen(trackingState.data.reminders, ::saveReminder, {}, {}, {}, back)
@@ -156,7 +140,7 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                     { key, hidden, order -> tracking.override(key, hidden, order) }, { tracking.reorder(it) },
                     { tracking.category(it) }, { tracking.archive(it) },
                     { name, icon, category, field -> tracking.item(name, icon, category, field,
-                        context.getString(org.freeperiod.app.ui.day.builtInCategories.find { it.key == field }?.label ?: Res.string.entry_tags)) },
+                        text(org.freeperiod.app.ui.day.builtInCategories.find { it.key == field }?.label ?: Res.string.entry_tags)) },
                     onRestore = { tracking.restore(it) }, onAppearance = { tracking.appearance(it) },
                     onEditItem = { tracking.editItem(it) }, onDeleteItem = { tracking.deleteItem(it) },
                     archive = ArchiveActions({ tracking.deleteCategory(it) }, { tracking.restoreItem(it) },
@@ -172,14 +156,14 @@ fun SettingsRoute(container: AppContainer, dayEntryOnly: Boolean = false, home: 
                 SettingsPage.SUMMARY -> SummaryScreen(recovery.busy || recovery.awaitingDocument, recovery.message, recovery.error, { months, notes ->
                     backup.exportSummary(months) { data, from, to ->
                         val facts = summary(data.periods, data.dayLogs, from, to)
-                        SummaryPdf.render(facts, summaryRows(facts, data, { context.getString(it) }, notes), { context.getString(it) }, to, locale)
+                        summaryPdf(facts, summaryRows(facts, data, text, notes), to)
                     }
                 }, back)
-                SettingsPage.PRIVACY -> PrivacyScreen(back, { openExternal(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.PRIVACY_URL))) },
-                    purchases = container.supporter.libraryNotice != null)
-                SettingsPage.ABOUT -> AboutScreen(version, back, { openExternal(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SOURCE_URL))) },
-                    container.supporter.libraryNotice)
-                SettingsPage.SUPPORT -> SupportScreen(support, back) { id -> activity?.let { container.supporter.buy(it, id) } }
+                SettingsPage.PRIVACY -> PrivacyScreen(back, { openExternal { pages.openUrl(AppLinks.PRIVACY_URL) } },
+                    purchases = container.libraryNotice != null)
+                SettingsPage.ABOUT -> AboutScreen(version, back, { openExternal { pages.openUrl(AppLinks.SOURCE_URL) } },
+                    container.libraryNotice)
+                SettingsPage.SUPPORT -> SupportScreen(support, back) { id -> buySupport(id) }
             }
         }
     }
