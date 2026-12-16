@@ -1,7 +1,5 @@
 package org.freeperiod.app.data
 
-import androidx.room.withTransaction
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -346,7 +344,7 @@ class Repository(
         }
     }
 
-    suspend fun snapshot(): BackupData = db.withTransaction {
+    suspend fun snapshot(): BackupData = db.transaction {
         BackupData(periods = periodsDao.getAll().map { it.domain() },
             dayLogs = logsDao.getWithTags().map { it.domain() },
             tags = tagsDao.getAll().map { it.domain() }, settings = settingsDao.get().domain(),
@@ -413,15 +411,15 @@ class Repository(
         require(tag.name.isNotBlank() && tag.iconKey.isNotBlank())
         require(tag.categoryId == null || categoriesDao.getAll().any { it.id == tag.categoryId })
         require(tagsDao.getAll().none { it.id != tag.id && it.categoryId == tag.categoryId &&
-            it.name.lowercase(Locale.ROOT) == tag.name.lowercase(Locale.ROOT) })
+            it.name.lowercase() == tag.name.lowercase() })
     }
 
     private suspend fun validateCategory(category: CustomCategory) {
         require(category.name.isNotBlank() && category.iconKey.isNotBlank())
-        require(categoriesDao.getAll().none { it.id != category.id && it.name.lowercase(Locale.ROOT) == category.name.lowercase(Locale.ROOT) })
+        require(categoriesDao.getAll().none { it.id != category.id && it.name.lowercase() == category.name.lowercase() })
     }
 
-    private suspend fun <T> write(block: suspend () -> T): T = writes.withLock { db.withTransaction { block() } }
+    private suspend fun <T> write(block: suspend () -> T): T = writes.withLock { db.transaction { block() } }
 
     private suspend fun <T> periodResult(block: suspend () -> T): Result<T> = try {
         Result.success(block())

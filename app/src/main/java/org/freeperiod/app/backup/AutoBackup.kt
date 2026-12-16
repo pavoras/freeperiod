@@ -17,8 +17,6 @@ import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.engine.backup.BackupCodec
 
-enum class AutoBackupInterval(val days: Long) { DAILY(1), WEEKLY(7) }
-
 /** Folders picked in the system folder picker; access survives restarts until released. */
 interface FolderAccess {
     /** Keeps access and returns the folder's display name. */

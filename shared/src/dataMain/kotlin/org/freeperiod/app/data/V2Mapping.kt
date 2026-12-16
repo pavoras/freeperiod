@@ -1,8 +1,7 @@
 package org.freeperiod.app.data
 
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.toJavaLocalTime
-import kotlinx.datetime.toKotlinLocalTime
+import kotlinx.datetime.LocalTime
 import org.freeperiod.app.data.db.*
 import org.freeperiod.app.dateFromEpochDay
 import org.freeperiod.app.toEpochDay
@@ -22,7 +21,7 @@ internal fun Situation.entity() = SituationEntity(0, phase.name, method.name,
 
 internal fun Reminder.entity(lastDeliveredDate: Long? = null): ReminderEntity {
     val base = ReminderEntity(id = id, kind = kind.name, title = title, recurrenceKind = "DAILY",
-        time = time.toJavaLocalTime().toString(), enabled = enabled, daysBefore = daysBefore, lastDeliveredDate = lastDeliveredDate)
+        time = time.toString(), enabled = enabled, daysBefore = daysBefore, lastDeliveredDate = lastDeliveredDate)
     return when (val rule = recurrence) {
         Recurrence.Daily -> base
         is Recurrence.EveryNDays -> base.copy(recurrenceKind = "EVERY_N_DAYS", recurrenceN = rule.n, anchorEpochDay = rule.anchor.toEpochDay())
@@ -44,5 +43,5 @@ internal fun ReminderEntity.domain(): Reminder {
         else -> error("Unknown recurrence kind")
     }
     return Reminder(id, ReminderKind.valueOf(kind), title, recurrence,
-        java.time.LocalTime.parse(time).toKotlinLocalTime(), enabled, daysBefore)
+        LocalTime.parse(time), enabled, daysBefore)
 }

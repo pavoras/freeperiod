@@ -5,8 +5,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
 }
 
@@ -108,7 +106,7 @@ android {
 
     // Room MigrationTestHelper (Robolectric) reads exported schemas from the app's assets;
     // debug only, never shipped in release.
-    sourceSets["debug"].assets.srcDir("$projectDir/schemas")
+    sourceSets["debug"].assets.srcDir("$rootDir/shared/schemas")
 
     testOptions {
         unitTests {
@@ -132,10 +130,6 @@ kotlin {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 }
 
-room {
-    schemaDirectory("$projectDir/schemas")
-}
-
 dependencies {
     implementation(project(":engine"))
     implementation(project(":shared"))
@@ -151,7 +145,6 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.work.runtime.ktx)
     implementation(libs.biometric)

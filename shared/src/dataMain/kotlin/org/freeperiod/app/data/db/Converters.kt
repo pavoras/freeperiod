@@ -1,7 +1,6 @@
 package org.freeperiod.app.data.db
 
 import androidx.room.TypeConverter
-import java.time.LocalDate
 import org.freeperiod.engine.Appetite
 import org.freeperiod.engine.CycleUse
 import org.freeperiod.engine.Libido
@@ -14,8 +13,6 @@ import org.freeperiod.engine.Symptom
 import org.freeperiod.engine.OvulationTest
 
 class Converters {
-    @TypeConverter fun dateToEpochDay(value: LocalDate?): Long? = value?.toEpochDay()
-    @TypeConverter fun epochDayToDate(value: Long?): LocalDate? = value?.let(LocalDate::ofEpochDay)
     @TypeConverter fun cycleUseToName(value: CycleUse): String = value.name
     @TypeConverter fun nameToCycleUse(value: String): CycleUse = CycleUse.valueOf(value)
     @TypeConverter fun flowToName(value: FlowLevel?): String? = value?.name

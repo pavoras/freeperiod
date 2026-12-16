@@ -3,9 +3,6 @@ package org.freeperiod.app.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-/** Stable names are persisted, never ordinal positions. */
-enum class Accent { CORAL, PLUM, SAGE, OCEAN, OCHRE, INK, FOREST, COBALT, RUST }
-
 data class AccentColors(
     val accent: Color,
     val onAccent: Color,

@@ -5,9 +5,14 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 kotlin {
+    // FreePeriodDatabaseConstructor is an expect object, as Room KMP requires.
+    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
+
     androidTarget {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
     }
@@ -17,7 +22,25 @@ kotlin {
         js { nodejs() }
     }
 
+    // dataMain: Room and DataStore code, shared by Android and iOS. Neither library has a JS variant, so the JS target
+    // that only exists for the common metadata check stays outside it.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("data") {
+                withAndroidTarget()
+                group("ios")
+            }
+        }
+    }
+
     sourceSets {
+        // The template creates dataMain late, so it is configured once it exists.
+        matching { it.name == "dataMain" }.configureEach {
+            dependencies {
+                api(libs.room.runtime)
+                api(libs.datastore.preferences)
+            }
+        }
         commonMain.dependencies {
             implementation(project(":engine"))
             api(libs.compose.mp.runtime)
@@ -37,6 +60,9 @@ kotlin {
             target.binaries.configureEach {
                 freeCompilerArgs += "-Xoverride-konan-properties=osVersionMin.${target.konanTarget.name}=16.0"
             }
+        }
+        sourceSets.iosMain.dependencies {
+            implementation(libs.sqlite.bundled)
         }
     }
 }
@@ -59,4 +85,17 @@ compose.resources {
     publicResClass = true
     packageOfResClass = "org.freeperiod.shared.resources"
     generateResClass = always
+}
+
+// Room: schema 7 and its history; the app's migration tests read these files.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    add("kspAndroid", libs.room.compiler)
+    if (providers.gradleProperty("freeperiod.ios").orNull == "true") {
+        add("kspIosArm64", libs.room.compiler)
+        add("kspIosSimulatorArm64", libs.room.compiler)
+    }
 }
