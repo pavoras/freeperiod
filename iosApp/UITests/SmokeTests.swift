@@ -18,6 +18,8 @@ final class SmokeTests: XCTestCase {
                 tapCenter(of: skip)
             }
         }
+        // The first Today visit shows a one-time "Good to know" dialog.
+        dismissHints(in: app)
         let start = label("Period started", in: app)
         XCTAssertTrue(waitUntil { self.tappable(start, in: app) }, "Today has no Period started button")
         tapCenter(of: start)
@@ -27,9 +29,18 @@ final class SmokeTests: XCTestCase {
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
         app.launch()
+        dismissHints(in: app)
         XCTAssertTrue(waitUntil { self.label("Period ended", in: app).exists }, "The period is gone after the restart")
         XCTAssertFalse(label("Skip", in: app).exists, "Onboarding came back after the restart")
         attachScreenshot("after-restart")
+    }
+
+    private func dismissHints(in app: XCUIApplication) {
+        let gotIt = label("Got it", in: app)
+        if waitUntil(timeout: 10, { self.tappable(gotIt, in: app) }) {
+            tapCenter(of: gotIt)
+            XCTAssertTrue(waitUntil { !gotIt.exists }, "The hint dialog did not close")
+        }
     }
 
     private func label(_ text: String, in app: XCUIApplication) -> XCUIElement {

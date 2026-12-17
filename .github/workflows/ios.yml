@@ -47,7 +47,7 @@ jobs:
       - name: Print test failures and simulator crash reports
         if: failure()
         run: |
-          xcrun xcresulttool get test-results details --path "$RUNNER_TEMP/Smoke.xcresult" 2>&1 | head -c 6000 || true
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Smoke.xcresult" 2>&1 | head -c 6000 || true
           for f in ~/Library/Logs/DiagnosticReports/*.ips; do
             [ -e "$f" ] || continue
             echo "=== $f"
