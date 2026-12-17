@@ -62,4 +62,4 @@ actual fun appVersion(): String =
     remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
 
 @Composable
-actual fun rememberText(): (StringResource) -> String = remember { { runBlocking { getString(it) } } }
+actual fun rememberText(): (StringResource) -> String = remember { { runBlocking { getString(iosResourceEnvironment(), it) } } }

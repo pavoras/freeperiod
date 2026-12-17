@@ -49,6 +49,8 @@ import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.app.ui.theme.ThemeMode
 import org.freeperiod.app.ui.theme.isDark
 import org.freeperiod.app.ui.today.TodayViewModel
+import org.freeperiod.shared.ProvideResourceLocale
+import org.freeperiod.shared.iosResourceEnvironment
 import org.freeperiod.shared.resources.*
 import org.freeperiod.shared.stringResource
 import org.jetbrains.compose.resources.StringResource
@@ -73,7 +75,7 @@ import platform.posix.timespec
 private val container by lazy { IosAppContainer().also { DemoData.seed(it); it.start() } }
 
 /** The Swift entry point: the whole app in one Compose view controller. */
-fun MainViewController(): UIViewController = ComposeUIViewController { IosApp(container) }
+fun MainViewController(): UIViewController = ComposeUIViewController { ProvideResourceLocale { IosApp(container) } }
 
 /**
  * True while the app lock is on; Swift then covers the app with its own window whenever it is not active, so the app
@@ -133,7 +135,7 @@ private fun IosApp(container: IosAppContainer) {
                     unlockMessage = null
                     // The reason shows with Touch ID and the passcode; Face ID shows NSFaceIDUsageDescription.
                     scope.launch {
-                        iosAuthenticate(getString(Res.string.locked_message)) { success ->
+                        iosAuthenticate(getString(iosResourceEnvironment(), Res.string.locked_message)) { success ->
                             if (success) lock.unlock() else unlockMessage = Res.string.lock_auth_error
                         }
                     }
