@@ -14,6 +14,8 @@ import platform.Foundation.NSData
 import platform.Foundation.NSDataWritingAtomic
 import platform.Foundation.NSDataWritingFileProtectionComplete
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileSize
+import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithBytes
 import platform.Foundation.dataWithContentsOfURL
@@ -44,6 +46,10 @@ object IosDocumentIo : DocumentIo {
     override suspend fun read(uri: DocumentUri): ByteArray = withContext(ioDispatcher) {
         val url = (uri as IosDocument).url
         try {
+            // The size first: any file can be picked, and a large one must not be loaded whole.
+            val size = url.path?.let { NSFileManager.defaultManager.attributesOfItemAtPath(it, null)?.get(NSFileSize) as? NSNumber }
+                ?: throw IoException()
+            if (size.unsignedLongLongValue > MAX_DOCUMENT_BYTES.toULong()) throw BackupTooLargeException()
             val data = NSData.dataWithContentsOfURL(url) ?: throw IoException()
             if (data.length > MAX_DOCUMENT_BYTES.toULong()) throw BackupTooLargeException()
             data.toByteArray()

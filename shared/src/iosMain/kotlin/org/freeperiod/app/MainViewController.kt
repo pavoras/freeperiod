@@ -76,8 +76,8 @@ private val container by lazy { IosAppContainer().also { it.start() } }
 fun MainViewController(): UIViewController = ComposeUIViewController { IosApp(container) }
 
 /**
- * True while the app lock is on; Swift then covers the app whenever it is not active, so the app switcher shows no
- * content (Android's FLAG_SECURE).
+ * True while the app lock is on; Swift then covers the app with its own window whenever it is not active, so the app
+ * switcher shows no content (Android's FLAG_SECURE).
  */
 fun lockEnabled(): Boolean = IosPrivacy.lockEnabled
 
@@ -103,6 +103,9 @@ private fun IosApp(container: IosAppContainer) {
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
+                // Deciding already when the app comes to the foreground (still covered, not yet active) means the locked
+                // screen is drawn before the cover goes; ON_RESUME repeats it for the first start and after Face ID.
+                Lifecycle.Event.ON_START -> settings?.let { lock.resume(it.lockEnabled, it.lockTimeout, elapsedMs()) }
                 Lifecycle.Event.ON_RESUME -> {
                     today.onResume()
                     settings?.let { lock.resume(it.lockEnabled, it.lockTimeout, elapsedMs()) }

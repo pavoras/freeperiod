@@ -1,0 +1,2 @@
+/* Shown by iOS when FreePeriod first asks for Face ID. */
+"NSFaceIDUsageDescription" = "Uygulama kilidi açıkken Face ID, FreePeriod kilidini açar.";

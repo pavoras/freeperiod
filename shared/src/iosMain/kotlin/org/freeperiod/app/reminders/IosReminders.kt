@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CoroutineScope
@@ -24,8 +26,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import org.freeperiod.app.IosStorage
+import org.freeperiod.app.backup.toByteArray
+import org.freeperiod.app.backup.toNSData
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.ui.settings.ReminderPermission
@@ -33,11 +39,19 @@ import org.freeperiod.engine.ReminderKind
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSData
+import platform.Foundation.NSDataWritingAtomic
+import platform.Foundation.NSDataWritingFileProtectionComplete
 import platform.Foundation.NSDateComponents
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSSystemTimeZoneDidChangeNotification
 import platform.Foundation.NSURL
+import platform.Foundation.dataWithContentsOfURL
+import platform.Foundation.writeToURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
@@ -94,11 +108,19 @@ class IosReminders(private val settings: SettingsStore) {
 
     @OptIn(ExperimentalTime::class)
     suspend fun reschedule(repository: Repository) = scheduling.withLock {
-        val data = repository.snapshot()
-        val explicit = settings.settings.first().explicitNotifications
         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+        // Period reminders handed over earlier whose time has passed were shown: record them like Android's worker does.
+        handedPeriodReminders().filter { it.at <= now }.forEach { shown ->
+            val last = repository.lastDeliveredDate(shown.id)
+            if (last == null || last < shown.date) repository.markReminderDelivered(shown.id, shown.date)
+        }
+        val data = repository.snapshot()
+        val delivered = data.reminders.filter { it.kind == ReminderKind.PERIOD_DUE }
+            .mapNotNull { reminder -> repository.lastDeliveredDate(reminder.id)?.let { reminder.id to it } }.toMap()
+        val explicit = settings.settings.first().explicitNotifications
         val heading = getString(Res.string.reminder_title)
-        val requests = plannedReminders(data, now).map { planned ->
+        val plan = plannedReminders(data, now, delivered)
+        val requests = plan.map { planned ->
             val reminder = planned.reminder
             val body = when (reminder.kind) {
                 ReminderKind.PERIOD_DUE -> if (explicit) requireNotNull(planned.days).let { getPluralString(Res.plurals.reminder_period_explicit, it, it) }
@@ -111,22 +133,38 @@ class IosReminders(private val settings: SettingsStore) {
                 setBody(body)
                 setSound(UNNotificationSound.defaultSound)
             }
-            val at = planned.at
-            val components = NSDateComponents().apply {
-                year = at.year.toLong()
-                month = at.month.number.toLong()
-                day = at.day.toLong()
-                hour = at.hour.toLong()
-                minute = at.minute.toLong()
-            }
             UNNotificationRequest.requestWithIdentifier(planned.identifier, content,
-                UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = false))
+                UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(planned.components(), repeats = planned.repeat != null))
         }
+        val wanted = requests.map { it.identifier }.toSet()
+        val pending = pendingIdentifiers()
         withContext(Dispatchers.Main) {
-            center.removeAllPendingNotificationRequests()
+            // Adding replaces a pending request with the same identifier; only requests no longer planned are removed.
+            center.removePendingNotificationRequestsWithIdentifiers(pending.filter { it !in wanted })
             requests.forEach { center.addNotificationRequest(it, withCompletionHandler = null) }
         }
+        saveHandedPeriodReminders(HandedPeriodReminder.of(plan))
     }
+
+    private suspend fun pendingIdentifiers(): List<String> = suspendCoroutine { continuation ->
+        center.getPendingNotificationRequestsWithCompletionHandler { requests ->
+            continuation.resume(requests.orEmpty().mapNotNull { (it as? UNNotificationRequest)?.identifier })
+        }
+    }
+
+    /** Period reminders of the last plan, kept in the app's protected data folder. */
+    private val handedFile get() = requireNotNull(IosStorage.folder.URLByAppendingPathComponent("reminders-handed.txt"))
+
+    private fun handedPeriodReminders(): List<HandedPeriodReminder> =
+        NSData.dataWithContentsOfURL(handedFile)?.let { HandedPeriodReminder.decode(it.toByteArray().decodeToString()) } ?: emptyList()
+
+    private fun saveHandedPeriodReminders(handed: List<HandedPeriodReminder>) {
+        HandedPeriodReminder.encode(handed).encodeToByteArray().toNSData()
+            .writeToURL(handedFile, NSDataWritingAtomic or NSDataWritingFileProtectionComplete, null)
+    }
+
+    /** Forgets what was shown, as Android does after a restore. */
+    fun forgetHanded() { NSFileManager.defaultManager.removeItemAtURL(handedFile, null) }
 
     private fun refreshAccess() {
         center.getNotificationSettingsWithCompletionHandler { value ->
@@ -162,5 +200,26 @@ class IosReminders(private val settings: SettingsStore) {
             onDispose { lifecycle.removeObserver(observer) }
         }
         return remember(allowed) { ReminderPermission(allowed, ::request, ::openSettings) }
+    }
+}
+
+/**
+ * The trigger's date parts in the Gregorian calendar, whatever calendar the device uses (Buddhist or Japanese years would
+ * otherwise never match). No time zone: times stay local wall-clock times when the user travels.
+ */
+private fun PlannedReminder.components(): NSDateComponents = NSDateComponents().also {
+    it.calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)
+    it.hour = at.hour.toLong()
+    it.minute = at.minute.toLong()
+    when (val rule = repeat) {
+        null -> {
+            it.year = at.year.toLong()
+            it.month = at.month.number.toLong()
+            it.day = at.day.toLong()
+        }
+        RepeatRule.Daily -> {}
+        // NSCalendar counts weekdays from 1 = Sunday.
+        is RepeatRule.Weekly -> it.weekday = (rule.day.isoDayNumber % 7 + 1).toLong()
+        is RepeatRule.Monthly -> it.day = rule.day.toLong()
     }
 }

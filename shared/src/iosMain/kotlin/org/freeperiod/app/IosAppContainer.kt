@@ -31,12 +31,14 @@ import org.jetbrains.compose.resources.StringResource
  */
 class IosAppContainer : AppNavPlatform {
     override val clock: () -> LocalDate = { currentDate() }
+    init { IosStorage.clearTemporaryFiles() }
     private val database = IosStorage.database()
     override val settings: SettingsStore = IosStorage.settings()
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val reminders = IosReminders(settings)
     override val repository: Repository = Repository(database, afterRestore = { data ->
         settings.resetReminderDelivery(data.reminders)
+        reminders.forgetHanded()
         reminders.reschedule(repository)
     }, clock = clock)
     override val documentIo: DocumentIo = IosDocumentIo

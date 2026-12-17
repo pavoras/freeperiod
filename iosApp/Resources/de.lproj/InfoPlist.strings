@@ -1,0 +1,2 @@
+/* Shown by iOS when FreePeriod first asks for Face ID. */
+"NSFaceIDUsageDescription" = "Face ID entsperrt FreePeriod, wenn die App-Sperre an ist.";

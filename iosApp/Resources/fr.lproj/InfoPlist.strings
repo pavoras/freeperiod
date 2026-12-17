@@ -1,0 +1,2 @@
+/* Shown by iOS when FreePeriod first asks for Face ID. */
+"NSFaceIDUsageDescription" = "Face ID déverrouille FreePeriod quand le verrouillage de l’appli est activé.";
