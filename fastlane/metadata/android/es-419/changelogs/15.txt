@@ -1,0 +1,1 @@
+• Corrige dos cierres inesperados.
