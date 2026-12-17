@@ -155,12 +155,12 @@ internal object IosSummaryPdf {
                 y += GAP
                 var x = MARGIN + GAP / 2
                 cells.forEachIndexed { i, cell -> draw(cell, x); x += widths[i] }
-                if (note == null || noteBlock == null || fits(height - GAP)) {
+                if (noteBlock == null || fits(height - GAP)) {
                     noteBlock?.let { draw(it, noteX, y + cellHeight + 2.0) }
                     y += height - GAP
                 } else {
                     var top = y + cellHeight + 2.0
-                    var rest = note
+                    var rest = note.orEmpty()
                     var continued = false
                     while (true) {
                         val room = HEIGHT - MARGIN - FOOTER - GAP - top
