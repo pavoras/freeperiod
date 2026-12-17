@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import org.jetbrains.compose.resources.StringResource
 import org.freeperiod.app.backup.DocumentUri
 import androidx.lifecycle.ViewModel
@@ -33,6 +34,8 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
     private var floBytes: ByteArray? = null
     /** Periods and days read from Clue or Bluemoon, waiting for confirmation. */
     private var fromApp: AppImport? = null
+    /** iOS has no database reader, so its message names only the apps it can read (Flo, Clue). */
+    private val appInvalid = if (onIos) Res.string.import_app_invalid_ios else Res.string.import_app_invalid
 
     fun read(uri: DocumentUri?): Job = operation(Res.string.file_read_error) {
         if (uri == null) return@operation
@@ -59,7 +62,7 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
         openApp(null)
     }
 
-    fun unlockFlo(password: String): Job = operation(Res.string.import_app_invalid) {
+    fun unlockFlo(password: String): Job = operation(appInvalid) {
         if (password.isEmpty() || floBytes == null) return@operation
         val secret = password.toCharArray()
         try { openApp(secret) } finally { secret.fill('\u0000') }
@@ -83,7 +86,7 @@ class ImportViewModel(private val repository: Repository, private val io: Docume
         try {
             val today = clock()
             for (file in files) if (show(file, today)) return
-            mutable.update { it.copy(floPassword = false, error = Res.string.import_app_invalid) }
+            mutable.update { it.copy(floPassword = false, error = appInvalid) }
         } finally {
             files.forEach { it.fill(0) }
             bytes.fill(0)

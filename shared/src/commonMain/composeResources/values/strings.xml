@@ -203,6 +203,7 @@
     <string name="csv_saved">CSV file saved.</string>
     <string name="privacy_storage">Your periods, day entries, symptoms, moods, notes, tags and settings are stored on this phone only. Free&#8288;Period has no account or server.</string>
     <string name="privacy_offline">Free&#8288;Period has no internet permission, analytics or ads. The app does not send your tracking data anywhere.</string>
+    <string name="privacy_offline_ios">Free&#8288;Period never goes online and has no analytics or ads. The app does not send your tracking data anywhere.</string>
     <string name="privacy_files">Backups are encrypted files; CSV exports are not encrypted. You control these files and where they are saved. If you choose a cloud folder in the file picker, that app uploads the file to its cloud service.</string>
     <string name="privacy_delete">To delete everything stored by Free&#8288;Period, uninstall the app. To delete all tracking data and reset cycle settings, use “Delete all data” in Settings. Delete any backup or export files separately in the app where you saved them.</string>
     <string name="privacy_contact">Contact: see the store listing</string>
@@ -244,6 +245,7 @@
     <string name="onboarding_welcome">Welcome to Free&#8288;Period</string>
     <string name="onboarding_promise">No account. No ads. No subscription.</string>
     <string name="onboarding_local">Your data stays on your phone. No internet permission.</string>
+    <string name="onboarding_local_ios">Your data stays on your phone. The app never goes online.</string>
     <string name="onboarding_optional">Everything here is optional. You can add or change details later.</string>
     <string name="onboarding_reminders_optional">Reminders are off unless you choose them. Notification text is neutral by default.</string>
     <string name="onboarding_finish">Get started</string>
@@ -448,6 +450,7 @@
     <string name="import_title">Import</string>
     <string name="import_from_app">Import from another app</string>
     <string name="import_intro">Choose a CSV with past periods and entries, a file you exported from Flo, Clue, Period Calendar or Bluemoon, or a Free&#8288;Period backup.</string>
+    <string name="import_intro_ios">Choose a CSV with past periods and entries, a file you exported from Flo or Clue, or a Free&#8288;Period backup.</string>
     <string name="import_csv">Choose CSV file</string>
     <string name="import_backup">Free&#8288;Period backup</string>
     <string name="import_app">File from another app</string>
@@ -455,6 +458,7 @@
     <string name="import_flo_open">Open</string>
     <string name="import_flo_wrong_password">The password is wrong, or the file is damaged. Nothing was changed.</string>
     <string name="import_app_invalid">Nothing to import found. Choose the export or backup file from Flo, Clue, Period Calendar or Bluemoon.</string>
+    <string name="import_app_invalid_ios">Nothing to import found. Choose the export or backup file from Flo or Clue.</string>
     <string name="import_choose_format">Choose the date format used in this file.</string>
     <string name="import_format_iso">Year/month/day (2026-04-12)</string>
     <string name="import_format_dmy">Day/month/year (12/04/2026)</string>
@@ -479,6 +483,7 @@
     <string name="feedback_subject">FreePeriod feedback</string>
     <string name="feedback_text">Opens your email app with a message to us. You see everything before you send it. Free&#8288;Period never adds your periods, entries or notes.</string>
     <string name="feedback_include_info">Add technical info (app and Android version, device model, language)</string>
+    <string name="feedback_include_info_ios">Add technical info (app and iOS version, device model, language)</string>
     <string name="feedback_open">Open email</string>
     <string name="feedback_no_app">No email app found. You can write to %1$s.</string>
     <string name="today_welcome_hint">Your calendar estimates appear after your first period.</string>
@@ -586,6 +591,7 @@
     <string name="lock_summary">Asks for your phone's screen lock when you open Free&#8288;Period</string>
     <string name="lock_intro_title">Turn on app lock?</string>
     <string name="lock_intro_body">When you open Free&#8288;Period, it asks for your phone's screen lock – fingerprint, face, PIN, pattern or password – and again after the time you choose. Your phone checks it; Free&#8288;Period never sees it. While the lock is on, the app is hidden in recent apps and screenshots are blocked.</string>
+    <string name="lock_intro_body_ios">When you open Free&#8288;Period, it asks for Face ID, Touch ID or your iPhone passcode – and again after the time you choose. Your iPhone checks it; Free&#8288;Period never sees it. While the lock is on, the app is hidden in the app switcher.</string>
     <string name="lock_turn_on">Turn on</string>
     <string name="typical_length_fallback">Only used until your first full cycle is logged. After that, Free&#8288;Period uses your own entries.</string>
     <string name="archived_categories">Archived</string>

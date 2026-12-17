@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import org.jetbrains.compose.resources.StringResource
 import org.freeperiod.shared.appLanguageSettingAvailable
 import androidx.compose.foundation.clickable
@@ -115,7 +116,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, recoveryBus
         actions.typicalLength(it)
     }
     if (lockIntro) AlertDialog(onDismissRequest = { lockIntro = false },
-        title = { Text(stringResource(Res.string.lock_intro_title)) }, text = { Text(stringResource(Res.string.lock_intro_body)) },
+        title = { Text(stringResource(Res.string.lock_intro_title)) }, text = { Text(stringResource(if (onIos) Res.string.lock_intro_body_ios else Res.string.lock_intro_body)) },
         confirmButton = { TextButton(onClick = { lockIntro = false; actions.lockEnabled(true) }) { Text(stringResource(Res.string.lock_turn_on)) } },
         dismissButton = { TextButton(onClick = { lockIntro = false }) { Text(stringResource(Res.string.cancel)) } })
     if (csvDialog) ConfirmationDialog(Res.string.export_csv, Res.string.csv_warning, Res.string.export_csv,

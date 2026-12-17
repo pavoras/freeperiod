@@ -14,3 +14,5 @@ actual fun screenHeight(): Dp = LocalConfiguration.current.screenHeightDp.dp
 
 /** Android 13 added per-app languages. */
 actual fun appLanguageSettingAvailable(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+actual val onIos: Boolean = false

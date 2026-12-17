@@ -56,8 +56,9 @@ const val PLANNED_REMINDERS_MAX = 60
  * Period reminders come first, so they are never crowded out. Like Android, a period reminder whose time has passed is
  * still shown (at the next full minute) until the earliest predicted day has passed, unless its date is in [delivered]
  * (reminder id to the date last shown). Recurrences the system can repeat by itself ([RepeatRule]) take one entry each and
- * never run out; the remaining slots, up to [limit], go to the soonest dates of the other recurrences, which the app tops
- * up whenever it opens or the data changes.
+ * never run out. One-time reminders come next, one entry each however far ahead (beyond [horizonDays] too); the
+ * remaining slots, up to [limit], go to the soonest dates of the other recurrences within [horizonDays], which the app
+ * tops up whenever it opens or the data changes.
  */
 fun plannedReminders(
     data: BackupData,
@@ -71,12 +72,18 @@ fun plannedReminders(
     val enabled = data.reminders.filter { it.enabled }
     val periodReminders = enabled.filter { it.kind == ReminderKind.PERIOD_DUE }.mapNotNull { periodReminder(it, data, now, delivered[it.id]) }
     val repeating = mutableListOf<PlannedReminder>()
+    val once = mutableListOf<PlannedReminder>()
     val single = mutableListOf<PlannedReminder>()
     enabled.filter { it.kind != ReminderKind.PERIOD_DUE }.forEach { reminder ->
         val first = firstDate(reminder.recurrence, reminder.time, now) ?: return@forEach
         val rule = reminder.recurrence.repeatRule()
         if (rule != null && firstDate(rule.recurrence(), reminder.time, now) == first) {
             repeating += PlannedReminder(reminder, first, null, repeat = rule)
+            return@forEach
+        }
+        // A one-time reminder (implant, IUD) may lie years ahead; it keeps its slot however far away it is.
+        if (reminder.recurrence is Recurrence.Once) {
+            once += PlannedReminder(reminder, first, null)
             return@forEach
         }
         var count = 0
@@ -88,7 +95,8 @@ fun plannedReminders(
         }
     }
     val order = compareBy<PlannedReminder> { it.at }.thenBy { it.reminder.id }
-    return (periodReminders.sortedWith(order) + repeating.sortedWith(order) + single.sortedWith(order)).take(limit).sortedWith(order)
+    return (periodReminders.sortedWith(order) + repeating.sortedWith(order) + once.sortedWith(order) + single.sortedWith(order))
+        .take(limit).sortedWith(order)
 }
 
 private fun periodReminder(reminder: Reminder, data: BackupData, now: LocalDateTime, delivered: LocalDate?): PlannedReminder? {

@@ -3,6 +3,7 @@ package org.freeperiod.app.ui.settings
 import org.freeperiod.shared.format.DateStyle
 import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
@@ -65,7 +66,7 @@ fun BackupScreen(
             }
             if (appsInfo) AlertDialog(onDismissRequest = { appsInfo = false }, containerColor = LocalDaylight.current.surface,
                 textContentColor = LocalDaylight.current.ink,
-                title = { Text(stringResource(Res.string.import_apps_info)) }, text = { Text(stringResource(Res.string.import_intro)) },
+                title = { Text(stringResource(Res.string.import_apps_info)) }, text = { Text(stringResource(if (onIos) Res.string.import_intro_ios else Res.string.import_intro)) },
                 confirmButton = { TextButton(onClick = { appsInfo = false }) { Text(stringResource(Res.string.got_it)) } })
             FpButton(primary = false, onClick = { restorePassword = ""; onOpen() }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
                 Text(stringResource(Res.string.restore_choose_file))

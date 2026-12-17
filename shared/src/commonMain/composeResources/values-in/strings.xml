@@ -196,6 +196,7 @@
     <string name="csv_saved">File CSV tersimpan.</string>
     <string name="privacy_storage">Haid, catatan harian, gejala, suasana hati, catatan, tag dan setelan kamu hanya disimpan di ponsel ini. Free&#8288;Period tidak punya akun atau server.</string>
     <string name="privacy_offline">Free&#8288;Period tidak punya izin internet, analitik atau iklan. Aplikasi tidak mengirim data pencatatan kamu ke mana pun.</string>
+    <string name="privacy_offline_ios">Free&#8288;Period tidak pernah online dan tidak punya analitik atau iklan. Aplikasi tidak mengirim data pencatatan kamu ke mana pun.</string>
     <string name="privacy_files">Cadangan berupa file terenkripsi; ekspor CSV tidak terenkripsi. Kamu mengatur file ini dan tempat penyimpanannya. Jika kamu memilih folder cloud di pemilih file, aplikasi itu mengunggah file ke layanan cloud-nya.</string>
     <string name="privacy_delete">Untuk menghapus semua yang disimpan Free&#8288;Period, uninstal aplikasinya. Untuk menghapus semua data pencatatan dan mereset setelan siklus, pilih “Hapus semua data” di Setelan. Hapus file cadangan atau ekspor secara terpisah di aplikasi tempat kamu menyimpannya.</string>
     <string name="privacy_contact">Kontak: lihat halaman aplikasi di toko</string>
@@ -236,6 +237,7 @@
     <string name="onboarding_welcome">Selamat datang di Free&#8288;Period</string>
     <string name="onboarding_promise">Tanpa akun. Tanpa iklan. Tanpa langganan.</string>
     <string name="onboarding_local">Data kamu tetap di ponsel kamu. Tanpa izin internet.</string>
+    <string name="onboarding_local_ios">Data kamu tetap di ponsel kamu. Aplikasi tidak pernah online.</string>
     <string name="onboarding_optional">Semua di sini opsional. Kamu bisa menambah atau mengubah detail nanti.</string>
     <string name="onboarding_reminders_optional">Pengingat nonaktif kecuali kamu mengaktifkannya. Teks notifikasi netral secara bawaan.</string>
     <string name="onboarding_finish">Mulai</string>
@@ -436,6 +438,7 @@
     <string name="import_title">Impor</string>
     <string name="import_from_app">Impor dari aplikasi lain</string>
     <string name="import_intro">Pilih CSV berisi haid dan catatan sebelumnya, file yang kamu ekspor dari Flo, Clue, Period Calendar atau Bluemoon, atau cadangan Free&#8288;Period.</string>
+    <string name="import_intro_ios">Pilih CSV berisi haid dan catatan sebelumnya, file yang kamu ekspor dari Flo atau Clue, atau cadangan Free&#8288;Period.</string>
     <string name="import_csv">Pilih file CSV</string>
     <string name="import_backup">Cadangan Free&#8288;Period</string>
     <string name="import_app">File dari aplikasi lain</string>
@@ -443,6 +446,7 @@
     <string name="import_flo_open">Buka</string>
     <string name="import_flo_wrong_password">Sandi salah, atau file rusak. Tidak ada yang berubah.</string>
     <string name="import_app_invalid">Tidak ada yang bisa diimpor. Pilih file ekspor atau cadangan dari Flo, Clue, Period Calendar atau Bluemoon.</string>
+    <string name="import_app_invalid_ios">Tidak ada yang bisa diimpor. Pilih file ekspor atau cadangan dari Flo atau Clue.</string>
     <string name="import_choose_format">Pilih format tanggal yang dipakai dalam file ini.</string>
     <string name="import_format_iso">Tahun/bulan/hari (2026-04-12)</string>
     <string name="import_format_dmy">Hari/bulan/tahun (12/04/2026)</string>
@@ -466,6 +470,7 @@
     <string name="feedback_subject">Masukan FreePeriod</string>
     <string name="feedback_text">Membuka aplikasi email kamu dengan pesan untuk kami. Kamu bisa melihat semuanya sebelum mengirim. Free&#8288;Period tidak pernah menambahkan haid, catatan harian atau catatan kamu.</string>
     <string name="feedback_include_info">Tambahkan info teknis (versi aplikasi dan Android, model perangkat, bahasa)</string>
+    <string name="feedback_include_info_ios">Tambahkan info teknis (versi aplikasi dan iOS, model perangkat, bahasa)</string>
     <string name="feedback_open">Buka email</string>
     <string name="feedback_no_app">Tidak ditemukan aplikasi email. Kamu bisa menulis ke %1$s.</string>
     <string name="today_welcome_hint">Perkiraan kalender muncul setelah kamu mencatat haid pertama di aplikasi.</string>
@@ -571,6 +576,7 @@
     <string name="lock_summary">Meminta kunci layar ponsel kamu saat membuka Free&#8288;Period</string>
     <string name="lock_intro_title">Aktifkan kunci aplikasi?</string>
     <string name="lock_intro_body">Saat kamu membuka Free&#8288;Period, aplikasi meminta kunci layar ponsel kamu – sidik jari, wajah, PIN, pola atau sandi – dan memintanya lagi setelah waktu yang kamu pilih. Ponsel kamu yang memeriksanya; Free&#8288;Period tidak pernah melihatnya. Saat kunci aktif, aplikasi disembunyikan dari daftar aplikasi terbaru dan screenshot diblokir.</string>
+    <string name="lock_intro_body_ios">Saat kamu membuka Free&#8288;Period, aplikasi meminta Face ID, Touch ID atau kode sandi iPhone kamu – dan memintanya lagi setelah waktu yang kamu pilih. iPhone kamu yang memeriksanya; Free&#8288;Period tidak pernah melihatnya. Saat kunci aktif, aplikasi disembunyikan di pengalih aplikasi.</string>
     <string name="lock_turn_on">Aktifkan</string>
     <string name="typical_length_fallback">Hanya dipakai sampai siklus penuh pertama kamu dicatat. Setelah itu, Free&#8288;Period memakai catatan kamu sendiri.</string>
     <string name="archived_categories">Diarsipkan</string>

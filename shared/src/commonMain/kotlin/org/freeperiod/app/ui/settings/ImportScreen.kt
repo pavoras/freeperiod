@@ -3,6 +3,7 @@ package org.freeperiod.app.ui.settings
 import org.freeperiod.shared.format.DateStyle
 import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +31,7 @@ fun ImportScreen(state: ImportUiState, onCsv: () -> Unit, onBackup: () -> Unit,
         FpTopBar(stringResource(Res.string.import_title), onBack)
         // Started from the backup page for one file: the picker already opened, so no second set of choices.
         if (choices) {
-            Text(stringResource(Res.string.import_intro))
+            Text(stringResource(if (onIos) Res.string.import_intro_ios else Res.string.import_intro))
             FpButton(onCsv, Modifier.fillMaxWidth(), enabled = !state.busy, primary = false) { Text(stringResource(Res.string.import_csv)) }
             FpButton(onApp, Modifier.fillMaxWidth(), enabled = !state.busy, primary = false) { Text(stringResource(Res.string.import_app)) }
             FpButton(onBackup, Modifier.fillMaxWidth(), enabled = !state.busy, primary = false) { Text(stringResource(Res.string.import_backup)) }

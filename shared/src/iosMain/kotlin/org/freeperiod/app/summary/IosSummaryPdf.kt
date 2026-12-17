@@ -125,8 +125,12 @@ internal object IosSummaryPdf {
             y += block.height + 4.0
         }
 
-        /** Rows never split across pages; the header repeats on each new page. */
+        /**
+         * Rows move to the next page whole; the header repeats on each new page. Only a row taller than a page (a long
+         * note) is split: its note continues below the header of the next pages.
+         */
         fun table(widths: List<Double>, header: List<String>, rows: List<Pair<List<String>, String?>>) {
+            var rowsTop = y
             fun drawHeader() {
                 val cells = header.mapIndexed { i, value -> layout(value, bold, widths[i] - GAP) }
                 val height = cells.maxOf { it.height } + 2 * GAP
@@ -136,20 +140,45 @@ internal object IosSummaryPdf {
                 var x = MARGIN + GAP / 2
                 cells.forEachIndexed { i, cell -> draw(cell, x); x += widths[i] }
                 y += height - GAP
+                rowsTop = y
             }
             if (!fits(60.0)) newPage()
             drawHeader()
+            val noteX = MARGIN + GAP / 2 + widths[0]
+            val noteWidth = WIDTH - 2 * MARGIN - widths[0] - GAP
             rows.forEach { (values, note) ->
                 val cells = values.mapIndexed { i, value -> layout(value, body, widths[i] - GAP) }
-                val noteBlock = note?.let { layout(it, small, WIDTH - 2 * MARGIN - widths[0] - GAP) }
+                val noteBlock = note?.let { layout(it, small, noteWidth) }
                 val cellHeight = cells.maxOf { it.height }
                 val height = cellHeight + (noteBlock?.let { it.height + 2.0 } ?: 0.0) + 2 * GAP
-                if (!fits(height)) { newPage(); drawHeader() }
+                if (!fits(height) && y > rowsTop) { newPage(); drawHeader() }
                 y += GAP
                 var x = MARGIN + GAP / 2
                 cells.forEachIndexed { i, cell -> draw(cell, x); x += widths[i] }
-                noteBlock?.let { draw(it, MARGIN + GAP / 2 + widths[0], y + cellHeight + 2.0) }
-                y += height - GAP
+                if (note == null || noteBlock == null || fits(height - GAP)) {
+                    noteBlock?.let { draw(it, noteX, y + cellHeight + 2.0) }
+                    y += height - GAP
+                } else {
+                    var top = y + cellHeight + 2.0
+                    var rest = note
+                    var continued = false
+                    while (true) {
+                        val room = HEIGHT - MARGIN - FOOTER - GAP - top
+                        val length = fittingLength(rest, room, continued) { layout(it, small, noteWidth).height }
+                        if (length > 0) {
+                            val piece = layout(rest.substring(0, length).trimEnd(), small, noteWidth)
+                            draw(piece, noteX, top)
+                            top += piece.height
+                        }
+                        rest = rest.substring(length).trimStart()
+                        if (rest.isEmpty()) break
+                        newPage()
+                        drawHeader()
+                        top = y + GAP
+                        continued = true
+                    }
+                    y = top + GAP
+                }
                 val line = UIBezierPath()
                 line.moveToPoint(platform.CoreGraphics.CGPointMake(MARGIN, y))
                 line.addLineToPoint(platform.CoreGraphics.CGPointMake(WIDTH - MARGIN, y))

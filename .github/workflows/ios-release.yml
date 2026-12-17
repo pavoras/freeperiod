@@ -4,7 +4,10 @@ name: iOS release (TestFlight)
 # Version: CFBundleShortVersionString = Android versionName, CFBundleVersion = "<versionCode>.<run number>" (both from
 # app/build.gradle.kts), so every upload has a new, higher build number.
 #
-# Repository secrets (the Apple account holder provides the certificate and profile, the uploader the API key):
+# Runs only from main or a tag ios-v*, in the protected environment "release" (deployment refs main / ios-v*, required
+# reviewer; set up as in the private release guide). Its environment secrets (the Apple account holder provides all six;
+# the API key is a team key with the App Manager role, since altool accepts no individual keys) reach only the step that
+# uses them, never checkout, Homebrew or the Gradle build:
 #   IOS_DIST_CERT_P12       Apple Distribution certificate with private key, .p12, base64
 #   IOS_DIST_CERT_PASSWORD  password of that .p12
 #   IOS_PROFILE             App Store provisioning profile for org.freeperiod.app, .mobileprovision, base64
@@ -25,23 +28,27 @@ concurrency:
 
 jobs:
   release:
+    # Other branches never start the job (and never reach the environment's secrets).
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/ios-v')
     runs-on: macos-15
-    env:
-      IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
-      IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
-      IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    environment: release
     steps:
       - name: Check the signing and upload secrets
+        # Only whether each secret is set, not its value.
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 != '' }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD != '' }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE != '' }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID != '' }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID != '' }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 != '' }}
         run: |
           missing=""
           for name in IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            [ -n "${!name}" ] || missing="$missing $name"
+            [ "${!name}" = true ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::error title=iOS release not configured::Missing repository secrets:$missing. Nothing was built or uploaded. Add them under Settings > Secrets and variables > Actions (list at the top of .github/workflows/ios-release.yml)."
+            echo "::error title=iOS release not configured::Missing secrets in the environment release:$missing. Nothing was built or uploaded. Add them under Settings > Environments > release (list at the top of .github/workflows/ios-release.yml)."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -64,6 +71,10 @@ jobs:
           java-version: '17'
       - name: Install the certificate and the provisioning profile
         id: signing
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
         run: |
           keychain="$RUNNER_TEMP/release.keychain-db"
           keychain_password=$(uuidgen)
@@ -125,6 +136,10 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
           ls -l "$RUNNER_TEMP/export"
       - name: Upload to App Store Connect (TestFlight)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_"$ASC_KEY_ID".p8
