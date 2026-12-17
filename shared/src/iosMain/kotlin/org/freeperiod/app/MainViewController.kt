@@ -70,7 +70,7 @@ import platform.posix.clock_gettime
 import platform.posix.timespec
 
 /** The app's one container; Swift reads [lockEnabled] for the privacy cover. */
-private val container by lazy { IosAppContainer().also { it.start() } }
+private val container by lazy { IosAppContainer().also { DemoData.seed(it); it.start() } }
 
 /** The Swift entry point: the whole app in one Compose view controller. */
 fun MainViewController(): UIViewController = ComposeUIViewController { IosApp(container) }
@@ -141,7 +141,7 @@ private fun IosApp(container: IosAppContainer) {
             }
             else navigationState.SaveableStateProvider("app-navigation") {
                 CompositionLocalProvider(LocalFeedbackMail provides IosFeedbackMail) {
-                    AppNav(container, today, it.onboardingDone)
+                    AppNav(container, today, it.onboardingDone, start = remember { DemoData.startRoute(container.clock()) })
                 }
             }
         }

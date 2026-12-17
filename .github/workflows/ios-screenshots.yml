@@ -1,0 +1,106 @@
+name: iOS store screenshots
+
+# Manual only. Takes the App Store screenshots (6.9", 1320 x 2868) in all seven app languages with example entries
+# (DemoData, debug builds only), writes the store boards for them and lists the required-reason APIs in the app
+# (for iosApp/Privacy/PrivacyInfo.xcprivacy). Everything is left as a workflow artifact, nothing is committed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate the Xcode project
+        working-directory: iosApp
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Select and boot a 6.9-inch iPhone simulator
+        id: simulator
+        run: |
+          simulator_id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in ds]
+          for name in ("iPhone 16 Pro Max", "iPhone 17 Pro Max"):
+              match = [d["udid"] for d in devices if d["name"] == name]
+              if match:
+                  print(match[-1])
+                  break
+          else:
+              sys.exit("No 6.9-inch iPhone simulator: " + ", ".join(sorted({d["name"] for d in devices})))
+          ')
+          echo "id=$simulator_id" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$simulator_id" -b
+          xcrun simctl status_bar "$simulator_id" override --time 9:41 --dataNetwork wifi --wifiMode active \
+            --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+      - name: Build the simulator app and UI tests
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
+            -destination 'id=${{ steps.simulator.outputs.id }}' \
+            -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Check the app bundle and scan it for required-reason APIs
+        run: |
+          app="$RUNNER_TEMP/FreePeriodDerivedData/Build/Products/Debug-iphonesimulator/FreePeriod.app"
+          plutil -p "$app/Info.plist"
+          test -f "$app/PrivacyInfo.xcprivacy" && plutil -lint "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/Assets.car"
+          echo "Undefined required-reason symbols per binary:"
+          find "$app" -type f | while read -r f; do
+            file "$f" | grep -q Mach-O || continue
+            echo "== ${f#$app/}"
+            nm -u "$f" 2>/dev/null | grep -E '^_(stat|fstat|lstat|fstatat|getattrlist|getattrlistat|getattrlistbulk|fgetattrlist|setattrlist|setattrlistbulk|statfs|fstatfs|statvfs|fstatvfs|mach_absolute_time|clock_gettime|clock_gettime_nsec_np|mach_continuous_time)(\$INODE64)?$|NSUserDefaults|NSFileModificationDate|NSFileCreationDate|NSFileSystemFreeSize|NSFileSystemSize|NSURLVolumeAvailableCapacity|NSURLContentModificationDate|NSURLCreationDate' | sort -u || true
+            strings "$f" | grep -E '^(systemUptime|activeInputModes|volumeAvailableCapacity.*|fileModificationDate|creationDate|modificationDate|standardUserDefaults)$' | sort -u | sed 's/^/   selector: /' || true
+          done
+      - name: Take the screenshots
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/ios-screenshots
+        run: |
+          mkdir -p "$TEST_RUNNER_SCREENSHOT_DIR"
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
+            -destination 'id=${{ steps.simulator.outputs.id }}' \
+            -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData" \
+            -only-testing:FreePeriodUITests/ScreenshotTests \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Screenshots.xcresult" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test-without-building
+      - name: Check the screenshot sizes
+        run: |
+          cd "$RUNNER_TEMP/ios-screenshots"
+          count=0
+          for f in $(find . -name '*.png' | sort); do
+            size=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/ {print $2}' | paste -sd x -)
+            echo "$f $size"
+            [ "$size" = "1320x2868" ] || { echo "::error::$f is $size, not 1320x2868"; exit 1; }
+            count=$((count + 1))
+          done
+          [ "$count" -eq 42 ] || { echo "::error::$count screenshots, expected 42 (6 screens x 7 languages)"; exit 1; }
+      - name: Write the store boards for the iOS screens
+        run: python3 tools/store-boards.py --screens "$RUNNER_TEMP/ios-screenshots" --out "$RUNNER_TEMP/ios-screenshots/boards"
+      - name: Print test failures
+        if: failure()
+        run: |
+          [ -d "$RUNNER_TEMP/Screenshots.xcresult" ] || exit 0
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Screenshots.xcresult" 2>&1 | head -c 6000 || true
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-store-screenshots
+          path: ${{ runner.temp }}/ios-screenshots/
+          if-no-files-found: ignore
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshot-results
+          path: ${{ runner.temp }}/Screenshots.xcresult/
+          if-no-files-found: ignore

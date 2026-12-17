@@ -3,11 +3,17 @@
   py tools/store-boards.py      -> store/screenshots[-<lang>].html, feature-graphic[-<lang>].html
   py tools/render-store.py      -> store/png/ (then py tools/fastlane-images.py)
 Screens come from the Roborazzi references in app/src/test/screenshots/.
+
+  py tools/store-boards.py --screens <dir> --out <dir>
+Same boards from other screens with the same file names, e.g. the iOS ones from workflow ios-screenshots.yml.
 """
+import argparse
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REF = "../app/src/test/screenshots/"
+CSS = ("../site/styles.css", "artwork.css")
 SWATCHES = ["#f3b6a4", "#d6b6d6", "#b8ccac", "#accadb", "#e3c17f", "#2f3440", "#2f6b4f", "#3456a6", "#b24a22"]
 
 ICONS = {  # simple 24px line icons
@@ -164,7 +170,7 @@ T = {
 def head(title, lang):
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n  <meta charset="utf-8">\n'
             f'  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>{title}</title>\n'
-            '  <link rel="stylesheet" href="../site/styles.css">\n  <link rel="stylesheet" href="artwork.css">\n</head>\n')
+            f'  <link rel="stylesheet" href="{CSS[0]}">\n  <link rel="stylesheet" href="{CSS[1]}">\n</head>\n')
 
 
 def icon(name):
@@ -207,8 +213,25 @@ def feature(t):
             f'<div class="feature-phone"><img src="{REF}{img}" alt=""></div></main>\n</body>\n</html>\n')
 
 
+def relative(path, start):
+    return os.path.relpath(path, start).replace(os.sep, "/")
+
+
 if __name__ == "__main__":
-    store = ROOT / "store"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--screens", type=Path, help="folder with the screens (default: Roborazzi references)")
+    parser.add_argument("--out", type=Path, default=ROOT / "store", help="folder for the HTML boards")
+    args = parser.parse_args()
+    store = args.out.resolve()
+    store.mkdir(parents=True, exist_ok=True)
+    CSS = (relative(ROOT / "site/styles.css", store), relative(ROOT / "store/artwork.css", store))
+    if args.screens:
+        REF = relative(args.screens.resolve(), store) + "/"
+        wanted = {img for t in T.values() for *_, img, _ in t["shots"] if img}
+        wanted |= {img for t in T.values() for img in t["duo"][:2]} | {t["feature"][3] for t in T.values()}
+        have = {p.relative_to(args.screens).as_posix() for p in args.screens.rglob("*.png")}
+        if wanted - have:
+            raise SystemExit("Missing screens:\n" + "\n".join(sorted(wanted - have)))
     for lang, t in T.items():
         suffix = "" if lang == "en" else f"-{lang}"
         (store / f"screenshots{suffix}.html").write_text(screenshots(t), encoding="utf-8")
