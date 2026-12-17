@@ -1,0 +1,12 @@
+/* App Store boards, 1320 × 2868 (6.9" iPhone), written by tools/store-boards.py --appstore. The Play design is drawn
+   1080 wide and scaled by 1320/1080; the board is taller (2347 design px) and the phones take the iPhone's aspect,
+   so the screenshot is not cropped. The whole phone fits, so its tab bar is never cut in half. */
+body.appstore .screenshot-board { grid-template-columns: repeat(4, max-content); }
+body.appstore .shot { zoom: 1.2222222; height: 2347px; }
+body.appstore .phone { width: 780px; height: calc(748px * 2868 / 1320 + 32px); }
+
+/* Light and dark: same phones in the iPhone's aspect, the whole group moved down into the taller board. */
+body.appstore .shot.duo::before, body.appstore .shot.duo::after { top: 960px; }
+body.appstore .shot.duo .swatches { top: 820px; }
+body.appstore .shot.duo .mode { top: 990px; }
+body.appstore .shot.duo .phone { top: 1080px; height: calc(430px * 2868 / 1320 + 22px); }

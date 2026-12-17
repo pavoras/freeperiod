@@ -6,6 +6,10 @@ Screens come from the Roborazzi references in app/src/test/screenshots/.
 
   py tools/store-boards.py --screens <dir> --out <dir>
 Same boards from other screens with the same file names, e.g. the iOS ones from workflow ios-screenshots.yml.
+
+  py tools/store-boards.py --appstore --screens <ios screens> --out <dir>
+  py tools/render-store.py --appstore <dir>   -> store/png/appstore/
+App Store boards (6.9", 1320 x 2868) from the iOS screens: same design, taller, no feature graphic.
 """
 import argparse
 import os
@@ -14,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REF = "../app/src/test/screenshots/"
 CSS = ("../site/styles.css", "artwork.css")
+APPSTORE = None  # path of artwork-appstore.css when writing App Store boards
 SWATCHES = ["#f3b6a4", "#d6b6d6", "#b8ccac", "#accadb", "#e3c17f", "#2f3440", "#2f6b4f", "#3456a6", "#b24a22"]
 
 ICONS = {  # simple 24px line icons
@@ -170,7 +175,8 @@ T = {
 def head(title, lang):
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n  <meta charset="utf-8">\n'
             f'  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>{title}</title>\n'
-            f'  <link rel="stylesheet" href="{CSS[0]}">\n  <link rel="stylesheet" href="{CSS[1]}">\n</head>\n')
+            f'  <link rel="stylesheet" href="{CSS[0]}">\n  <link rel="stylesheet" href="{CSS[1]}">\n'
+            + (f'  <link rel="stylesheet" href="{APPSTORE}">\n' if APPSTORE else "") + '</head>\n')
 
 
 def icon(name):
@@ -179,7 +185,7 @@ def icon(name):
 
 
 def screenshots(t):
-    out = [head(f"FreePeriod | {t['board']}", t["lang"]), '<body class="artwork">\n',
+    out = [head(f"FreePeriod | {t['board']}", t["lang"]), f'<body class="artwork{" appstore" if APPSTORE else ""}">\n',
            f'  <main class="screenshot-board" aria-label="{t["board"]}">\n']
     title, rows = t["privacy"]
     items = "".join(f'<li><span class="ico">{icon(i)}</span><span><b>{b}</b><small>{s}</small></span></li>'
@@ -221,10 +227,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--screens", type=Path, help="folder with the screens (default: Roborazzi references)")
     parser.add_argument("--out", type=Path, default=ROOT / "store", help="folder for the HTML boards")
+    parser.add_argument("--appstore", action="store_true", help="App Store boards (1320 x 2868), needs --screens and --out")
     args = parser.parse_args()
+    if args.appstore and (not args.screens or args.out.resolve() == (ROOT / "store").resolve()):
+        raise SystemExit("--appstore needs --screens (the iOS screens) and its own --out folder")
     store = args.out.resolve()
     store.mkdir(parents=True, exist_ok=True)
     CSS = (relative(ROOT / "site/styles.css", store), relative(ROOT / "store/artwork.css", store))
+    if args.appstore:
+        APPSTORE = relative(ROOT / "store/artwork-appstore.css", store)
     if args.screens:
         REF = relative(args.screens.resolve(), store) + "/"
         wanted = {img for t in T.values() for *_, img, _ in t["shots"] if img}
@@ -235,5 +246,7 @@ if __name__ == "__main__":
     for lang, t in T.items():
         suffix = "" if lang == "en" else f"-{lang}"
         (store / f"screenshots{suffix}.html").write_text(screenshots(t), encoding="utf-8")
-        (store / f"feature-graphic{suffix}.html").write_text(feature(t), encoding="utf-8")
-    print(f"written: screenshots and feature graphic for {', '.join(T)}")
+        if not args.appstore:
+            (store / f"feature-graphic{suffix}.html").write_text(feature(t), encoding="utf-8")
+    kind = "App Store screenshots" if args.appstore else "screenshots and feature graphic"
+    print(f"written: {kind} for {', '.join(T)}")
