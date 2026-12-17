@@ -267,6 +267,8 @@ fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun <T> ChoiceGrid(values: List<T>, labels: List<String>, maxColumns: Int, inlineIcon: Boolean = false,
     style: TextStyle = MaterialTheme.typography.labelMedium, chipPadding: Dp = 6.dp, content: @Composable (T) -> Unit) {
+    // A category can have no visible items (all switched off, or an own category without items yet): show nothing.
+    if (values.isEmpty()) return
     val measurer = rememberTextMeasurer()
     val measured = style.copy(fontWeight = FontWeight.Medium)
     BoxWithConstraints(Modifier.fillMaxWidth()) {

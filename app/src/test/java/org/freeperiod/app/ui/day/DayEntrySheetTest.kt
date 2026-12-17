@@ -222,4 +222,26 @@ class DayEntrySheetTest {
         compose.waitForIdle()
         assertEquals(log, state.value.log)
     }
+
+    // Crash in 1.6.0-1.6.3: an own category without items (new, or all items archived) crashed when opened.
+    @Test fun ownCategoryWithoutItemsOpensWithoutCrash() {
+        compose.setContent { FreePeriodTheme {
+            DayEntrySheet(DayEntryUiState(today, today, loading = false,
+                customCategories = listOf(CustomCategory(5, "Movement", "energetic", -1, false))), DayEntryActions(), {}, {})
+        } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Movement").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Movement").assertExists()
+    }
+
+    // Crash in 1.6.0-1.6.3: a shown category whose items are all switched off crashed the whole sheet.
+    @Test fun categoryWithAllItemsSwitchedOffShowsWithoutCrash() {
+        val hidden = Mood.entries.map { UiOverride("item:mood:${it.name}", true, 0) }
+        compose.setContent { FreePeriodTheme {
+            DayEntrySheet(DayEntryUiState(today, today, loading = false, overrides = hidden), DayEntryActions(), {}, {})
+        } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Mood").assertExists()
+    }
 }
