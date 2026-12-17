@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -37,7 +38,7 @@ fun PrivacyScreen(onBack: () -> Unit, onPolicyLink: () -> Unit, purchases: Boole
         SettingsPageHeader(Res.string.privacy_policy, onBack)
         FpCard { MedicalDisclaimer(Modifier.padding(16.dp)) }
         FpCard { Text(stringResource(Res.string.privacy_storage), Modifier.padding(16.dp)) }
-        Text(stringResource(Res.string.privacy_offline))
+        Text(stringResource(if (onIos) Res.string.privacy_offline_ios else Res.string.privacy_offline))
         if (purchases) Text(stringResource(Res.string.privacy_purchases))
         Text(stringResource(Res.string.privacy_files))
         Text(stringResource(Res.string.privacy_delete))

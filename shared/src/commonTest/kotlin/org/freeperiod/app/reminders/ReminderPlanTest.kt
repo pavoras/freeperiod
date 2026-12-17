@@ -107,6 +107,18 @@ class ReminderPlanTest {
     }
 
     @Test
+    fun oneTimeRemindersYearsAheadKeepTheirSlotBeyondTheHorizon() {
+        val implant = LocalDate(2028, 9, 1)
+        val busy = (1L..10L).map { daily(it, recurrence = Recurrence.EveryNDays(2, noon.date)) }
+        val plan = plannedReminders(data(*busy.toTypedArray(), daily(11, recurrence = Recurrence.Once(implant)),
+            daily(12, recurrence = Recurrence.Once(noon.date.plus(500, DAY)))), noon)
+        assertEquals(PLANNED_REMINDERS_MAX, plan.size)
+        assertEquals(implant, plan.single { it.reminder.id == 11L }.date)
+        assertEquals(noon.date.plus(500, DAY), plan.single { it.reminder.id == 12L }.date)
+        assertTrue(plan.zipWithNext().all { (a, b) -> a.at <= b.at })
+    }
+
+    @Test
     fun periodReminderComesDaysBeforeTheEarliestPredictedDay() {
         val plan = plannedReminders(data(period(3)), noon)
         assertEquals(listOf(PlannedReminder(period(3), earliest.minus(3, DAY), 3)), plan)

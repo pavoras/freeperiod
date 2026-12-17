@@ -61,10 +61,12 @@ import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.UserNotifications.UNAuthorizationStatusEphemeral
+import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationSettings
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
@@ -78,7 +80,10 @@ import platform.darwin.dispatch_get_main_queue
 class IosReminders(private val settings: SettingsStore) {
     private val center get() = UNUserNotificationCenter.currentNotificationCenter()
     private val scheduling = Mutex()
-    private val available = MutableStateFlow(false)
+    /** Not denied: allowed, or not asked yet (the app asks as soon as a reminder is on). */
+    private val available = MutableStateFlow(true)
+    /** Asked from [reschedule] during this run; iOS shows its prompt only once anyway. */
+    private var asked = false
     private var repository: Repository? = null
     private var scope: CoroutineScope? = null
     private val observers = mutableListOf<Any>()
@@ -110,8 +115,10 @@ class IosReminders(private val settings: SettingsStore) {
     @OptIn(ExperimentalTime::class)
     suspend fun reschedule(repository: Repository) = scheduling.withLock {
         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+        val access = access()
         // Period reminders handed over earlier whose time has passed were shown: record them like Android's worker does.
-        handedPeriodReminders().filter { it.at <= now }.forEach { shown ->
+        // Only those iOS accepted while notifications were allowed are on the list, and only while they still are.
+        if (access == Access.ALLOWED) handedPeriodReminders().filter { it.at <= now }.forEach { shown ->
             val last = repository.lastDeliveredDate(shown.id)
             if (last == null || last < shown.date) repository.markReminderDelivered(shown.id, shown.date)
         }
@@ -143,9 +150,34 @@ class IosReminders(private val settings: SettingsStore) {
         withContext(Dispatchers.Main) {
             // Adding replaces a pending request with the same identifier; only requests no longer planned are removed.
             center.removePendingNotificationRequestsWithIdentifiers(pending.filter { it !in wanted })
-            requests.forEach { center.addNotificationRequest(it, withCompletionHandler = null) }
+            // Reminders turned on by a restore, in onboarding or in settings: ask while iOS has not been answered yet.
+            // The answer reschedules.
+            if (plan.isNotEmpty() && access == Access.UNDECIDED && !asked) {
+                asked = true
+                request()
+            }
         }
-        saveHandedPeriodReminders(HandedPeriodReminder.of(plan))
+        val added = requests.filter { add(it) }.map { it.identifier }.toSet()
+        // Handed over = accepted by iOS while allowed; delivery is only recorded once its time has passed.
+        val handed = if (access == Access.ALLOWED) plan.filter { it.identifier in added } else emptyList()
+        saveHandedPeriodReminders(HandedPeriodReminder.of(handed))
+    }
+
+    /** Hands [request] to iOS; false when iOS refused it. */
+    private suspend fun add(request: UNNotificationRequest): Boolean = suspendCoroutine { continuation ->
+        center.addNotificationRequest(request) { error -> continuation.resume(error == null) }
+    }
+
+    private enum class Access { UNDECIDED, ALLOWED, DENIED }
+
+    private fun UNNotificationSettings?.access(): Access = when (this?.authorizationStatus) {
+        UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral -> Access.ALLOWED
+        UNAuthorizationStatusNotDetermined -> Access.UNDECIDED
+        else -> Access.DENIED
+    }
+
+    private suspend fun access(): Access = suspendCoroutine { continuation ->
+        center.getNotificationSettingsWithCompletionHandler { continuation.resume(it.access()) }
     }
 
     private suspend fun pendingIdentifiers(): List<String> = suspendCoroutine { continuation ->
@@ -165,14 +197,15 @@ class IosReminders(private val settings: SettingsStore) {
             .writeToURL(handedFile, NSDataWritingAtomic or NSDataWritingFileProtectionComplete, null)
     }
 
+    /** Removes the app's notifications still shown in Notification Center. */
+    fun clearShown() { center.removeAllDeliveredNotifications() }
+
     /** Forgets what was shown, as Android does after a restore. */
     fun forgetHanded() { NSFileManager.defaultManager.removeItemAtURL(handedFile, null) }
 
     private fun refreshAccess() {
         center.getNotificationSettingsWithCompletionHandler { value ->
-            val status = value?.authorizationStatus
-            val allowed = status == UNAuthorizationStatusAuthorized || status == UNAuthorizationStatusProvisional ||
-                status == UNAuthorizationStatusEphemeral
+            val allowed = value.access() != Access.DENIED
             dispatch_async(dispatch_get_main_queue()) { available.value = allowed }
         }
     }

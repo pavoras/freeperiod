@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.onboarding
 
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import androidx.compose.foundation.background
 import org.freeperiod.shared.BackHandler
 import androidx.compose.foundation.layout.*
@@ -60,7 +61,7 @@ fun OnboardingScreen(state: OnboardingUiState, actions: OnboardingActions, notif
                         Text(stringResource(Res.string.onboarding_welcome), style = MaterialTheme.typography.headlineLarge)
                         FpPanel { MedicalDisclaimer(Modifier.padding(12.dp), compact = true) }
                         FpPanel { Text(stringResource(Res.string.onboarding_promise), Modifier.padding(FpSpacing.screen), style = MaterialTheme.typography.titleLarge) }
-                        Text(stringResource(Res.string.onboarding_local))
+                        Text(stringResource(if (onIos) Res.string.onboarding_local_ios else Res.string.onboarding_local))
                         Text(stringResource(Res.string.onboarding_optional))
                     }
                     1 -> {

@@ -38,6 +38,8 @@ class IosAppContainer : AppNavPlatform {
     val reminders = IosReminders(settings)
     override val repository: Repository = Repository(database, afterRestore = { data ->
         settings.resetReminderDelivery(data.reminders)
+        // Restore and "Delete all data" replace everything: shown notifications (custom texts) go too.
+        reminders.clearShown()
         reminders.forgetHanded()
         reminders.reschedule(repository)
     }, clock = clock)

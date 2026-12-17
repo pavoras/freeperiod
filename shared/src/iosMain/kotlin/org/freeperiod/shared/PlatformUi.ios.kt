@@ -15,3 +15,5 @@ actual fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.cur
 
 /** iOS keeps a language choice per app in the Settings app (CFBundleLocalizations lists the languages). */
 actual fun appLanguageSettingAvailable(): Boolean = true
+
+actual val onIos: Boolean = true

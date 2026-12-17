@@ -208,6 +208,7 @@
     <string name="csv_saved">Archivo CSV guardado.</string>
     <string name="privacy_storage">Tus periodos, registros del día, síntomas, estados de ánimo, notas, etiquetas y ajustes se guardan solo en este teléfono. Free&#8288;Period no tiene cuentas ni servidor.</string>
     <string name="privacy_offline">Free&#8288;Period no tiene permiso de internet, análisis de uso ni anuncios. La app no envía tus datos de seguimiento a ningún lugar.</string>
+    <string name="privacy_offline_ios">Free&#8288;Period nunca se conecta a internet y no tiene análisis de uso ni anuncios. La app no envía tus datos de seguimiento a ningún lugar.</string>
     <string name="privacy_files">Las copias de seguridad son archivos cifrados; las exportaciones CSV no están cifradas. Tú controlas estos archivos y dónde se guardan. Si eliges una carpeta en la nube en el selector de archivos, esa app subirá el archivo a su servicio en la nube.</string>
     <string name="privacy_delete">Para borrar todo lo que guarda Free&#8288;Period, desinstala la app. Para borrar todos los datos de seguimiento y restablecer los ajustes del ciclo, usa “Borrar todos los datos” en Ajustes. Borra las copias de seguridad o los archivos exportados por separado en la app donde los guardaste.</string>
     <string name="privacy_contact">Contacto: consulta la ficha de la tienda</string>
@@ -250,6 +251,7 @@
     <string name="onboarding_welcome">¡Hola! Esto es Free&#8288;Period</string>
     <string name="onboarding_promise">Sin anuncios. Sin cuenta.\nSin suscripción.</string>
     <string name="onboarding_local">Tus datos se quedan en tu teléfono. Sin permiso de internet.</string>
+    <string name="onboarding_local_ios">Tus datos se quedan en tu teléfono. La app nunca se conecta a internet.</string>
     <string name="onboarding_optional">Todo aquí es opcional. Puedes agregar o cambiar detalles más adelante.</string>
     <string name="onboarding_reminders_optional">Los recordatorios están desactivados hasta que los elijas. El texto de las notificaciones es neutro de forma predeterminada.</string>
     <string name="onboarding_finish">Empezar</string>
@@ -458,6 +460,7 @@
     <string name="import_title">Importar</string>
     <string name="import_from_app">Importar desde otra app</string>
     <string name="import_intro">Elige un CSV con periodos y registros anteriores, un archivo exportado de Flo, Clue, Period Calendar o Bluemoon, o una copia de seguridad de Free&#8288;Period.</string>
+    <string name="import_intro_ios">Elige un CSV con periodos y registros anteriores, un archivo exportado de Flo o Clue, o una copia de seguridad de Free&#8288;Period.</string>
     <string name="import_csv">Elegir archivo CSV</string>
     <string name="import_backup">Copia de seguridad de Free&#8288;Period</string>
     <string name="import_app">Archivo de otra app</string>
@@ -465,6 +468,7 @@
     <string name="import_flo_open">Abrir</string>
     <string name="import_flo_wrong_password">La contraseña es incorrecta o el archivo está dañado. No se cambió nada.</string>
     <string name="import_app_invalid">No se encontró nada para importar. Elige el archivo de exportación o copia de seguridad de Flo, Clue, Period Calendar o Bluemoon.</string>
+    <string name="import_app_invalid_ios">No se encontró nada para importar. Elige el archivo de exportación o copia de seguridad de Flo o Clue.</string>
     <string name="import_choose_format">Elige el formato de fecha de este archivo.</string>
     <string name="import_format_iso">Año/mes/día (2026-04-12)</string>
     <string name="import_format_dmy">Día/mes/año (12/04/2026)</string>
@@ -490,6 +494,7 @@
     <string name="feedback_subject">Comentarios sobre FreePeriod</string>
     <string name="feedback_text">Abre tu app de correo con un mensaje para nosotros. Verás todo antes de enviarlo. Free&#8288;Period nunca agrega tus periodos, registros ni notas.</string>
     <string name="feedback_include_info">Agregar información técnica (versión de la app y de Android, modelo del dispositivo, idioma)</string>
+    <string name="feedback_include_info_ios">Agregar información técnica (versión de la app y de iOS, modelo del dispositivo, idioma)</string>
     <string name="feedback_open">Abrir correo</string>
     <string name="feedback_no_app">No se encontró ninguna app de correo. Puedes escribir a %1$s.</string>
     <string name="today_welcome_hint">Tus estimaciones del calendario aparecen cuando registres tu primer periodo en la app.</string>
@@ -597,6 +602,7 @@
     <string name="lock_summary">Pide el bloqueo de pantalla de tu teléfono al abrir Free&#8288;Period</string>
     <string name="lock_intro_title">¿Activar el bloqueo de la app?</string>
     <string name="lock_intro_body">Al abrir Free&#8288;Period, se te pide el bloqueo de pantalla de tu teléfono (huella, rostro, PIN, patrón o contraseña) y de nuevo tras el tiempo que elijas. Tu teléfono lo verifica; Free&#8288;Period nunca lo ve. Con el bloqueo activado, la app se oculta en las apps recientes y se bloquean las capturas de pantalla.</string>
+    <string name="lock_intro_body_ios">Al abrir Free&#8288;Period, se te pide Face ID, Touch ID o el código de tu iPhone, y de nuevo tras el tiempo que elijas. Tu iPhone lo verifica; Free&#8288;Period nunca lo ve. Con el bloqueo activado, la app se oculta en el selector de apps.</string>
     <string name="lock_turn_on">Activar</string>
     <string name="typical_length_fallback">Solo se usa hasta que registres tu primer ciclo completo. Después, Free&#8288;Period usa tus propios registros.</string>
     <string name="archived_categories">Archivadas</string>

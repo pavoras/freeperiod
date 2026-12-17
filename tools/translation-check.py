@@ -114,70 +114,71 @@ def check_text(source, target, label, errors, warnings, compose=False):
         warnings.append(f"{label}: length {display_length(target) / original:.2f} x EN")
 
 
-def check_locale(locale, source, errors, warnings):
+def check_locale(locale, sources, errors, warnings):
     if not re.fullmatch(r"[a-z]{2,3}(?:-r[A-Z]{2}|-[A-Za-z0-9+]+)?", locale):
         errors.append(f"Invalid locale qualifier: {locale!r}")
         return
-    target = {}
-    for tree in TREES:
-        target.update(read_resources(tree / f"values-{locale}" / "strings.xml", errors))
-    compose = read_resources(COMPOSE / f"values-{locale}" / "strings.xml", []).keys()
-    expected = {k: v for k, v in source.items() if v.get("translatable") != "false"}
-    for key in sorted(expected.keys() - target.keys()):
-        errors.append(f"{locale}/{key}: missing key")
-    for key in sorted(target.keys() - expected.keys()):
-        reason = "non-translatable key must not appear" if key in source else "extra key"
-        errors.append(f"{locale}/{key}: {reason}")
     # Android uses the legacy resource qualifier in for Indonesian (BCP-47 id).
     language = locale.split("-")[0]
     categories = CATEGORIES.get("id" if language == "in" else language)
     if categories is None:
         errors.append(f"{locale}: add reviewed CLDR cardinal categories to CATEGORIES")
-    for key in expected.keys() & target.keys():
-        original, translated = expected[key], target[key]
-        label = f"{locale}/{key}"
-        if translated.get("translatable") == "false":
-            errors.append(f"{label}: translation must not be marked non-translatable")
-        if original.tag != translated.tag:
-            errors.append(f"{label}: resource type differs from EN")
-            continue
-        if original.tag == "string":
-            check_text(text_of(original), text_of(translated), label, errors, warnings, key in compose)
-            continue
-        items = {}
-        for item in translated:
-            quantity = item.get("quantity")
-            if item.tag != "item" or quantity not in QUANTITIES or quantity in items:
-                errors.append(f"{label}: invalid or duplicate plural item {quantity!r}")
-            items[quantity] = item
-        for quantity in sorted((categories or {"other"}) - items.keys()):
-            errors.append(f"{label}: missing plural category {quantity}")
-        originals = {i.get("quantity"): i for i in original}
-        for quantity, item in items.items():
-            # Target-only categories (pt many) use the EN other contract.
-            reference = originals.get(quantity, originals.get("other"))
-            if reference is not None:
-                check_text(text_of(reference), text_of(item), f"{label}[{quantity}]", errors, warnings, key in compose)
-    strings = sum(n.tag == "string" for n in target.values())
-    plurals = sum(n.tag == "plurals" for n in target.values())
+    strings = plurals = 0
+    # Each tree is checked on its own: a key present in both (lock, reminder texts) must be translated in both,
+    # since Android reads only app/src/main/res and iOS only the Compose resources.
+    for tree, source in sources.items():
+        compose = tree == COMPOSE
+        where = "" if compose else " (Android res)"
+        target = read_resources(tree / f"values-{locale}" / "strings.xml", errors)
+        expected = {k: v for k, v in source.items() if v.get("translatable") != "false"}
+        for key in sorted(expected.keys() - target.keys()):
+            errors.append(f"{locale}/{key}{where}: missing key")
+        for key in sorted(target.keys() - expected.keys()):
+            reason = "non-translatable key must not appear" if key in source else "extra key"
+            errors.append(f"{locale}/{key}{where}: {reason}")
+        for key in expected.keys() & target.keys():
+            original, translated = expected[key], target[key]
+            label = f"{locale}/{key}{where}"
+            if translated.get("translatable") == "false":
+                errors.append(f"{label}: translation must not be marked non-translatable")
+            if original.tag != translated.tag:
+                errors.append(f"{label}: resource type differs from EN")
+                continue
+            if original.tag == "string":
+                check_text(text_of(original), text_of(translated), label, errors, warnings, compose)
+                continue
+            items = {}
+            for item in translated:
+                quantity = item.get("quantity")
+                if item.tag != "item" or quantity not in QUANTITIES or quantity in items:
+                    errors.append(f"{label}: invalid or duplicate plural item {quantity!r}")
+                items[quantity] = item
+            for quantity in sorted((categories or {"other"}) - items.keys()):
+                errors.append(f"{label}: missing plural category {quantity}")
+            originals = {i.get("quantity"): i for i in original}
+            for quantity, item in items.items():
+                # Target-only categories (pt many) use the EN other contract.
+                reference = originals.get(quantity, originals.get("other"))
+                if reference is not None:
+                    check_text(text_of(reference), text_of(item), f"{label}[{quantity}]", errors, warnings, compose)
+        strings += sum(n.tag == "string" for n in target.values())
+        plurals += sum(n.tag == "plurals" for n in target.values())
     print(f"{locale}: {strings} strings, {plurals} plurals")
 
 
 def main(args):
     errors, warnings = [], []
-    source = {}
-    for tree in TREES:
-        for key, node in read_resources(tree / "values/strings.xml", errors).items():
-            # app_name, lock and reminder texts exist in both trees on purpose (Android res, iOS Compose resources).
-            if key in source and ET.tostring(source[key]) != ET.tostring(node):
-                errors.append(f"{key}: differs between resource trees")
-            source[key] = node
-    for key, node in read_resources(COMPOSE / "values/strings.xml", []).items():
+    sources = {tree: read_resources(tree / "values/strings.xml", errors) for tree in TREES}
+    android = sources[TREES[1]]
+    for key, node in sources[COMPOSE].items():
+        # app_name, lock and reminder texts exist in both trees on purpose (Android res, iOS Compose resources).
+        if key in android and ET.tostring(android[key]) != ET.tostring(node):
+            errors.append(f"{key}: differs between resource trees")
         for element in [node] if node.tag == "string" else list(node):
             errors.extend(f"en/{key}: {problem}" for problem in compose_errors(text_of(element)))
     locales = args or sorted({p.parent.name[7:] for tree in TREES for p in tree.glob("values-*/strings.xml")})
     for locale in locales:
-        check_locale(locale, source, errors, warnings)
+        check_locale(locale, sources, errors, warnings)
     for warning in sorted(warnings):
         print(f"WARN: {warning}")
     for error in sorted(errors):

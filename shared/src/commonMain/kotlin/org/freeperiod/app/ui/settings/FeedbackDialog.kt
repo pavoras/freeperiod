@@ -1,6 +1,7 @@
 package org.freeperiod.app.ui.settings
 
 import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.onIos
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -39,7 +40,7 @@ fun FeedbackDialog(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().toggleable(includeInfo, role = Role.Checkbox) { includeInfo = it },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Checkbox(includeInfo, onCheckedChange = null)
-                    Text(stringResource(Res.string.feedback_include_info), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(if (onIos) Res.string.feedback_include_info_ios else Res.string.feedback_include_info), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (noMailApp) Text(stringResource(Res.string.feedback_no_app, SUPPORT_EMAIL), color = MaterialTheme.colorScheme.error)
             }

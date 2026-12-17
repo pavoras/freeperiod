@@ -201,6 +201,7 @@
     <string name="csv_saved">CSV dosyası kaydedildi.</string>
     <string name="privacy_storage">Regl dönemlerin, günlük kayıtların, belirtilerin, ruh hâllerin, notların, etiketlerin ve ayarların yalnızca bu telefonda saklanır. Free&#8288;Period için hesap veya sunucu yoktur.</string>
     <string name="privacy_offline">Free&#8288;Period internet izni, analiz veya reklam içermez. Uygulama takip verilerini hiçbir yere göndermez.</string>
+    <string name="privacy_offline_ios">Free&#8288;Period hiçbir zaman internete bağlanmaz, analiz veya reklam içermez. Uygulama takip verilerini hiçbir yere göndermez.</string>
     <string name="privacy_files">Yedekler şifrelenmiş dosyalardır; CSV dışa aktarımları şifrelenmez. Bu dosyaları ve nereye kaydedildiklerini sen kontrol edersin. Dosya seçicide bir bulut klasörü seçersen o uygulama dosyayı kendi bulut hizmetine yükler.</string>
     <string name="privacy_delete">Free&#8288;Period tarafından saklanan her şeyi silmek için uygulamayı kaldır. Tüm takip verilerini silmek ve döngü ayarlarını sıfırlamak için Ayarlar bölümündeki “Tüm verileri sil” seçeneğini kullan. Yedek ve dışa aktarım dosyalarını kaydettiğin uygulamadan ayrıca sil.</string>
     <string name="privacy_contact">İletişim: mağaza sayfasına bak</string>
@@ -242,6 +243,7 @@
     <string name="onboarding_welcome">Free&#8288;Period uygulamasına hoş geldin</string>
     <string name="onboarding_promise">Hesap yok. Reklam yok. Abonelik yok.</string>
     <string name="onboarding_local">Verilerin telefonunda kalır. İnternet izni yok.</string>
+    <string name="onboarding_local_ios">Verilerin telefonunda kalır. Uygulama hiçbir zaman internete bağlanmaz.</string>
     <string name="onboarding_optional">Buradaki her şey isteğe bağlı. Ayrıntıları daha sonra ekleyebilir veya değiştirebilirsin.</string>
     <string name="onboarding_reminders_optional">Sen açmadıkça hatırlatıcılar kapalıdır. Bildirim metni varsayılan olarak nötrdür.</string>
     <string name="onboarding_finish">Başla</string>
@@ -446,6 +448,7 @@
     <string name="import_title">İçe aktar</string>
     <string name="import_from_app">Başka uygulamadan içe aktar</string>
     <string name="import_intro">Geçmiş regl dönemlerini ve kayıtlarını içeren bir CSV, Flo, Clue, Period Calendar veya Bluemoon uygulamasından dışa aktardığın bir dosya ya da bir Free&#8288;Period yedeği seç.</string>
+    <string name="import_intro_ios">Geçmiş regl dönemlerini ve kayıtlarını içeren bir CSV, Flo veya Clue uygulamasından dışa aktardığın bir dosya ya da bir Free&#8288;Period yedeği seç.</string>
     <string name="import_csv">CSV dosyası seç</string>
     <string name="import_backup">Free&#8288;Period yedeği</string>
     <string name="import_app">Başka uygulamadan dosya</string>
@@ -453,6 +456,7 @@
     <string name="import_flo_open">Aç</string>
     <string name="import_flo_wrong_password">Parola yanlış veya dosya bozuk. Hiçbir şey değiştirilmedi.</string>
     <string name="import_app_invalid">İçe aktarılacak bir şey bulunamadı. Flo, Clue, Period Calendar veya Bluemoon dışa aktarım ya da yedek dosyasını seç.</string>
+    <string name="import_app_invalid_ios">İçe aktarılacak bir şey bulunamadı. Flo veya Clue dışa aktarım ya da yedek dosyasını seç.</string>
     <string name="import_choose_format">Bu dosyada kullanılan tarih biçimini seç.</string>
     <string name="import_format_iso">Yıl/ay/gün (2026-04-12)</string>
     <string name="import_format_dmy">Gün/ay/yıl (12/04/2026)</string>
@@ -477,6 +481,7 @@
     <string name="feedback_subject">FreePeriod geri bildirimi</string>
     <string name="feedback_text">Bize yazacağın mesajla e-posta uygulamanı açar. Göndermeden önce her şeyi görürsün. Free&#8288;Period regl dönemlerini, kayıtlarını veya notlarını asla eklemez.</string>
     <string name="feedback_include_info">Teknik bilgi ekle (uygulama ve Android sürümü, cihaz modeli, dil)</string>
+    <string name="feedback_include_info_ios">Teknik bilgi ekle (uygulama ve iOS sürümü, cihaz modeli, dil)</string>
     <string name="feedback_open">E-postayı aç</string>
     <string name="feedback_no_app">E-posta uygulaması bulunamadı. %1$s adresine yazabilirsin.</string>
     <string name="today_welcome_hint">İlk regl kaydından sonra takvim tahminlerin görünür.</string>
@@ -582,6 +587,7 @@
     <string name="lock_summary">Free&#8288;Period uygulamasını açtığında telefonunun ekran kilidini ister</string>
     <string name="lock_intro_title">Uygulama kilidi açılsın mı?</string>
     <string name="lock_intro_body">Free&#8288;Period uygulamasını açtığında ve seçtiğin süre dolduğunda yeniden telefonunun ekran kilidini — parmak izi, yüz, PIN, desen veya parola — ister. Doğrulamayı telefonun yapar; Free&#8288;Period bunu asla görmez. Kilit açıkken uygulama son uygulamalar ekranında gizlenir ve ekran görüntüleri engellenir.</string>
+    <string name="lock_intro_body_ios">Free&#8288;Period uygulamasını açtığında ve seçtiğin süre dolduğunda yeniden Face ID, Touch ID veya iPhone parolanı ister. Doğrulamayı iPhone'un yapar; Free&#8288;Period bunu asla görmez. Kilit açıkken uygulama, uygulama değiştiricide gizlenir.</string>
     <string name="lock_turn_on">Aç</string>
     <string name="typical_length_fallback">Yalnızca ilk tam döngün kaydedilene kadar kullanılır. Sonrasında Free&#8288;Period girdiğin kayıtları kullanır.</string>
     <string name="archived_categories">Arşivlenenler</string>
