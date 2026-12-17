@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.history
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.*
@@ -114,7 +116,7 @@ class HistoryScreenshotTest {
             compose.onNodeWithText(it).performClick()
             compose.waitForIdle()
         }
-        compose.onNodeWithTag("history-list").performScrollToNode(hasText(compose.activity.getString(R.string.entry_appetite)))
+        compose.onNodeWithTag("history-list").performScrollToNode(hasText(compose.activity.getString(Res.string.entry_appetite)))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/history/$name.png")
     }

@@ -3,7 +3,9 @@ package org.freeperiod.app.backup
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
 import java.io.IOException
-import java.time.LocalDateTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.plus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,7 +13,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.toKotlinLocalDate
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.engine.DayLog
@@ -37,7 +38,7 @@ class AutoBackupTest : DatabaseTest() {
     private val kept = mutableSetOf<String>()
     private var keyLost = false
     private var unreachable = false
-    private var now = LocalDateTime.of(2026, 4, 12, 9, 0)
+    private var now = LocalDateTime(2026, 4, 12, 9, 0)
 
     private val seal = object : PasswordSeal {
         override fun seal(password: CharArray) = "sealed:" + String(password).reversed()
@@ -76,7 +77,7 @@ class AutoBackupTest : DatabaseTest() {
         assertEquals("Backups", device.autoBackupFolderName)
         assertEquals(AutoBackupInterval.DAILY, device.autoBackupInterval)
         assertNotEquals("secret-pass", device.autoBackupPassword)
-        assertEquals(now.toLocalDate().toKotlinLocalDate(), device.autoBackupLast)
+        assertEquals(now.date, device.autoBackupLast)
         assertFalse(device.autoBackupFailed)
         assertEquals(listOf("freeperiod-auto-2026-04-12-0900.fpbackup"), files.keys.toList())
         val decoded = BackupCodec.decode(files.values.single(), "secret-pass".toCharArray()) { today }
@@ -85,7 +86,7 @@ class AutoBackupTest : DatabaseTest() {
 
     @Test fun repeatedRunsKeepFiveFiles() = runBlocking {
         backup.enable("content://tree/1", "secret-pass".toCharArray(), AutoBackupInterval.WEEKLY)
-        repeat(5) { now = now.plusDays(7); assertTrue(backup.run()) }
+        repeat(5) { now = LocalDateTime(now.date.plus(7, DateTimeUnit.DAY), now.time); assertTrue(backup.run()) }
         assertEquals(5, files.size)
         assertFalse(files.containsKey("freeperiod-auto-2026-04-12-0900.fpbackup"))
     }
@@ -93,10 +94,10 @@ class AutoBackupTest : DatabaseTest() {
     @Test fun lostKeyOrFolderIsRecordedAsFailureAndKeepsTheLastDate() = runBlocking {
         backup.enable("content://tree/1", "secret-pass".toCharArray(), AutoBackupInterval.WEEKLY)
         keyLost = true
-        now = now.plusDays(7)
+        now = LocalDateTime(now.date.plus(7, DateTimeUnit.DAY), now.time)
         assertFalse(backup.run())
         assertTrue(settings.settings.first().autoBackupFailed)
-        assertEquals(LocalDateTime.of(2026, 4, 12, 9, 0).toLocalDate().toKotlinLocalDate(), settings.settings.first().autoBackupLast)
+        assertEquals(LocalDateTime(2026, 4, 12, 9, 0).date, settings.settings.first().autoBackupLast)
         keyLost = false
         unreachable = true
         assertFalse(backup.run())
@@ -120,5 +121,13 @@ class AutoBackupTest : DatabaseTest() {
         assertTrue(kept.isEmpty())
         assertEquals(1, files.size)
         assertFalse(backup.run())
+    }
+}
+
+class AutoBackupNameTest {
+    // The same names java.time's "yyyy-MM-dd-HHmm" gave, so cleanup still finds backups written before the update.
+    @Test fun namesKeepTheirFormat() {
+        assertEquals("freeperiod-auto-2026-01-05-0703.fpbackup", autoBackupName(LocalDateTime(2026, 1, 5, 7, 3)))
+        assertEquals("freeperiod-auto-2026-12-31-2359.fpbackup", autoBackupName(LocalDateTime(2026, 12, 31, 23, 59, 59)))
     }
 }

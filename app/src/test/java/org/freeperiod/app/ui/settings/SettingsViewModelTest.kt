@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
 import java.io.File
@@ -96,7 +97,7 @@ class SettingsViewModelTest : DatabaseTest() {
         val vm = model()
         vm.setLockEnabled(true).join()
         assertFalse(deviceSettings.settings.first().lockEnabled)
-        assertEquals(org.freeperiod.app.R.string.lock_unavailable, vm.state.value.message)
+        assertEquals(Res.string.lock_unavailable, vm.state.value.message)
     }
     @Test fun reminderSettingsValidateOffsetAndPersistTime() = runTest {
         val vm = model()

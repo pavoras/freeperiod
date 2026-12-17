@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.day
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import androidx.compose.material3.Surface
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -132,7 +134,7 @@ class DayEntryScreenshotTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.day_entry)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(Res.string.day_entry)).assertExists()
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/day/$name.png")
     }
 }

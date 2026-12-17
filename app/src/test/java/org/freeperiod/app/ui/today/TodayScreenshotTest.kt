@@ -1,5 +1,8 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.AndroidFormats
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.compose.foundation.layout.*
@@ -122,7 +125,7 @@ class TodayScreenshotTest {
         compose.setContent { FreePeriodTheme(darkTheme = false) {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("calendar")) {
-                    MonthCalendar(state.month, state.days, {}, {}, locale = Locale.US)
+                    MonthCalendar(state.month, state.days, {}, {}, formats = AndroidFormats(Locale.US))
                     TodayLegend(Modifier.padding(vertical = 8.dp))
                 }
             }
@@ -151,7 +154,7 @@ class TodayScreenshotTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText(org.robolectric.RuntimeEnvironment.getApplication()
-            .getString(org.freeperiod.app.R.string.nav_settings)).assertExists()
+            .getString(Res.string.nav_settings)).assertExists()
         if (disclaimer) {
             compose.onNodeWithContentDescription("About this calendar estimate").performClick()
             compose.waitForIdle()

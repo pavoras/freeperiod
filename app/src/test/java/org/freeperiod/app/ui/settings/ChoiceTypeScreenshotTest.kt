@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
+import org.freeperiod.shared.getString
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,21 +81,21 @@ class ChoiceTypeScreenshotTest {
             DayEntrySettingsScreen(data, today, {}, { _, _, _ -> }, {}, {}, {}, { _, _, _, _ -> })
         } } }
         compose.waitForIdle()
-        val add = context.getString(R.string.add_category)
+        val add = context.getString(Res.string.add_category)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(add))
         compose.onNodeWithText(add).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.pick_several)).assertIsSelected()
-        compose.onNodeWithText(context.getString(R.string.pick_one)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.category_count)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(Res.string.pick_several)).assertIsSelected()
+        compose.onNodeWithText(context.getString(Res.string.pick_one)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(Res.string.category_count)).assertIsDisplayed()
         compose.onRoot().captureRoboImage("src/test/screenshots/settings/categoryTypes_$suffix.png")
     }
 
     private fun editor(suffix: String, tag: String) {
         Locale.setDefault(Locale.forLanguageTag(tag))
         val context = compose.activity
-        val discharge = context.getString(R.string.entry_discharge)
-        val rename = context.getString(R.string.rename_entry_description, discharge)
+        val discharge = context.getString(Res.string.entry_discharge)
+        val rename = context.getString(Res.string.rename_entry_description, discharge)
         val data = BackupData(periods = emptyList(), dayLogs = emptyList(), tags = emptyList(),
             settings = BackupSettings(null, false), overrides = listOf(UiOverride("category:discharge", false, -1)))
         compose.setContent { FreePeriodTheme(darkTheme = false) { CompositionLocalProvider(LocalInlineEditors provides true) {
@@ -104,8 +106,8 @@ class ChoiceTypeScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(rename))
         compose.onNodeWithText(rename).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.pick_several)).assertIsSelected()
-        compose.onNodeWithText(context.getString(R.string.pick_one)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(Res.string.pick_several)).assertIsSelected()
+        compose.onNodeWithText(context.getString(Res.string.pick_one)).assertIsDisplayed()
         compose.onRoot().captureRoboImage("src/test/screenshots/settings/dischargeEditor_$suffix.png")
     }
 
@@ -119,10 +121,10 @@ class ChoiceTypeScreenshotTest {
             overrides = listOf(UiOverride("category:discharge", false, -1)))
         compose.setContent { FreePeriodTheme(darkTheme = false) { Surface { DayEntrySheet(state, DayEntryActions(), {}, {}) } } }
         compose.waitForIdle()
-        compose.onAllNodesWithText(context.getString(R.string.entry_discharge)).onFirst().performClick()
+        compose.onAllNodesWithText(context.getString(Res.string.entry_discharge)).onFirst().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.discharge_unusual)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.discharge_creamy)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(Res.string.discharge_unusual)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(Res.string.discharge_creamy)).assertIsDisplayed()
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings/dischargeSeveral_$suffix.png")
     }
 }

@@ -35,7 +35,7 @@ class TodayStateTest {
         val state = todayFixture("scheduledBreak", today)
         assertEquals(12, (state.prediction as PredictionState.ScheduledBreak).packDay)
         assertEquals(BracketKind.SCHEDULED_BREAK, state.timeline!!.bracketKind)
-        assertEquals(LocalDate(2026, 4, 28), state.timeline.axisEnd)
+        assertEquals(LocalDate(2026, 4, 28), state.timeline!!.axisEnd)
         assertTrue(state.days.getValue(LocalDate(2026, 4, 22)).predicted)
     }
 

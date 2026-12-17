@@ -1,5 +1,7 @@
 package org.freeperiod.app.support
 
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import android.app.Activity
 import android.content.Context
 import com.android.billingclient.api.*
@@ -12,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.freeperiod.app.R
 import org.freeperiod.app.data.SettingsStore
 
 /**
@@ -26,7 +27,7 @@ class PlaySupporter(context: Context, private val settings: SettingsStore, priva
     override val state: StateFlow<SupportState> = combine(store, settings.settings) { s, device ->
         supportState(s.products.associate { it.id to it.price }, s.supported || device.supported, s.pending, s.celebration)
     }.stateIn(scope, SharingStarted.Eagerly, SupportState())
-    override val libraryNotice: Int = R.string.about_billing_library
+    override val libraryNotice: StringResource = Res.string.about_billing_library
     private val client = BillingClient.newBuilder(context).setListener(this)
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .enableAutoServiceReconnection()

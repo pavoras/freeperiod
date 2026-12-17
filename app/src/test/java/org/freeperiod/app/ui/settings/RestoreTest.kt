@@ -1,5 +1,6 @@
 package org.freeperiod.app.ui.settings
 
+import org.freeperiod.shared.resources.*
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
@@ -7,7 +8,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.minus
-import org.freeperiod.app.R
 import org.freeperiod.app.backup.DocumentIo
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.engine.*
@@ -43,7 +43,7 @@ class RestoreTest : DatabaseTest() {
         vm.restoreDocument(uri).join()
         vm.decodeRestore("wrong password").join()
         vm.confirmRestore().join()
-        assertEquals(R.string.restore_password_or_corrupt, vm.state.value.message)
+        assertEquals(Res.string.restore_password_or_corrupt, vm.state.value.message)
         assertNull(vm.state.value.summary)
         assertEquals(before, repository.snapshot())
     }
@@ -54,7 +54,7 @@ class RestoreTest : DatabaseTest() {
         vm.createBackup("", "").join()
         assertTrue(vm.state.value.awaitingDocument)
         vm.createdDocument(uri).join()
-        assertEquals(R.string.backup_saved, vm.state.value.message)
+        assertEquals(Res.string.backup_saved, vm.state.value.message)
         io.bytes = io.written
         assertTrue(BackupCodec.decode(io.bytes, "freeperiod".toCharArray()) { today } is DecodeResult.Ok)
         // Restoring tries the default first, with an empty field or whatever was typed.
@@ -73,9 +73,9 @@ class RestoreTest : DatabaseTest() {
         vm.openRestore()
         vm.restoreDocument(uri).join()
         vm.decodeRestore("").join()
-        assertEquals(R.string.restore_password_needed, vm.state.value.message)
+        assertEquals(Res.string.restore_password_needed, vm.state.value.message)
         vm.decodeRestore("wrong password").join()
-        assertEquals(R.string.restore_password_or_corrupt, vm.state.value.message)
+        assertEquals(Res.string.restore_password_or_corrupt, vm.state.value.message)
         vm.decodeRestore(password).join()
         assertNotNull(vm.state.value.summary)
     }
@@ -83,9 +83,9 @@ class RestoreTest : DatabaseTest() {
     @Test fun ownPasswordStillNeedsEightCharactersAndConfirmation() = runTest {
         val vm = model()
         vm.createBackup("", "something").join()
-        assertEquals(R.string.backup_password_short, vm.state.value.message)
+        assertEquals(Res.string.backup_password_short, vm.state.value.message)
         vm.createBackup("long enough", "").join()
-        assertEquals(R.string.backup_password_mismatch, vm.state.value.message)
+        assertEquals(Res.string.backup_password_mismatch, vm.state.value.message)
         assertEquals(0, io.writes)
     }
 
@@ -117,7 +117,7 @@ class RestoreTest : DatabaseTest() {
     @Test fun passwordMismatchBlocksBackup() = runTest {
         val vm = model()
         vm.createBackup(password, "different password").join()
-        assertEquals(R.string.backup_password_mismatch, vm.state.value.message)
+        assertEquals(Res.string.backup_password_mismatch, vm.state.value.message)
         assertFalse(vm.state.value.awaitingDocument)
         assertEquals(0, io.writes)
     }
@@ -125,7 +125,7 @@ class RestoreTest : DatabaseTest() {
     @Test fun shortPasswordBlocksBackup() = runTest {
         val vm = model()
         vm.createBackup("short", "short").join()
-        assertEquals(R.string.backup_password_short, vm.state.value.message)
+        assertEquals(Res.string.backup_password_short, vm.state.value.message)
         assertFalse(vm.state.value.awaitingDocument)
     }
 
@@ -133,11 +133,11 @@ class RestoreTest : DatabaseTest() {
         val vm = model()
         vm.createBackup(password, password).join()
         vm.createdDocument(null).join()
-        assertEquals(R.string.file_write_error, vm.state.value.message)
+        assertEquals(Res.string.file_write_error, vm.state.value.message)
         vm.createBackup(password, password).join()
         io.failWrite = true
         vm.createdDocument(uri).join()
-        assertEquals(R.string.file_write_error, vm.state.value.message)
+        assertEquals(Res.string.file_write_error, vm.state.value.message)
         assertFalse(vm.state.value.awaitingDocument)
     }
 
@@ -150,7 +150,7 @@ class RestoreTest : DatabaseTest() {
         vm.createdDocument(uri).join()
         assertEquals(1, io.writes)
         assertFalse(vm.state.value.awaitingDocument)
-        assertEquals(R.string.csv_saved, vm.state.value.message)
+        assertEquals(Res.string.csv_saved, vm.state.value.message)
         assertTrue(io.contents.single().contains("good"))
     }
     @Test fun csvIncludesCustomItems() = runTest {
@@ -161,14 +161,14 @@ class RestoreTest : DatabaseTest() {
         vm.exportCsv().join()
         vm.createdDocument(uri).join()
         assertTrue(io.contents.single().contains("Movement:Walk"))
-        assertEquals(R.string.csv_saved, vm.state.value.message)
+        assertEquals(Res.string.csv_saved, vm.state.value.message)
     }
 
     @Test fun decodeErrorsMapToMessages() {
         val results = listOf(DecodeResult.NotABackup, DecodeResult.UnsupportedVersion,
             DecodeResult.WrongPasswordOrCorrupt, DecodeResult.InvalidContent)
-        val expected = listOf(R.string.restore_not_backup, R.string.restore_unsupported,
-            R.string.restore_password_or_corrupt, R.string.restore_invalid)
+        val expected = listOf(Res.string.restore_not_backup, Res.string.restore_unsupported,
+            Res.string.restore_password_or_corrupt, Res.string.restore_invalid)
         assertEquals(expected, results.map(::decodeMessage))
         assertNull(decodeMessage(DecodeResult.Ok(BackupData(periods = emptyList(), dayLogs = emptyList(),
             tags = emptyList(), settings = BackupSettings(null, false)))))
@@ -177,9 +177,9 @@ class RestoreTest : DatabaseTest() {
     @Test fun pickerResultAfterProcessDeathReportsError() = runTest {
         val vm = model()
         vm.createdDocument(uri).join()
-        assertEquals(R.string.file_write_error, vm.state.value.message)
+        assertEquals(Res.string.file_write_error, vm.state.value.message)
         vm.restoreDocument(uri).join()
-        assertEquals(R.string.file_read_error, vm.state.value.message)
+        assertEquals(Res.string.file_read_error, vm.state.value.message)
         assertEquals(0, io.writes)
     }
 }

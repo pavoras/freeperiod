@@ -3,7 +3,11 @@ package org.freeperiod.app.ui.today
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.ViewModelStore
-import java.time.YearMonth
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import org.freeperiod.app.atDay
+import org.freeperiod.app.lengthOfMonth
+import org.freeperiod.app.minusMonths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
@@ -250,10 +254,10 @@ class TodayViewModelTest : DatabaseTest() {
         vm.refresh().join()
         val marks = vm.state.value.days[today]!!
         assertTrue(marks.period && marks.logged && marks.today)
-        vm.showMonth(YearMonth.of(2026, 3)).join()
+        vm.showMonth(YearMonth(2026, 3)).join()
         assertTrue(vm.state.value.days[LocalDate(2026, 3, 31)] != null)
         assertTrue(vm.state.value.days[today]!!.period)
-        assertEquals(YearMonth.of(2026, 3), vm.state.value.month)
+        assertEquals(YearMonth(2026, 3), vm.state.value.month)
     }
 
     @Test fun pausePredictionsPersistsDomainSetting() = runTest {

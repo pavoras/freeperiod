@@ -1,0 +1,368 @@
+package org.freeperiod.app.ui.day
+
+import org.freeperiod.shared.format.rememberFormats
+import org.freeperiod.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import org.jetbrains.compose.resources.painterResource
+import org.freeperiod.shared.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.DateTimeUnit.Companion.DAY
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import org.freeperiod.app.ui.components.*
+import org.freeperiod.app.ui.theme.*
+import org.freeperiod.app.toEpochDay
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalDensity
+import org.freeperiod.engine.*
+
+data class DayEntryActions(
+    val flow: (FlowLevel?) -> Unit = {},
+    val mood: (Mood?) -> Unit = {},
+    val pain: (Pain?) -> Unit = {},
+    val sex: (Sex?) -> Unit = {},
+    val discharge: (Discharge?) -> Unit = {},
+    val note: (String) -> Unit = {},
+    val symptom: (Symptom) -> Unit = {},
+    val tag: (Long) -> Unit = {},
+    val addTag: (String) -> Unit = {},
+    val renameTag: (Long, String) -> Unit = { _, _ -> },
+    val archiveTag: (Long) -> Unit = {},
+    val startPeriod: (LocalDate?) -> Unit = {},
+    val removePeriodStart: () -> Unit = {},
+    val endPeriod: (Boolean) -> Unit = {},
+    val clear: () -> Unit = {},
+    val undo: (DayLog) -> Unit = {},
+    val ovulationTest: (OvulationTest?) -> Unit = {},
+    /** How many times an item was logged (0 removes it). */
+    val count: (Long, Int) -> Unit = { _, _ -> },
+    /** New own item for a built-in field or an own category, logged once on this day: field, category id, name, icon, category name. */
+    val addItem: (String?, Long?, String, String, String) -> Unit = { _, _, _, _, _ -> },
+    /** Pick-one scale without own items (appetite, sex drive): field and item name, null clears it. */
+    val level: (String, String?) -> Unit = { _, _ -> },
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun DayEntrySheet(
+    state: DayEntryUiState,
+    actions: DayEntryActions,
+    onDateChange: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    events: Flow<DayEntryEvent> = emptyFlow(),
+    /** Opens Customize day entry; null hides the link (previews). */
+    onCustomize: (() -> Unit)? = null,
+    /** False when a caller hosts the sheet itself (to slide days in sideways inside one sheet). */
+    inSheet: Boolean = true,
+) {
+    val formats = rememberFormats()
+    val dateText = formats.skeleton(state.date, "EEEMMMd")
+    var sexOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
+    var dischargeOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
+    var tagsOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
+    var noteOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
+    var focusNote by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val noteFocus = remember { FocusRequester() }
+    var customOpen by rememberSaveable(state.date.toEpochDay()) { mutableStateOf("") }
+    var moreSymptoms by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
+    val tones = LocalDaylight.current
+    val editable = !state.readOnly && !state.loading
+    var askEndDate by remember(state.date) { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val clearedMessage = stringResource(Res.string.day_cleared)
+    val undoLabel = stringResource(Res.string.undo)
+    val suggestionMessage = stringResource(Res.string.mark_period_start)
+    val startLabel = stringResource(Res.string.mark_start)
+    var note by remember(state.date) { mutableStateOf(state.log.note.orEmpty()) }
+    var noteDirty by remember(state.date) { mutableStateOf(false) }
+    val latestState by rememberUpdatedState(state)
+    LaunchedEffect(state.log.note) {
+        if (!noteDirty) note = state.log.note.orEmpty()
+        else if (note == state.log.note.orEmpty()) noteDirty = false
+    }
+    fun requestStart() {
+        if (!latestState.readOnly && !latestState.loading) {
+            if (latestState.date < latestState.today) askEndDate = true else actions.startPeriod(null)
+        }
+    }
+    LaunchedEffect(events) {
+        events.collect { event ->
+            when (event) {
+                is DayEntryEvent.Cleared -> {
+                    if (snackbar.showSnackbar(clearedMessage, undoLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) {
+                        note = event.previous.note.orEmpty()
+                        noteDirty = true
+                        actions.undo(event.previous)
+                    }
+                }
+                DayEntryEvent.SuggestPeriodStart -> {
+                    if (snackbar.showSnackbar(suggestionMessage, startLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) requestStart()
+                }
+            }
+        }
+    }
+    val body: @Composable () -> Unit = {
+        Scaffold(containerColor = tones.surface, snackbarHost = { SnackbarHost(snackbar) }, modifier = Modifier.fillMaxHeight()) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), state = list,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.day_entry), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = tones.muted)
+                        // Where the categories come from, one tap away from where they are used.
+                        if (onCustomize != null) TextButton(onClick = onCustomize, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Icon(painterResource(Res.drawable.ic_fp_settings), null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.customize_categories), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(dateText, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                        IconButton(onClick = { onDateChange(state.date.minus(1, DAY)) }) {
+                            Icon(painterResource(Res.drawable.ic_fp_previous), stringResource(Res.string.previous_day))
+                        }
+                        IconButton(onClick = { onDateChange(state.date.plus(1, DAY)) }, enabled = state.date < state.today) {
+                            Icon(painterResource(Res.drawable.ic_fp_next), stringResource(Res.string.next_day))
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(painterResource(Res.drawable.ic_fp_close), stringResource(Res.string.close))
+                        }
+                    }
+                    WeekStrip(state.date, state.today, state.entryDays, state.periodDays, onDateChange)
+                    if (state.readOnly) Text(stringResource(Res.string.day_read_only), style = MaterialTheme.typography.bodyMedium)
+                    else Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(Res.drawable.ic_item_check), null, Modifier.size(14.dp), tint = tones.muted)
+                        Text(stringResource(Res.string.day_saved_automatically), style = MaterialTheme.typography.labelSmall, color = tones.muted)
+                    }
+                }
+                if (state.loading) item { CircularProgressIndicator() }
+                state.error?.let { error ->
+                    item { Text(stringResource(errorLabel(error)), color = MaterialTheme.colorScheme.error) }
+                }
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    PeriodBlock(started = state.periodStart, ended = state.periodEnd,
+                        showEnd = state.canEndPeriod || state.periodEnd, startEnabled = editable,
+                        endEnabled = editable && state.canEndPeriod,
+                        onStart = { if (it) requestStart() else actions.removePeriodStart() }, onEnd = actions.endPeriod)
+                    Spacer(Modifier.height(8.dp))
+                }
+                entryCategories(state).forEach { category ->
+                    item(key = category.key) {
+                        when (category.key) {
+                            "mood", "flow", "pain" -> EntryChoices(category, state, actions, editable)
+                            "symptoms" -> {
+                                EntryChoices(category, state, actions, editable, moreSymptoms = moreSymptoms,
+                                    onMore = { moreSymptoms = !moreSymptoms })
+                            }
+                            "sex", "discharge", "appetite", "libido" -> {
+                                val appearance = category.appearance(state)
+                                val summary = state.entryItems(category).filter { state.selected(it) }.map { it.appearance(state).label }
+                                    .joinToString().ifBlank { stringResource(Res.string.entry_none) }
+                                val open = when (category.key) { "sex" -> sexOpen; "discharge" -> dischargeOpen; else -> category.key in customOpen.split(',') }
+                                FpSectionRow(appearance.headerIcon, appearance.label, summary, open) {
+                                    when (category.key) {
+                                        "sex" -> sexOpen = !sexOpen
+                                        "discharge" -> dischargeOpen = !dischargeOpen
+                                        else -> { val keys = customOpen.split(',').filter { it.isNotBlank() }.toSet()
+                                            customOpen = (if (open) keys - category.key else keys + category.key).joinToString(",") }
+                                    }
+                                }
+                                if (open) EntryChoices(category, state, actions, editable, showTitle = false)
+                            }
+                            "note" -> {
+                                val appearance = category.appearance(state)
+                                FpSectionRow(appearance.headerIcon, appearance.label, notePreview(note).ifBlank { stringResource(Res.string.entry_none) }, noteOpen) { noteOpen = !noteOpen; focusNote = noteOpen }
+                                if (noteOpen) TextField(value = note, onValueChange = {
+                                    if (it.length <= 2000 || it.length < note.length) { note = it; noteDirty = true; actions.note(it) }
+                                }, placeholder = { Text(stringResource(Res.string.entry_note_placeholder)) }, enabled = editable,
+                                    modifier = Modifier.fillMaxWidth().focusRequester(noteFocus).testTag("entry-note"), minLines = 3, shape = FpShapes.button,
+                                    colors = TextFieldDefaults.colors(focusedContainerColor = tones.accent.container, unfocusedContainerColor = tones.accent.container,
+                                        focusedTextColor = tones.accent.onContainer, unfocusedTextColor = tones.accent.onContainer,
+                                        focusedPlaceholderColor = tones.accent.onContainer, unfocusedPlaceholderColor = tones.accent.onContainer))
+                                // Opening the note: type right away. Focus scrolls only as far as needed, so the field
+                                // ends up just above the keyboard wherever the note sits in the list (no jump to the top).
+                                if (noteOpen) LaunchedEffect(focusNote) {
+                                    if (!focusNote) return@LaunchedEffect
+                                    noteFocus.requestFocus()
+                                    focusNote = false
+                                }
+                            }
+                            "ovulation_test" -> EntryChoices(category, state, actions, editable)
+                            else -> if (category.counted()) {
+                                val open = category.key in customOpen.split(',')
+                                CountedEntry(category, state, actions, editable, open) {
+                                    val keys = customOpen.split(',').filter { it.isNotBlank() }.toSet()
+                                    customOpen = (if (open) keys - category.key else keys + category.key).joinToString(",")
+                                }
+                            } else {
+                                val items = state.entryItems(category)
+                                val tags = items.mapNotNull { it.tag }
+                                val open = if (category.key == "tags") tagsOpen else category.key in customOpen.split(',')
+                                val appearance = category.appearance(state)
+                                FpSectionRow(appearance.headerIcon, appearance.label,
+                                    items.filter { state.selected(it) }.map { it.appearance(state).label }.joinToString()
+                                        .ifBlank { stringResource(Res.string.entry_none) }, open) {
+                                    if (category.key == "tags") tagsOpen = !tagsOpen
+                                    else { val keys = customOpen.split(',').filter { it.isNotBlank() }.toSet()
+                                        customOpen = (if (open) keys - category.key else keys + category.key).joinToString(",") }
+                                }
+                                if (open) {
+                                    if (category.key == "tags") TagEntry(state.copy(tags = tags), actions, editable)
+                                    else EntryChoices(category, state, actions, editable, showTitle = false)
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    TextButton(onClick = { note = ""; noteDirty = true; actions.clear() },
+                        enabled = editable && !state.log.isEmpty(), modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(Res.string.clear_day))
+                    }
+                }
+            }
+        }
+    }
+    if (inSheet) DayEntrySheetFrame(onDismiss, body) else body()
+    if (askEndDate) PeriodEndPicker(state.date, state.today, { askEndDate = false }) { end ->
+        askEndDate = false
+        actions.startPeriod(end)
+    }
+}
+
+/** The full-height sheet around a day entry. No swipe-to-close: it was easy to trigger by accident while scrolling; the X closes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.fillMaxHeight(),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = LocalDaylight.current.surface, sheetGesturesEnabled = false, dragHandle = null) { content() }
+}
+
+/**
+ * As many columns as fit without breaking a word inside: the longest word (or soft-hyphen part) of any
+ * label decides. Large fonts and long German words get fewer, wider chips instead of broken letters.
+ */
+@Composable
+private fun <T> ChoiceGrid(values: List<T>, labels: List<String>, maxColumns: Int, inlineIcon: Boolean = false,
+    style: TextStyle = MaterialTheme.typography.labelMedium, chipPadding: Dp = 6.dp, content: @Composable (T) -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val measured = style.copy(fontWeight = FontWeight.Medium)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val parts = labels.flatMap { it.split(' ') }.flatMap { word ->
+            word.split('­').let { pieces -> pieces.mapIndexed { i, piece -> if (i < pieces.lastIndex) "$piece-" else piece } }
+        }
+        val longest = parts.maxOfOrNull { measurer.measure(it, measured, softWrap = false).size.width } ?: 0
+        val gap = 4.dp
+        val needed = with(LocalDensity.current) { longest.toDp() } + chipPadding * 2 + 4.dp + if (inlineIcon) 24.dp else 0.dp // padding, borders and icon
+        val columns = ((maxWidth + gap) / (needed + gap)).toInt().coerceIn(1, maxOf(1, maxColumns))
+        // Balance the rows (5 items in 4 columns become 3 + 2, not 4 + 1); a single row fills the width.
+        val rows = (values.size + columns - 1) / columns
+        val balanced = if (rows > 1) (values.size + rows - 1) / rows else minOf(columns, values.size)
+        ChoiceRows(values, balanced, content)
+    }
+}
+
+@Composable
+private fun <T> ChoiceRows(values: List<T>, columns: Int, content: @Composable (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+        values.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                row.forEach { value -> Box(Modifier.weight(1f).fillMaxHeight()) { content(value) } }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryChoices(category: EntryCategory, state: DayEntryUiState, actions: DayEntryActions, enabled: Boolean,
+    showTitle: Boolean = true, moreSymptoms: Boolean = true, onMore: (() -> Unit)? = null) {
+    if (showTitle) {
+        val appearance = category.appearance(state)
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            appearance.headerIcon?.let { Icon(painterResource(it), null, Modifier.size(20.dp)) }
+            Text(appearance.label, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+    val symptoms = state.visibleSymptoms(moreSymptoms).map { it.name }.toSet()
+    val items = state.entryItems(category).filter { category.key != "symptoms" || it.tag != null || it.name in symptoms }
+    val appearances = items.map { it.appearance(state) }
+    // Plain choices stay text-only unless the user picked an icon; one repeated icon adds nothing. Flow and pain
+    // show their level as a glyph (a filling period dot, rising bars), unless the user picked an icon.
+    val levels = category.key in setOf("flow", "pain")
+    val iconFields = setOf("mood", "symptoms", "flow", "pain")
+    val ownIcon = items.map { item -> item.tag != null || state.overrides.any { it.key == item.key && it.iconKey != null } }
+    val showIcon = items.mapIndexed { i, _ -> category.key in iconFields || ownIcon[i] }
+    val moreLabel = stringResource(if (moreSymptoms) Res.string.entry_less else Res.string.entry_more)
+    // No bleeding is the usual answer outside a period: shown as chosen until something else is picked (nothing is saved).
+    val impliedNone = category.key == "flow" && state.log.flow == null && !state.periodDay && !state.readOnly
+    val values = if (onMore != null) items + null else items
+    val labels = appearances.map { it.label } + if (onMore != null) listOf(moreLabel) else emptyList()
+    val labelStyle = if (levels) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+    val chipPadding = if (levels) 0.dp else 6.dp
+    ChoiceGrid(values, labels, if (category.key == "symptoms") 4 else 5, inlineIcon = category.key !in iconFields && showIcon.any { it },
+        style = labelStyle, chipPadding = chipPadding) { item ->
+        if (item == null) FpChip(moreSymptoms, { onMore?.invoke() }, moreLabel, Modifier.fillMaxWidth(), stacked = true,
+            icon = { Icon(painterResource(Res.drawable.ic_fp_more), null, Modifier.size(20.dp)) })
+        else {
+            val appearance = appearances[items.indexOf(item)]
+            val selected = state.selected(item)
+            FpChip(selected || impliedNone && item.tag == null && item.name == FlowLevel.NONE.name, { item.tag?.let { actions.tag(it.id) } ?: run {
+                val name = item.name.takeUnless { selected && category.key !in configurableChoiceFields }
+                when (category.key) {
+                    "mood" -> actions.mood(name?.let(Mood::valueOf))
+                    "flow" -> actions.flow(name?.let(FlowLevel::valueOf))
+                    "pain" -> actions.pain(name?.let(Pain::valueOf))
+                    "sex" -> actions.sex(name?.let(Sex::valueOf))
+                    "discharge" -> actions.discharge(name?.let(Discharge::valueOf))
+                    "ovulation_test" -> actions.ovulationTest(name?.let(OvulationTest::valueOf))
+                    "appetite", "libido" -> actions.level(category.key, name)
+                    "symptoms" -> actions.symptom(Symptom.valueOf(requireNotNull(item.name)))
+                }
+            } }, appearance.label, Modifier.fillMaxWidth().fillMaxHeight(), enabled,
+                stacked = category.key in iconFields, labelStyle = labelStyle, horizontalPadding = chipPadding,
+                icon = if (!showIcon[items.indexOf(item)]) null
+                else if (levels && !ownIcon[items.indexOf(item)]) { {
+                    if (category.key == "flow") FlowGlyph(FlowLevel.valueOf(requireNotNull(item.name)), Modifier.testTag("entry-icon-${item.key}"))
+                    else PainGlyph(Pain.valueOf(requireNotNull(item.name)), Modifier.testTag("entry-icon-${item.key}"))
+                } }
+                else { { Icon(painterResource(appearance.icon), null,
+                    Modifier.size(if (category.key == "mood") 27.dp else 20.dp)
+                        .testTag(if (category.key == "mood" && item.tag == null) "mood-icon-${item.name}" else "entry-icon-${item.key}")) } })
+        }
+    }
+}
+
+fun notePreview(note: String): String = note.trim().split(Regex("\\s+")).take(7).joinToString(" ")
+
+fun errorLabel(error: DayEntryError): StringResource = when (error) {
+    DayEntryError.OVERLAP -> Res.string.day_overlap
+    DayEntryError.END_BEFORE_START -> Res.string.error_period_end_before_start
+    DayEntryError.START_IN_FUTURE -> Res.string.error_period_start_future
+    DayEntryError.END_IN_FUTURE -> Res.string.error_period_end_future
+    DayEntryError.TAG_NAME -> Res.string.tag_name_error
+    DayEntryError.STORAGE -> Res.string.error_storage
+}

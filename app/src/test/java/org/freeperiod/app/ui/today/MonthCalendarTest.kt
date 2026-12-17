@@ -1,11 +1,16 @@
 package org.freeperiod.app.ui.today
 
+import org.freeperiod.shared.format.AndroidFormats
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import java.time.YearMonth
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import org.freeperiod.app.atDay
+import org.freeperiod.app.lengthOfMonth
+import org.freeperiod.app.minusMonths
 import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -28,8 +33,8 @@ class MonthCalendarTest {
         var selected: LocalDate? = null
         compose.setContent {
             FreePeriodTheme {
-                MonthCalendar(YearMonth.from(date.toJavaLocalDate()), mapOf(date to DayMarks(true, true, true, true, higherChance = true)),
-                    {}, { selected = it }, locale = Locale.US)
+                MonthCalendar(date.yearMonth, mapOf(date to DayMarks(true, true, true, true, higherChance = true)),
+                    {}, { selected = it }, formats = AndroidFormats(Locale.US))
             }
         }
         compose.waitForIdle()
@@ -40,10 +45,10 @@ class MonthCalendarTest {
 
     @Test fun jumpScrollsBackToToday() {
         val today = LocalDate(2026, 4, 12)
-        val days = calendarMonths(YearMonth.from(today.toJavaLocalDate())).flatMap { month -> (1..month.lengthOfMonth()).map { month.atDay(it).toKotlinLocalDate() } }
+        val days = calendarMonths(today.yearMonth).flatMap { month -> (1..month.lengthOfMonth()).map { month.atDay(it) } }
             .associateWith { DayMarks(false, false, false, it == today) }
         var jump by androidx.compose.runtime.mutableIntStateOf(0)
-        compose.setContent { FreePeriodTheme { MonthCalendar(YearMonth.from(today.toJavaLocalDate()).minusMonths(5), days, {}, {}, locale = Locale.US, jump = jump) } }
+        compose.setContent { FreePeriodTheme { MonthCalendar(today.yearMonth.minusMonths(5), days, {}, {}, formats = AndroidFormats(Locale.US), jump = jump) } }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("12 April 2026, today").assertDoesNotExist()
         jump = 1
@@ -56,10 +61,10 @@ class MonthCalendarTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test fun scrollingChangesMonth() {
-        val month = YearMonth.of(2026, 4)
+        val month = YearMonth(2026, 4)
         val selected = mutableListOf<YearMonth>()
         compose.setContent {
-            FreePeriodTheme { MonthCalendar(month, emptyMap(), { selected.add(it) }, {}, locale = Locale.US) }
+            FreePeriodTheme { MonthCalendar(month, emptyMap(), { selected.add(it) }, {}, formats = AndroidFormats(Locale.US)) }
         }
         compose.waitForIdle()
         val calendar = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
@@ -73,7 +78,7 @@ class MonthCalendarTest {
 
     private fun assertFirstWeekday(locale: Locale, first: String, second: String) {
         compose.setContent {
-            FreePeriodTheme { MonthCalendar(YearMonth.of(2026, 4), emptyMap(), {}, {}, locale = locale) }
+            FreePeriodTheme { MonthCalendar(YearMonth(2026, 4), emptyMap(), {}, {}, formats = AndroidFormats(locale)) }
         }
         compose.waitForIdle()
         val left = compose.onNodeWithContentDescription(first).fetchSemanticsNode().boundsInRoot.left
