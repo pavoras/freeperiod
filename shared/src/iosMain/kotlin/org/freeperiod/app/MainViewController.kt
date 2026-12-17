@@ -56,7 +56,9 @@ import org.jetbrains.compose.resources.getString
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCharacterSet
 import platform.Foundation.NSString
+import platform.Foundation.NSLocale
 import platform.Foundation.NSURL
+import platform.Foundation.preferredLanguages
 import platform.Foundation.URLQueryAllowedCharacterSet
 import platform.Foundation.stringByAddingPercentEncodingWithAllowedCharacters
 import platform.UIKit.UIApplication
@@ -182,7 +184,7 @@ private object IosFeedbackMail : FeedbackMail {
     private fun info(): String {
         val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "?"
         val device = UIDevice.currentDevice
-        val language = platform.Foundation.NSLocale.preferredLanguages.firstOrNull() as? String ?: "?"
+        val language = NSLocale.preferredLanguages.firstOrNull() as? String ?: "?"
         return "FreePeriod $version · ${device.systemName} ${device.systemVersion} · ${device.model} · $language"
     }
 

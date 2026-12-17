@@ -23,6 +23,7 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
+import platform.Foundation.numberWithBool
 
 /**
  * The app's private data folder: Application Support/FreePeriod, not visible in Files. Like Android (no cloud backup in

@@ -17,6 +17,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithBytes
 import platform.Foundation.dataWithContentsOfURL
+import platform.Foundation.writeToURL
 import platform.posix.memcpy
 
 actual abstract class DocumentUri {
