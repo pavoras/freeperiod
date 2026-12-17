@@ -773,4 +773,16 @@
     <string name="import_section_hint">Sauvegardes et données d’autres applis</string>
     <string name="icon_pain">Douleur</string>
     <string name="icon_test_strip">Bandelette</string>
+    <string name="reminder_title">Rappel de Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Un moment pour ton journal.</string>
+    <string name="reminder_daily">Un moment pour ton journal du jour</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Tes règles pourraient commencer bientôt</item>
+        <item quantity="many">Tes règles pourraient commencer dans %1$d jours</item>
+        <item quantity="other">Tes règles pourraient commencer dans %1$d jours</item>
+    </plurals>
+    <string name="locked_message">Déverrouille pour ouvrir Free&#8288;Period.</string>
+    <string name="unlock">Déverrouiller</string>
+    <string name="lock_auth_error">Le déverrouillage a été annulé ou n’a pas pu aboutir. Réessaie quand tu le souhaites.</string>
+    <string name="reminder_general">Tu as un rappel dans Free&#8288;Period.</string>
 </resources>

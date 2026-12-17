@@ -168,7 +168,7 @@ def main(args):
     source = {}
     for tree in TREES:
         for key, node in read_resources(tree / "values/strings.xml", errors).items():
-            # app_name and lock_unavailable exist in both trees on purpose.
+            # app_name, lock and reminder texts exist in both trees on purpose (Android res, iOS Compose resources).
             if key in source and ET.tostring(source[key]) != ET.tostring(node):
                 errors.append(f"{key}: differs between resource trees")
             source[key] = node

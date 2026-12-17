@@ -24,10 +24,56 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
-      - name: Build the simulator app
+      - name: Select and boot an iPhone simulator
+        id: simulator
         run: |
-          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          simulator_id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(
+              device["udid"]
+              for runtime, simulators in devices.items() if ".iOS-" in runtime
+              for device in simulators if device["name"].startswith("iPhone")
+          ))
+          ')
+          echo "id=$simulator_id" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$simulator_id" -b
+      - name: Build the simulator app and UI tests
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug             -destination 'id=${{ steps.simulator.outputs.id }}'             -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData"             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Run the smoke test (onboarding, log a period, restart)
+        run: |
+          xcodebuild -project iosApp/FreePeriod.xcodeproj -scheme FreePeriod -configuration Debug             -destination 'id=${{ steps.simulator.outputs.id }}'             -derivedDataPath "$RUNNER_TEMP/FreePeriodDerivedData"             -parallel-testing-enabled NO             -resultBundlePath "$RUNNER_TEMP/Smoke.xcresult"             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test-without-building
+      - name: Print test failures and simulator crash reports
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Smoke.xcresult" 2>&1 | head -c 6000 || true
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 12000 "$f"
+          done
+      - name: Export the smoke test screenshots
+        if: always()
+        run: |
+          [ -d "$RUNNER_TEMP/Smoke.xcresult" ] || exit 0
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Smoke.xcresult"             --output-path "$RUNNER_TEMP/smoke-attachments" || true
+      - name: Upload the smoke test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: ${{ runner.temp }}/smoke-attachments/
+          if-no-files-found: ignore
+      - name: Upload failed UI test results and crash reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: |
+            ${{ runner.temp }}/Smoke.xcresult/
+            ~/Library/Logs/DiagnosticReports/
+          if-no-files-found: ignore
       - name: Upload Kotlin test reports
         if: failure()
         uses: actions/upload-artifact@v4

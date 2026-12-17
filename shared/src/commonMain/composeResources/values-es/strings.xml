@@ -773,4 +773,16 @@
     <string name="import_section_hint">Copias de seguridad y datos de otras apps</string>
     <string name="icon_pain">Dolor</string>
     <string name="icon_test_strip">Tira de prueba</string>
+    <string name="reminder_title">Recordatorio de Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Es hora de hacer un registro.</string>
+    <string name="reminder_daily">Es hora de tu registro diario</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Tu periodo podría empezar mañana</item>
+        <item quantity="many">Tu periodo podría empezar en %1$d días</item>
+        <item quantity="other">Tu periodo podría empezar en %1$d días</item>
+    </plurals>
+    <string name="locked_message">Desbloquea para abrir Free&#8288;Period.</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="lock_auth_error">Se canceló el desbloqueo o no se pudo completar. Vuelve a intentarlo cuando quieras.</string>
+    <string name="reminder_general">Tienes un recordatorio en Free&#8288;Period.</string>
 </resources>

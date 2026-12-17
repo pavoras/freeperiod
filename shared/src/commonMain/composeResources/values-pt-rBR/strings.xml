@@ -777,4 +777,16 @@
     <string name="import_section_hint">Backups e dados de outros apps</string>
     <string name="icon_pain">Dor</string>
     <string name="icon_test_strip">Tira de teste</string>
+    <string name="reminder_title">Lembrete do Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Hora de fazer um registro.</string>
+    <string name="reminder_daily">Hora do seu registro diário</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Sua menstruação pode começar em breve</item>
+        <item quantity="many">Sua menstruação pode começar em %1$d dias</item>
+        <item quantity="other">Sua menstruação pode começar em %1$d dias</item>
+    </plurals>
+    <string name="locked_message">Desbloqueie para abrir o Free&#8288;Period.</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="lock_auth_error">O desbloqueio foi cancelado ou não pôde ser concluído. Tente de novo quando quiser.</string>
+    <string name="reminder_general">Você tem um lembrete no Free&#8288;Period.</string>
 </resources>

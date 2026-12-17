@@ -752,4 +752,16 @@
     <string name="import_section_hint">Backups and data from other apps</string>
     <string name="icon_pain">Pain</string>
     <string name="icon_test_strip">Test strip</string>
+    <!-- iOS: notifications and the lock screen (Android keeps its own copies in app/src/main/res). -->
+    <string name="reminder_title">Reminder from Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Time for a check-in.</string>
+    <string name="reminder_daily">Time for your daily check-in</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Your period may start tomorrow</item>
+        <item quantity="other">Your period may start in %1$d days</item>
+    </plurals>
+    <string name="locked_message">Unlock to open Free&#8288;Period.</string>
+    <string name="unlock">Unlock</string>
+    <string name="lock_auth_error">Unlocking was cancelled or could not be completed. Try again when you are ready.</string>
+    <string name="reminder_general">You have a reminder in Free&#8288;Period.</string>
 </resources>
