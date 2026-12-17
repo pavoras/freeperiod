@@ -126,3 +126,10 @@ convey the resulting work.
 
 The Google Play build contains these libraries for the optional support purchase and the rating card; the F-Droid
 build contains neither.
+
+Additional permission under GNU GPL version 3 section 7: The licensors of this program grant you additional
+permission to convey this program, or a work based on it, through Apple's App Store (or another app store whose
+terms impose usage rules, technical restrictions or an end user licence agreement on its users), even though
+those terms add restrictions that the GPL would otherwise not permit, provided that you also make the
+Corresponding Source available under the terms of the GPL. This permission does not extend to any other
+restriction.
