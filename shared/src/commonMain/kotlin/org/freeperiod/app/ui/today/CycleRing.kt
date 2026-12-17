@@ -75,9 +75,10 @@ fun CycleRingPage(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: 
             // screen it moves below the ring, so it never runs over the dots.
             val (inside, below) = with(density) {
                 val radius = ringGeometry(side.toPx(), 1).radius
+                // A tiny area (large text, short screen) leaves no room inside the ring: never measure below zero.
                 val width = radius * 1.1f
                 fun height(maxWidth: Float) = lines.sumOf { (text, style) ->
-                    measurer.measure(text, style, constraints = Constraints(maxWidth = maxWidth.roundToInt())).size.height + 2.dp.roundToPx()
+                    measurer.measure(text, style, constraints = Constraints(maxWidth = maxWidth.roundToInt().coerceAtLeast(0))).size.height + 2.dp.roundToPx()
                 }
                 val number = if (headline.number == null) 0 else
                     measurer.measure(headline.label, MaterialTheme.typography.bodyMedium).size.height +
