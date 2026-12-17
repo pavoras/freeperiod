@@ -748,4 +748,15 @@
     <string name="import_section_hint">Yedekler ve diğer uygulamalardan veriler</string>
     <string name="icon_pain">Ağrı</string>
     <string name="icon_test_strip">Test çubuğu</string>
+    <string name="reminder_title">Free&#8288;Period hatırlatıcısı</string>
+    <string name="reminder_period_neutral">Kayıt zamanı.</string>
+    <string name="reminder_daily">Günlük kayıt zamanın geldi</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Reglin yarın başlayabilir</item>
+        <item quantity="other">Reglin %1$d gün içinde başlayabilir</item>
+    </plurals>
+    <string name="locked_message">Free&#8288;Period uygulamasını açmak için kilidi aç.</string>
+    <string name="unlock">Kilidi aç</string>
+    <string name="lock_auth_error">Kilit açma iptal edildi veya tamamlanamadı. Hazır olduğunda tekrar dene.</string>
+    <string name="reminder_general">Free&#8288;Period uygulamasında bir hatırlatıcın var.</string>
 </resources>

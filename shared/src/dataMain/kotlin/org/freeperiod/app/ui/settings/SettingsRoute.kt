@@ -34,15 +34,16 @@ private enum class SettingsPage { MAIN, APPEARANCE, BACKUP, PRIVACY, ABOUT, SUPP
 fun SettingsRoute(container: SettingsPlatform, dayEntryOnly: Boolean = false, home: Int = 0, onExit: () -> Unit = {}) {
     val text = rememberText()
     val model: SettingsViewModel = viewModel(factory = viewModelFactory {
-        initializer { SettingsViewModel(container.repository, container.settings, { container.lockAvailable() }) { container.autoBackup.turnOff() } }
+        initializer { SettingsViewModel(container.repository, container.settings, { container.lockAvailable() }) { container.autoBackup?.turnOff() } }
     })
     val backup: BackupViewModel = viewModel(factory = viewModelFactory {
         initializer { BackupViewModel(container.repository, container.documentIo, container.clock) }
     })
-    val auto: AutoBackupViewModel = viewModel(factory = viewModelFactory {
-        initializer { AutoBackupViewModel(container.autoBackup, container.settings) }
-    })
-    val autoState by auto.state.collectAsStateWithLifecycle()
+    val autoBackup = container.autoBackup
+    val auto: AutoBackupViewModel? = autoBackup?.let {
+        viewModel(factory = viewModelFactory { initializer { AutoBackupViewModel(it, container.settings) } })
+    }
+    val autoState = auto?.state?.collectAsStateWithLifecycle()?.value
     val tracking: TrackingSettingsViewModel = viewModel(factory = viewModelFactory {
         initializer { TrackingSettingsViewModel(container.repository) }
     })
@@ -74,9 +75,9 @@ fun SettingsRoute(container: SettingsPlatform, dayEntryOnly: Boolean = false, ho
     val createCsv = rememberCreateDocument("text/csv") { backup.createdDocument(it) }
     val createPdf = rememberCreateDocument("application/pdf") { backup.createdDocument(it) }
     val openBackup = rememberOpenDocument { backup.restoreDocument(it) }
-    val chooseFolder = rememberOpenFolder { auto.folderChosen(it) }
+    val chooseFolder = rememberOpenFolder { auto?.folderChosen(it) }
     LaunchedEffect(auto) {
-        auto.folderRequests.collect { if (!chooseFolder()) auto.folderChosen(null) }
+        auto?.folderRequests?.collect { if (!chooseFolder()) auto.folderChosen(null) }
     }
     LaunchedEffect(backup) {
         backup.documents.collect { request ->
@@ -151,7 +152,7 @@ fun SettingsRoute(container: SettingsPlatform, dayEntryOnly: Boolean = false, ho
                     settings.device.themeMode, { model.setThemeMode(it) })
                 SettingsPage.BACKUP -> BackupScreen(recovery, { password, confirm -> backup.createBackup(password, confirm) },
                     backup::openRestore, { backup.decodeRestore(it) }, { backup.confirmRestore() }, backup::cancelRestore, back, onImport = { importStart = it; page = SettingsPage.IMPORT },
-                    auto = autoState, autoActions = AutoBackupActions(auto::choose, auto::start, auto::backUpNow, auto::turnOff))
+                    auto = autoState, autoActions = auto?.let { AutoBackupActions(it::choose, it::start, it::backUpNow, it::turnOff) } ?: AutoBackupActions())
                 SettingsPage.IMPORT -> ImportRoute(container, start = importStart) { page = SettingsPage.BACKUP }
                 SettingsPage.SUMMARY -> SummaryScreen(recovery.busy || recovery.awaitingDocument, recovery.message, recovery.error, { months, notes ->
                     backup.exportSummary(months) { data, from, to ->

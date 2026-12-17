@@ -16,6 +16,7 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         CODE_SIGNING_ALLOWED: "NO"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -28,8 +29,26 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew -Pfreeperiod.ios=true :shared:embedAndSignAppleFrameworkForXcode
+  FreePeriodUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: FreePeriod
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.freeperiod.app.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGNING_ALLOWED: "NO"
+        TEST_TARGET_NAME: FreePeriod
 schemes:
   FreePeriod:
     build:
       targets:
         FreePeriod: all
+    test:
+      targets:
+        - FreePeriodUITests

@@ -751,4 +751,15 @@
     <string name="import_section_hint">Backups und Daten aus anderen Apps</string>
     <string name="icon_pain">Schmerz</string>
     <string name="icon_test_strip">Teststreifen</string>
+    <string name="reminder_title">Erinnerung von Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Zeit zum Eintragen.</string>
+    <string name="reminder_daily">Zeit für deinen täglichen Eintrag</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="one">Deine Periode könnte morgen beginnen</item>
+        <item quantity="other">Deine Periode könnte in %1$d Tagen beginnen</item>
+    </plurals>
+    <string name="locked_message">Entsperre, um Free&#8288;Period zu öffnen.</string>
+    <string name="unlock">Entsperren</string>
+    <string name="lock_auth_error">Das Entsperren wurde abgebrochen oder konnte nicht abgeschlossen werden. Versuche es erneut, wenn du bereit bist.</string>
+    <string name="reminder_general">Du hast eine Erinnerung in Free&#8288;Period.</string>
 </resources>

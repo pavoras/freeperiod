@@ -13,5 +13,5 @@ actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.compose.
 @Composable
 actual fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
-/** Phase 3 decides whether iOS opens its per-app language page; until then the row stays hidden. */
-actual fun appLanguageSettingAvailable(): Boolean = false
+/** iOS keeps a language choice per app in the Settings app (CFBundleLocalizations lists the languages). */
+actual fun appLanguageSettingAvailable(): Boolean = true

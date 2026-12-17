@@ -727,4 +727,14 @@
     <string name="import_section_hint">Cadangan dan data dari aplikasi lain</string>
     <string name="icon_pain">Nyeri</string>
     <string name="icon_test_strip">Strip tes</string>
+    <string name="reminder_title">Pengingat dari Free&#8288;Period</string>
+    <string name="reminder_period_neutral">Saatnya mencatat.</string>
+    <string name="reminder_daily">Saatnya mengisi catatan harian kamu</string>
+    <plurals name="reminder_period_explicit">
+        <item quantity="other">Haid kamu mungkin mulai dalam %1$d hari</item>
+    </plurals>
+    <string name="locked_message">Buka kunci untuk membuka Free&#8288;Period.</string>
+    <string name="unlock">Buka kunci</string>
+    <string name="lock_auth_error">Buka kunci dibatalkan atau tidak berhasil. Coba lagi saat kamu siap.</string>
+    <string name="reminder_general">Kamu punya pengingat di Free&#8288;Period.</string>
 </resources>

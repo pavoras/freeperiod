@@ -21,7 +21,8 @@ interface SettingsPlatform {
     val documentIo: DocumentIo
     /** Reads other apps' databases for import; null where the platform has no reader. */
     val appDatabases: AppDatabases?
-    val autoBackup: AutoBackup
+    /** Automatic backups to a folder; null where the platform has none (iOS v1), which hides the section. */
+    val autoBackup: AutoBackup?
 
     /** The optional supporter purchase (Play builds); [libraryNotice] is its licence line in About, null without one. */
     val support: StateFlow<SupportState>
