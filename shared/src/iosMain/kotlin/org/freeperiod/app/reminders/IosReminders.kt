@@ -36,6 +36,7 @@ import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
 import org.freeperiod.app.ui.settings.ReminderPermission
 import org.freeperiod.engine.ReminderKind
+import org.freeperiod.shared.iosResourceEnvironment
 import org.freeperiod.shared.resources.*
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -118,15 +119,16 @@ class IosReminders(private val settings: SettingsStore) {
         val delivered = data.reminders.filter { it.kind == ReminderKind.PERIOD_DUE }
             .mapNotNull { reminder -> repository.lastDeliveredDate(reminder.id)?.let { reminder.id to it } }.toMap()
         val explicit = settings.settings.first().explicitNotifications
-        val heading = getString(Res.string.reminder_title)
+        val environment = iosResourceEnvironment()
+        val heading = getString(environment, Res.string.reminder_title)
         val plan = plannedReminders(data, now, delivered)
         val requests = plan.map { planned ->
             val reminder = planned.reminder
             val body = when (reminder.kind) {
-                ReminderKind.PERIOD_DUE -> if (explicit) requireNotNull(planned.days).let { getPluralString(Res.plurals.reminder_period_explicit, it, it) }
-                    else getString(Res.string.reminder_period_neutral)
-                ReminderKind.DAILY_LOG -> getString(Res.string.reminder_daily)
-                else -> if (explicit) reminder.title ?: getString(Res.string.reminder_general) else getString(Res.string.reminder_general)
+                ReminderKind.PERIOD_DUE -> if (explicit) requireNotNull(planned.days).let { getPluralString(environment, Res.plurals.reminder_period_explicit, it, it) }
+                    else getString(environment, Res.string.reminder_period_neutral)
+                ReminderKind.DAILY_LOG -> getString(environment, Res.string.reminder_daily)
+                else -> if (explicit) reminder.title ?: getString(environment, Res.string.reminder_general) else getString(environment, Res.string.reminder_general)
             }
             val content = UNMutableNotificationContent().apply {
                 setTitle(heading)

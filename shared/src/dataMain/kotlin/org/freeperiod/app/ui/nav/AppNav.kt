@@ -53,8 +53,9 @@ interface AppNavPlatform : SettingsPlatform {
     @Composable fun rememberAfterDayLogged(): suspend (LocalDate) -> Unit
 }
 
+/** [start]: a route opened once on top of Today (iOS store screenshots only); Android never passes it. */
 @Composable
-fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboardingDone: Boolean) {
+fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboardingDone: Boolean, start: String? = null) {
     val scope = rememberCoroutineScope()
     // Recreate the graph when onboarding completes, removing onboarding from back navigation.
     key(onboardingDone) {
@@ -180,6 +181,7 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                     }
                 }
             }
+            if (onboardingDone && start != null) LaunchedEffect(Unit) { navigation.navigate(start) }
         }
     }
 }
