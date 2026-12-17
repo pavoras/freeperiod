@@ -171,6 +171,17 @@ T = {
     },
 }
 
+# App Store boards: the first privacy point names the connection, not the Android permission.
+APPSTORE_NET = {
+    "en": ("No internet connection", "The app never goes online."),
+    "de": ("Keine Internetverbindung", "Die App geht nie online."),
+    "pt-BR": ("Sem conexão com a internet", "O app nunca se conecta à internet."),
+    "es": ("Sin conexión a internet", "La app nunca se conecta a internet."),
+    "id": ("Tanpa koneksi internet", "Aplikasi tidak pernah terhubung ke internet."),
+    "tr": ("İnternet bağlantısı yok", "Uygulama asla internete bağlanmaz."),
+    "fr": ("Sans connexion Internet", "L’appli ne va jamais en ligne."),
+}
+
 
 def head(title, lang):
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n  <meta charset="utf-8">\n'
@@ -188,6 +199,8 @@ def screenshots(t):
     out = [head(f"FreePeriod | {t['board']}", t["lang"]), f'<body class="artwork{" appstore" if APPSTORE else ""}">\n',
            f'  <main class="screenshot-board" aria-label="{t["board"]}">\n']
     title, rows = t["privacy"]
+    if APPSTORE:
+        rows = [("net", *APPSTORE_NET[t["lang"]])] + [r for r in rows if r[0] != "net"]
     items = "".join(f'<li><span class="ico">{icon(i)}</span><span><b>{b}</b><small>{s}</small></span></li>'
                     for i, b, s in rows)
     out.append(f'    <article id="shot-privacy" class="shot privacy"><div class="wordmark">FreePeriod<span class="stop">.</span></div>'
