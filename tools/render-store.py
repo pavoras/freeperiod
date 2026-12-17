@@ -1,38 +1,45 @@
-"""Render all seven store languages with headless Edge, after recording their references."""
+"""Render all seven store languages with headless Edge, after recording their references.
+
+  py tools/render-store.py [store dir]              -> <store dir>/png/ (Play: screenshots 1080 x 1920, feature graphics)
+  py tools/render-store.py --appstore <boards dir>  -> store/png/appstore/ (App Store: screenshots 1320 x 2868)
+"""
+import argparse
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 LANGUAGES = ("en", "de", "pt-BR", "es", "id", "tr", "fr")
 SHOTS = ("privacy", "today", "diary", "history", "modes", "ring", "switch")
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 
-def jobs():
+def jobs(appstore=False):
     for lang in LANGUAGES:
         suffix = "" if lang == "en" else f"-{lang}"
-        yield (f"feature-graphic{suffix}.html", "feature-graphic", f"feature-graphic{suffix}.png", 1024, 500)
+        if not appstore:
+            yield (f"feature-graphic{suffix}.html", "feature-graphic", f"feature-graphic{suffix}.png", 1024, 500)
         for index, name in enumerate(SHOTS, 1):
-            yield (f"screenshots{suffix}.html", f"shot-{name}", f"{index:02d}-{name}-{lang}.png", 1080, 1920)
+            yield (f"screenshots{suffix}.html", f"shot-{name}", f"{index:02d}-{name}-{lang}.png",
+                   *((1320, 2868) if appstore else (1080, 1920)))
 
 
-def render(store):
+def render(store, png=None, appstore=False):
     # Check the whole set before replacing any existing output. Never render broken phone images.
-    html_files = {src: (store / src).read_text(encoding="utf-8") for src, *_ in jobs()}
+    png = png or store / "png"
+    html_files = {src: (store / src).read_text(encoding="utf-8") for src, *_ in jobs(appstore)}
     missing = sorted({str((store / ref).resolve()) for html in html_files.values()
                       for ref in re.findall(r'<img src="([^"]+)"', html) if not (store / ref).is_file()})
     if missing:
         raise SystemExit("Record these Roborazzi references first:\n" + "\n".join(missing))
     if not EDGE.is_file():
         raise SystemExit(f"Edge not found: {EDGE}")
-    (store / "png").mkdir(parents=True, exist_ok=True)
-    for src, element, output, width, height in jobs():
+    png.mkdir(parents=True, exist_ok=True)
+    for src, element, output, width, height in jobs(appstore):
         css = (f"<style>body.artwork{{padding:0!important;margin:0!important}} "
                f".screenshot-board{{display:block!important}} body > *:not(main):not(#{element}), "
                f".shot:not(#{element}){{display:none!important}}</style>")
         tmp = store / f"_render-{element}-{src}"
-        target = store / "png" / output
+        target = png / output
         try:
             tmp.write_text(html_files[src].replace("</head>", css + "</head>"), encoding="utf-8")
             target.unlink(missing_ok=True)
@@ -48,4 +55,9 @@ def render(store):
 
 
 if __name__ == "__main__":
-    render((Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "store").resolve())
+    root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("store", nargs="?", type=Path, default=root / "store", help="folder with the HTML boards")
+    parser.add_argument("--appstore", action="store_true", help="App Store boards from store-boards.py --appstore")
+    args = parser.parse_args()
+    render(args.store.resolve(), root / "store" / "png" / "appstore" if args.appstore else None, args.appstore)

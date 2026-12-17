@@ -1,8 +1,9 @@
 name: iOS store screenshots
 
 # Manual only. Takes the App Store screenshots (6.9", 1320 x 2868) in all seven app languages with example entries
-# (DemoData, debug builds only), writes the store boards for them and lists the required-reason APIs in the app
-# (for iosApp/Privacy/PrivacyInfo.xcprivacy). Everything is left as a workflow artifact, nothing is committed.
+# (DemoData, debug builds only), writes the App Store boards for them and lists the required-reason APIs in the app
+# (for iosApp/Privacy/PrivacyInfo.xcprivacy). Everything is left as a workflow artifact, nothing is committed; the
+# boards are rendered locally with tools/render-store.py --appstore into store/png/appstore/.
 on:
   workflow_dispatch:
 
@@ -84,7 +85,7 @@ jobs:
           done
           [ "$count" -eq 42 ] || { echo "::error::$count screenshots, expected 42 (6 screens x 7 languages)"; exit 1; }
       - name: Write the store boards for the iOS screens
-        run: python3 tools/store-boards.py --screens "$RUNNER_TEMP/ios-screenshots" --out "$RUNNER_TEMP/ios-screenshots/boards"
+        run: python3 tools/store-boards.py --appstore --screens "$RUNNER_TEMP/ios-screenshots" --out "$RUNNER_TEMP/ios-screenshots/boards"
       - name: Print test failures
         if: failure()
         run: |
