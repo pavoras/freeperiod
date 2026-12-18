@@ -23,6 +23,8 @@ import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.junit.After
+import org.junit.Assert.assertTrue
+import org.freeperiod.app.plusMonths
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,6 +142,25 @@ class TodayScreenshotTest {
         compose.onNodeWithContentDescription("28 April 2026, period possible").assertExists()
         compose.onNodeWithContentDescription("29 April 2026, period likely").assertExists()
         compose.onNodeWithTag("calendar").captureRoboImage("src/test/screenshots/today/calendarPredicted_enLight.png")
+    }
+
+    // Four cycles ahead (August after April): the estimates continue while they stay likely enough.
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun calendarAhead_deLight() {
+        Locale.setDefault(Locale.GERMANY)
+        val state = todayFixture("regular", clock())
+        val month = state.month.plusMonths(4)
+        compose.setContent { FreePeriodTheme(darkTheme = false) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("calendar")) {
+                    MonthCalendar(month, state.days, {}, {}, formats = AndroidFormats(Locale.GERMANY))
+                    TodayLegend(Modifier.padding(vertical = 8.dp))
+                }
+            }
+        } }
+        compose.waitForIdle()
+        assertTrue(state.days.any { (day, marks) -> day.year == month.year && day.month == month.month && (marks.predicted || marks.possible) })
+        compose.onNodeWithTag("calendar").captureRoboImage("src/test/screenshots/today/calendarAhead_deLight.png")
     }
 
     private fun capture(name: String, scenario: String, locale: Locale = Locale.US, dark: Boolean = false,

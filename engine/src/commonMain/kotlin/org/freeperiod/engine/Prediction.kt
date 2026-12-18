@@ -109,10 +109,12 @@ private const val USER_ENTERED_SPREAD = 2.5
 enum class PeriodChance { POSSIBLE, LIKELY }
 
 /**
- * Calendar days of the next period and, when logged cycles back it, the one after: the start is spread
+ * Calendar days of the next period and, when logged cycles back it, the ones after: the start is spread
  * normally around the middle of the range, each start covers the typical period length, and a day is
- * LIKELY from a 60 % chance of being a period day, POSSIBLE from 30 %. Two cycles add their variances,
- * so the period after next uses spread × √2 and, as the rough one, counts as POSSIBLE from 20 %.
+ * LIKELY from a 60 % chance of being a period day, POSSIBLE from 30 %. Cycles add their variances, so the
+ * k-th period after the next uses spread × √(k + 1); the period after next, as the rough one, counts as
+ * POSSIBLE from 20 % already. Later periods are shown as long as some day reaches these limits; once the
+ * spread is too wide for any, the estimates end (the spread is at least one day, so this always happens).
  * When no day of the next period reaches 30 %, its start range stays POSSIBLE.
  */
 fun periodChances(state: PredictionState): Map<LocalDate, PeriodChance> {
@@ -121,8 +123,11 @@ fun periodChances(state: PredictionState): Map<LocalDate, PeriodChance> {
     val next = periodDayChances(centre, state.spread, state.periodLength).ifEmpty {
         generateSequence(state.earliest) { it.plus(1, DAY) }.takeWhile { it <= state.latest }.associateWith { PeriodChance.POSSIBLE }
     }
-    val following = if (state.basis == Basis.USER_ENTERED) emptyMap()
-        else periodDayChances(centre.plus(state.cycleLength.toLong(), DAY), state.spread * sqrt(2.0), state.periodLength, possibleFrom = 0.2)
+    if (state.basis == Basis.USER_ENTERED) return next
+    val following = generateSequence(1) { it + 1 }.map { k ->
+        periodDayChances(centre.plus(k.toLong() * state.cycleLength, DAY), state.spread * sqrt(k + 1.0), state.periodLength,
+            possibleFrom = if (k == 1) 0.2 else 0.3)
+    }.takeWhile { it.isNotEmpty() }.fold(emptyMap<LocalDate, PeriodChance>()) { all, cycle -> cycle + all }
     return following + next
 }
 

@@ -11,6 +11,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.max
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -267,17 +280,74 @@ fun DayEntrySheet(
 }
 
 /**
- * The full-height sheet around a day entry. It closes with the X, by dragging its handle down, or by pulling down when
- * the entry is scrolled to the top (scrolling inside still works); every answer is already saved.
+ * The full-height sheet around a day entry. It closes with the X, or by dragging down from its upper part (the
+ * handle and the header, [startsSheetDrag]); a drag that starts lower always scrolls the entry and never closes it,
+ * also when the entry is scrolled to the top. Every answer is already saved.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.fillMaxHeight(),
+    val scope = rememberCoroutineScope()
+    val drag = remember { Animatable(0f) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val dismiss by rememberUpdatedState(onDismiss)
+    ModalBottomSheet(onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxHeight().graphicsLayer { translationY = drag.value }
+            .onGloballyPositioned { coordinates = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val coords = coordinates ?: return@awaitEachGesture
+                    val screen = coords.findRootCoordinates().size.height.toFloat()
+                    val startY = coords.localToWindow(down.position).y
+                    if (!startsSheetDrag(startY, screen)) return@awaitEachGesture
+                    val slop = viewConfiguration.touchSlop
+                    val tracker = VelocityTracker()
+                    var lastY = startY
+                    var started = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val window = coords.localToWindow(change.position)
+                        if (!started) {
+                            val dy = window.y - startY
+                            // Upwards or sideways: leave it to the content (scrolling, the week strip).
+                            if (dy < -slop || abs(change.position.x - down.position.x) > slop && abs(dy) < slop) return@awaitEachGesture
+                            if (dy <= slop) continue
+                            started = true
+                        }
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, window)
+                        val step = window.y - lastY
+                        lastY = window.y
+                        scope.launch { drag.snapTo(max(0f, drag.value + step)) }
+                    }
+                    if (!started) return@awaitEachGesture
+                    val velocity = tracker.calculateVelocity().y
+                    val height = size.height.toFloat()
+                    scope.launch {
+                        if (dismissesSheet(drag.value, height, velocity)) {
+                            drag.animateTo(height)
+                            dismiss()
+                        } else drag.animateTo(0f)
+                    }
+                }
+            },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Only the own drag above closes the sheet; the inner scroll never pulls it down.
+        sheetGesturesEnabled = false,
         containerColor = LocalDaylight.current.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() }) { content() }
 }
+
+/** A downward drag closes the day entry only when it starts in the upper quarter of the screen. */
+fun startsSheetDrag(startY: Float, screenHeight: Float): Boolean = startY <= screenHeight * SHEET_DRAG_AREA
+
+/** Closes when pulled down a quarter of the sheet, or flung down. */
+fun dismissesSheet(offset: Float, sheetHeight: Float, velocity: Float): Boolean =
+    offset > sheetHeight * 0.25f || velocity > 1500f && offset > 0f
+
+private const val SHEET_DRAG_AREA = 0.25f
 
 /**
  * As many columns as fit without breaking a word inside: the longest word (or soft-hyphen part) of any

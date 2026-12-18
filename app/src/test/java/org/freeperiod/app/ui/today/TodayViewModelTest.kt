@@ -198,8 +198,11 @@ class TodayViewModelTest : DatabaseTest() {
     private fun viewModel(clock: () -> LocalDate = { today }) = TodayViewModel(repository,
         SettingsStore(ApplicationProvider.getApplicationContext<Context>()), clock).also { models.put("today", it) }
 
-    @Test fun calendarMarksLikelyAndPossiblePeriodDaysForTheNextTwoPeriods() {
-        val days = todayFixture("regular").days
+    @Test fun calendarMarksLikelyAndPossiblePeriodDaysForTheNextPeriods() {
+        val all = todayFixture("regular").days
+        // The next two periods exactly; later ones go on (August, four cycles ahead, still has some).
+        assertTrue(all.any { (day, marks) -> day >= LocalDate(2026, 8, 1) && day < LocalDate(2026, 9, 1) && (marks.predicted || marks.possible) })
+        val days = all.filterKeys { it < LocalDate(2026, 6, 10) }
         fun day(month: Int, day: Int) = LocalDate(2026, month, day)
         assertEquals((29..30).map { day(4, it) } + (1..3).map { day(5, it) } + (27..31).map { day(5, it) },
             days.filterValues { it.predicted }.keys.sorted())
