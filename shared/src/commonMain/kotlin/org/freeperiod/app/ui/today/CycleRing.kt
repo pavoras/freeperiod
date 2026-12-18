@@ -97,7 +97,7 @@ fun CycleRingPage(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: 
             }
         }
         if (state.endPick == null) Box(Modifier.padding(horizontal = 12.dp)) {
-            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, { onDayClick(state.today) }, onPausePredictions, stacked = true)
+            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, { onDayClick(state.today) }, onPausePredictions, stacked = true, main = false)
         }
     }
 }

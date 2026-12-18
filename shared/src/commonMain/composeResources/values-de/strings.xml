@@ -769,5 +769,6 @@
     <string name="edit_undone">Rückgängig gemacht.</string>
     <string name="period_on_day">Periode an diesem Tag</string>
     <string name="period_end_set">Periodenende gespeichert.</string>
+    <string name="edit_periods">Perioden bearbeiten</string>
     <string name="reminder_general">Du hast eine Erinnerung in Free&#8288;Period.</string>
 </resources>

@@ -771,5 +771,6 @@
     <string name="edit_undone">Undone.</string>
     <string name="period_on_day">Period on this day</string>
     <string name="period_end_set">Period end saved.</string>
+    <string name="edit_periods">Edit periods</string>
     <string name="reminder_general">You have a reminder in Free&#8288;Period.</string>
 </resources>

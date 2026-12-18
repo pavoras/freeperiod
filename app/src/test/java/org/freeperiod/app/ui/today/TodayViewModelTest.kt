@@ -232,6 +232,19 @@ class TodayViewModelTest : DatabaseTest() {
         assertTrue(repository.snapshot().periods.isEmpty())
     }
 
+    @Test fun aStartedPeriodStaysOpenOnTheFollowingDaysUntilEnded() = runTest {
+        var now = today
+        val vm = viewModel { now }
+        vm.startPeriodToday().join()
+        now = today.plus(3, DAY)
+        vm.refresh().join()
+        val state = vm.state.value
+        assertNotNull(state.ongoingPeriodId)
+        assertEquals(4, state.periodDay)
+        assertTrue((0..3).all { state.days[today.plus(it, DAY)]!!.period })
+        assertNull(repository.snapshot().periods.single().end)
+    }
+
     @Test fun startPeriodTodayFillsInAfterARecentStart() = runTest {
         repository.addPeriod(today.minus(4, DAY), today.minus(3, DAY)).getOrThrow()
         val vm = viewModel()

@@ -796,5 +796,6 @@
     <string name="edit_undone">Desfeito.</string>
     <string name="period_on_day">Menstruação neste dia</string>
     <string name="period_end_set">Fim da menstruação salvo.</string>
+    <string name="edit_periods">Editar menstruações</string>
     <string name="reminder_general">Você tem um lembrete no Free&#8288;Period.</string>
 </resources>

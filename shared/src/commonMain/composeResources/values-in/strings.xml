@@ -744,5 +744,6 @@
     <string name="edit_undone">Dibatalkan.</string>
     <string name="period_on_day">Haid pada hari ini</string>
     <string name="period_end_set">Akhir haid disimpan.</string>
+    <string name="edit_periods">Edit haid</string>
     <string name="reminder_general">Kamu punya pengingat di Free&#8288;Period.</string>
 </resources>

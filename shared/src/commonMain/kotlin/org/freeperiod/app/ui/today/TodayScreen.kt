@@ -43,6 +43,8 @@ import org.freeperiod.engine.PeriodChange
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.components.FpCard
+import org.freeperiod.app.ui.components.FpButton
+import androidx.compose.ui.graphics.Color
 import org.freeperiod.app.ui.components.MedicalDisclaimer
 import org.freeperiod.app.ui.theme.LocalDaylight
 import org.freeperiod.engine.PeriodError
@@ -150,16 +152,6 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                     Text(stringResource(Res.string.wordmark_stop), Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.headlineSmall, color = t.accent.accent, softWrap = false)
                 }
-                // Edit mode for period days: the way to mark days without holding and dragging.
-                if (!state.loading && pager.currentPage == 0 && !state.yearView) {
-                    val editLabel = stringResource(Res.string.edit_period_days)
-                    IconToggleButton(state.editing, handlers.onEditing, Modifier.size(48.dp).testTag("edit-periods")
-                        .semantics { contentDescription = editLabel },
-                        colors = IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = t.accent.container,
-                            checkedContentColor = t.accent.onContainer, contentColor = t.muted)) {
-                        Icon(painterResource(Res.drawable.ic_item_pencil), null, Modifier.size(22.dp))
-                    }
-                }
                 // Month or whole year; only for the calendar.
                 // A labelled switch, so it is clear what it does.
                 // With very large text only the icon is left, so the name still fits next to the pencil.
@@ -229,6 +221,9 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                     higherChance = state.fertileWindow != null,
                     possible = state.prediction is PredictionState.Range,
                     onEstimateInfo = { disclaimer = true })
+                // Thumb reach: the two period buttons sit at the bottom, under the calendar and its legend.
+                if (state.endPick == null && !state.yearView) TodayActionBar(state, onStartPeriod, onConfirmEnd, handlers.onEditing,
+                    Modifier.padding(horizontal = 12.dp))
             }
             state.error?.let { error ->
                 val message = when (error.periodError) {
@@ -282,9 +277,44 @@ private fun EditBar(state: TodayUiState, handlers: TodayHandlers, modifier: Modi
                     TextButton(onClick = handlers.onUndoEdit, enabled = notice?.canUndo == true && !state.writing) {
                         Text(stringResource(Res.string.undo))
                     }
-                    TextButton(onClick = { handlers.onEditing(false) }) { Text(stringResource(Res.string.edit_done)) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The fixed bar at the bottom of Today: "Period started" (in a period "Period ended") and "Edit periods"
+ * (in edit mode "Done"). Tapping today in the calendar opens the diary for today.
+ */
+@Composable
+private fun TodayActionBar(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (LocalDate) -> Unit,
+    onEditing: (Boolean) -> Unit, modifier: Modifier) {
+    val t = LocalDaylight.current
+    val fill = remember(t) { todayFillColors(t) }
+    val style = MaterialTheme.typography.labelLarge
+    Row(modifier.fillMaxWidth().padding(top = 4.dp).testTag("action-bar"), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        FpButton({ state.periodEndForToday?.let(onConfirmEnd) ?: onStartPeriod() }, Modifier.weight(1f),
+            enabled = !state.writing && !state.editing, border = fill.edge?.let { BorderStroke(1.dp, it) },
+            colors = ButtonDefaults.buttonColors(containerColor = fill.fill, contentColor = fill.onFill),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+            Icon(painterResource(Res.drawable.ic_item_drop), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(if (state.ongoingPeriodId == null) Res.string.period_started else Res.string.period_ended),
+                style = style, maxLines = 1, softWrap = false)
+        }
+        val editLabel = stringResource(if (state.editing) Res.string.edit_done else Res.string.edit_periods)
+        OutlinedButton({ onEditing(!state.editing) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("edit-periods"),
+            shape = FpShapes.button, enabled = !state.writing || state.editing,
+            border = BorderStroke(1.dp, if (state.editing) t.accent.container else t.control),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (state.editing) t.accent.container else Color.Transparent,
+                contentColor = if (state.editing) t.accent.onContainer else t.ink),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+            Icon(painterResource(if (state.editing) Res.drawable.ic_item_check else Res.drawable.ic_item_pencil), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(editLabel, style = style, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -297,7 +327,7 @@ private fun FoldedCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirm
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (onUnfold == null) 12.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.question?.let { QuestionLine(it) }
-            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, onLogToday, onPausePredictions, onAnswer = onAnswer)
+            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, onLogToday, onPausePredictions, onAnswer = onAnswer, main = false)
             onUnfold?.let { FoldHandle(folded = true, it) }
         }
     }

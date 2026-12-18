@@ -162,6 +162,15 @@ class TodayScreenshotTest {
         assertTrue(state.days.any { (day, marks) -> day.year == month.year && day.month == month.month && (marks.predicted || marks.possible) })
         compose.onNodeWithTag("calendar").captureRoboImage("src/test/screenshots/today/calendarAhead_deLight.png")
     }
+    // Proposal 2026-12-18: the period buttons in a bar at the bottom.
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposal_deLight() = capture("proposal_deLight", "regular", Locale.GERMANY)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposal_deDark() = capture("proposal_deDark", "regular", Locale.GERMANY, dark = true)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposalPeriod_deLight() = capture("proposalPeriod_deLight", "ongoing", Locale.GERMANY)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposalEditing_deLight() = capture("proposalEditing_deLight", "regular", Locale.GERMANY) { it.copy(editing = true) }
 
     private fun capture(name: String, scenario: String, locale: Locale = Locale.US, dark: Boolean = false,
         fontScale: Float = 1f, disclaimer: Boolean = false, ring: Boolean = false, accent: Accent = Accent.CORAL,

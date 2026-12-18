@@ -792,5 +792,6 @@
     <string name="edit_undone">Annulé.</string>
     <string name="period_on_day">Règles ce jour-là</string>
     <string name="period_end_set">Fin des règles enregistrée.</string>
+    <string name="edit_periods">Modifier les règles</string>
     <string name="reminder_general">Tu as un rappel dans Free&#8288;Period.</string>
 </resources>

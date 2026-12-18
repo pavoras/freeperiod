@@ -792,5 +792,6 @@
     <string name="edit_undone">Deshecho.</string>
     <string name="period_on_day">Periodo en este día</string>
     <string name="period_end_set">Fin del periodo guardado.</string>
+    <string name="edit_periods">Editar periodos</string>
     <string name="reminder_general">Tienes un recordatorio en Free&#8288;Period.</string>
 </resources>

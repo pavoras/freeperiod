@@ -766,5 +766,6 @@
     <string name="edit_undone">Geri alındı.</string>
     <string name="period_on_day">Bu gün regl</string>
     <string name="period_end_set">Regl bitişi kaydedildi.</string>
+    <string name="edit_periods">Regli düzenle</string>
     <string name="reminder_general">Free&#8288;Period uygulamasında bir hatırlatıcın var.</string>
 </resources>

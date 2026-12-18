@@ -75,7 +75,7 @@ fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (Loc
                 question?.let { QuestionLine(it) }
                 hints.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = t.muted) }
             }
-            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, onLogToday, onPausePredictions, onAnswer = onAnswer)
+            TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, onLogToday, onPausePredictions, onAnswer = onAnswer, main = false)
             onFold?.let { Box(Modifier.offset(y = (-8).dp)) { FoldHandle(folded = false, it) } }
         }
     }
@@ -129,10 +129,13 @@ fun QuestionLine(question: HomeQuestion) {
 @Composable
 fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (LocalDate) -> Unit,
     onLogToday: () -> Unit, onPausePredictions: () -> Unit, stacked: Boolean = false,
-    onAnswer: ((HomeQuestion, Boolean) -> Unit)? = null) {
+    onAnswer: ((HomeQuestion, Boolean) -> Unit)? = null, main: Boolean = true) {
     val question = state.question.takeIf { onAnswer != null }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TodayActions(stringResource(when {
+        // Without the main buttons (they sit in the action bar at the bottom) only an open question keeps "Pick a day" here.
+        if (!main && question != null) TodayActions(stringResource(Res.string.pick_day), null, !state.writing,
+            { onAnswer?.invoke(question, true) }, {}, stacked)
+        if (main) TodayActions(stringResource(when {
             question != null -> Res.string.pick_day
             state.ongoingPeriodId == null -> Res.string.period_started
             else -> Res.string.period_ended
@@ -157,7 +160,7 @@ fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit, onConfir
 }
 
 @Composable
-private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: Boolean,
+private fun TodayActions(primaryLabel: String, secondaryLabel: String?, enabled: Boolean,
     onPrimary: () -> Unit, onSecondary: () -> Unit, stacked: Boolean = false) {
     val tokens = LocalDaylight.current
     val colors = remember(tokens) { todayFillColors(tokens) }
@@ -166,7 +169,7 @@ private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: 
     // One step below the usual button text, so the card stays small; the touch height stays 48 dp.
     val style = MaterialTheme.typography.labelMedium
     val primaryTextWidth = measurer.measure(AnnotatedString(primaryLabel), style, softWrap = false).size.width
-    val secondaryTextWidth = measurer.measure(AnnotatedString(secondaryLabel), style, softWrap = false).size.width
+    val secondaryTextWidth = measurer.measure(AnnotatedString(secondaryLabel ?: ""), style, softWrap = false).size.width
     // Slim side padding, so both buttons fit side by side in a row also in German.
     val primaryContent = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     val primaryPadding = 24.dp
@@ -181,11 +184,12 @@ private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: 
             }
         }
         val secondary: @Composable (Modifier) -> Unit = { modifier ->
-            TextButton(onSecondary, modifier.heightIn(min = 48.dp), contentPadding = secondaryPadding) {
+            if (secondaryLabel != null) TextButton(onSecondary, modifier.heightIn(min = 48.dp), contentPadding = secondaryPadding) {
                 Text(secondaryLabel, Modifier.fillMaxWidth(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
             }
         }
-        if (fitsSideBySide && !stacked) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (secondaryLabel == null) primary(Modifier.fillMaxWidth())
+        else if (fitsSideBySide && !stacked) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             primary(Modifier.weight(1f))
             secondary(Modifier.width(secondaryWidth))
         } else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
