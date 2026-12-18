@@ -3,7 +3,7 @@ Seu ciclo, seu espaço – só no seu celular.
 O FreePeriod reúne um calendário menstrual e um diário. Não tem permissão de internet, então o próprio app não pode enviar nada para a rede – qualquer pessoa pode conferir isso no código aberto. Grátis, sem anúncios, assinatura ou conta.
 
 • Registre sua menstruação com um toque e veja o dia do ciclo de relance – em um calendário ou em um anel do ciclo.
-• Estimativas de calendário para suas próximas duas menstruações, baseadas nos seus próprios registros.
+• Estimativas de calendário para suas próximas menstruações, baseadas nos seus próprios registros, até onde continuem prováveis o bastante.
 • Opcional: dias com maior chance de gravidez, mostrados como uma simples estimativa de calendário.
 • Diário: humor, fluxo, dor, sintomas, corrimento, marcadores e notas. Ative também apetite, desejo sexual, um registro de medicamentos ("anote o que você toma") ou um diário de dor. Renomeie, reordene ou oculte o que quiser e adicione suas próprias categorias e ícones.
 • Histórico com médias, sintomas registrados e gráficos de uma semana, um mês, 3 meses ou um ano.

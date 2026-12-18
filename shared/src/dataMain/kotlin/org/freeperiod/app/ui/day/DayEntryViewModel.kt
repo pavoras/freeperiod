@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import org.freeperiod.app.data.PeriodUndo
 import org.freeperiod.app.data.PeriodValidationException
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.currentDate
@@ -26,6 +28,7 @@ class DayEntryViewModel(
     private val eventChannel = Channel<DayEntryEvent>(Channel.UNLIMITED)
     val events = eventChannel.receiveAsFlow()
     private var pending: Job? = null
+    private val undo = PeriodUndo(repository)
 
     init {
         viewModelScope.launch {
@@ -74,21 +77,34 @@ class DayEntryViewModel(
         repository.saveDayLog(previous)
     }
 
-    fun startPeriod(end: LocalDate? = null): Job = mutate { repository.addPeriod(date, end).getOrThrow() }
-
-    fun removePeriodStart(): Job = mutate {
-        repository.snapshot().periods.find { it.start == date }?.let { repository.deletePeriod(it.id) }
+    /**
+     * The "Period on this day" switch: on marks the day (joining or filling in, see [PeriodEdit.dayOn]), off unmarks it
+     * (see [PeriodEdit.dayOff]). A new period started at least the usual period length ago asks for its end.
+     */
+    fun setPeriodDay(on: Boolean): Job = mutate {
+        val periods = repository.snapshot().periods
+        val today = clock()
+        val result = if (on) PeriodEdit.dayOn(periods, date, today, openNew = true) else PeriodEdit.dayOff(periods, date, today)
+        if (!undo.save(result)) return@mutate
+        eventChannel.send(DayEntryEvent.PeriodChanged(result.change, undo.canUndo))
+        // Up to the day before a later period, if there is one.
+        val latest = periods.filter { it.start > date }.minOfOrNull { it.start.minus(1, DAY) } ?: today
+        if (on && result.change == PeriodChange.NEW && PeriodEdit.asksEnd(periods, date, today))
+            eventChannel.send(DayEntryEvent.AskPeriodEnd(date, minOf(latest, today)))
     }
 
-    fun setPeriodEnd(enabled: Boolean): Job = mutate {
+    /** The end chosen for the period that starts on this day. */
+    fun setPeriodEnd(end: LocalDate): Job = mutate {
         val periods = repository.snapshot().periods
-        if (enabled) {
-            periods.filter { it.start <= date }.maxByOrNull { it.start }?.let {
-                repository.endPeriod(it.id, date).getOrThrow()
-            }
-        } else {
-            periods.find { it.end == date }?.let { repository.updatePeriod(it.copy(end = null)).getOrThrow() }
-        }
+        val period = periods.find { it.start == date }?.takeIf { it.end != end } ?: return@mutate
+        val next = periods.map { if (it.id == period.id) it.copy(end = end) else it }
+        if (undo.save(PeriodEditResult(next, PeriodChange.SHORTENED, listOf(PeriodStep(periods, next)))))
+            eventChannel.send(DayEntryEvent.PeriodChanged(PeriodChange.SHORTENED, undo.canUndo))
+    }
+
+    /** Takes back the last period change made in this sheet. */
+    fun undoPeriod(): Job = mutate {
+        if (undo.undo()) eventChannel.send(DayEntryEvent.PeriodChanged(null, undo.canUndo))
     }
 
     fun addTag(name: String): Job = mutate {

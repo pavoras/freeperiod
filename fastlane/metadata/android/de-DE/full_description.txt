@@ -3,7 +3,7 @@ Dein Zyklus, dein Raum – nur auf deinem Handy.
 FreePeriod ist Periodenkalender und Tagebuch in einem. Die App hat keine Internet-Berechtigung: Sie selbst kann nichts ins Internet senden – nachprüfbar im offenen Quellcode. Kostenlos, ohne Werbung, Abo oder Konto.
 
 • Trage deine Periode mit einem Tipp ein und sieh deinen Zyklustag auf einen Blick – als Kalender oder als Zykluskreis.
-• Kalenderschätzungen für deine nächsten zwei Perioden, aus deinen eigenen Einträgen.
+• Kalenderschätzungen für deine kommenden Perioden, aus deinen eigenen Einträgen, so weit voraus, wie sie wahrscheinlich genug bleiben.
 • Optional: Tage mit erhöhter Chance auf Schwangerschaft, als reine Kalenderschätzung.
 • Tagebuch: Stimmung, Blutung, Schmerzen, Symptome, Ausfluss, Tags und Notizen. Schalte Appetit, Libido, ein Medikamenten-Log („notiere, was du nimmst“) oder ein Schmerztagebuch dazu. Alles umbenennen, umsortieren oder ausblenden, eigene Kategorien und Symbole ergänzen.
 • Verlauf mit Durchschnittswerten, eingetragenen Symptomen und Graphen über eine Woche, einen Monat, 3 Monate oder ein Jahr.

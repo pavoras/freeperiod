@@ -1,0 +1,7 @@
+• Noter tes règles est plus simple : appuie longuement sur un jour et fais glisser sur tes jours de règles.
+• « Modifier les règles » : chaque toucher marque ou retire un jour, avec Annuler.
+• Le journal n’a plus qu’un interrupteur : « Règles ce jour-là ».
+• Les boutons des règles et « Modifier les règles » sont maintenant en bas.
+• Carte Aujourd’hui plus petite : plus de calendrier.
+• Ferme le journal en glissant du haut vers le bas.
+• Les estimations vont plus loin.

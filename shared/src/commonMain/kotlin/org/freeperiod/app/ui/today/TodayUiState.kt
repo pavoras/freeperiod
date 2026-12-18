@@ -27,11 +27,10 @@ data class DayMarks(val period: Boolean, val predicted: Boolean, val logged: Boo
     val peak: Boolean = false)
 
 /**
- * Entering a period right in the calendar: a long press picks [start] (or, from "Has your period started?", the next
- * tap does), the next tap the last day. With [periodId] the tap sets the last day of that existing period.
- * [canContinue]: the start is recent and no period began after it, so it may still be going on.
+ * What the last period edit did, for the line with Undo: [change] null means a step was undone.
+ * [serial] tells repeated notices apart.
  */
-data class RangePick(val start: LocalDate?, val periodId: Long? = null, val canContinue: Boolean = false)
+data class EditNotice(val serial: Int, val change: PeriodChange?, val canUndo: Boolean)
 
 /** A question on Today when the period goes on, or stays away, longer than usual. */
 enum class HomeQuestion { PERIOD_OVER, PERIOD_STARTED }
@@ -59,7 +58,11 @@ data class TodayUiState(
     val todayJump: Int = 0,
     /** The saved-end snackbar for [endSaved] was already shown (not again when Today opens anew). */
     val endSavedShown: Boolean = false,
-    val pick: RangePick? = null,
+    /** Calendar edit mode: each tap marks or unmarks one day instead of opening it. */
+    val editing: Boolean = false,
+    /** "Is your period over?" answered yes: the next tap in the calendar is the last day of this period. */
+    val endPick: Long? = null,
+    val notice: EditNotice? = null,
     /** The cycle card is folded up to its buttons. */
     val cardFolded: Boolean = false,
     val question: HomeQuestion? = null,

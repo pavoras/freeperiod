@@ -4,11 +4,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.Period
+import org.freeperiod.engine.PeriodChange
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -159,5 +163,55 @@ class TodayScreenTest {
         compose.runOnIdle { state.value = state.value.copy(writing = true) }
         compose.waitForIdle()
         assertEquals(1, haptics)
+    }
+
+    @Test fun thePencilTurnsOnEditModeWhereTapsMarkDaysInsteadOfOpeningThem() {
+        val state = mutableStateOf(todayFixture("regular"))
+        val opened = mutableListOf<LocalDate>()
+        val toggled = mutableListOf<LocalDate>()
+        var undos = 0
+        compose.setContent { FreePeriodTheme {
+            TodayScreen(state.value, {}, {}, { opened += it }, {}, {}, {}, handlers = TodayHandlers(
+                onEditing = { state.value = state.value.copy(editing = it, notice = null) },
+                onToggleDay = { toggled += it }, onUndoEdit = { undos++ }))
+        } }
+        compose.waitForIdle()
+        val day = SemanticsMatcher("8 April") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith("8 April 2026") } == true }
+        compose.onNode(day).performClick()
+        assertEquals(listOf(LocalDate(2026, 4, 8)), opened)
+        compose.onNodeWithTag("edit-bar").assertDoesNotExist()
+
+        compose.onNodeWithTag("edit-periods").assert(hasText("Edit periods")).performClick()
+        compose.onNodeWithTag("edit-bar").assertIsDisplayed()
+        compose.onNodeWithText("Tap days to mark or unmark your period.").assertExists()
+        val label = compose.onNode(day).fetchSemanticsNode().config[SemanticsActions.OnClick].label
+        assertTrue(label, label == "Mark as period day" || label == "Remove period day")
+        compose.onNode(day).performClick()
+        assertEquals(listOf(LocalDate(2026, 4, 8)), toggled)
+        assertEquals(1, opened.size)
+
+        state.value = state.value.copy(notice = EditNotice(1, PeriodChange.FILLED, canUndo = true))
+        compose.waitForIdle()
+        compose.onNodeWithText("Days in between filled in.").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        assertEquals(1, undos)
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("edit-bar").assertDoesNotExist()
+        assertFalse(state.value.editing)
+    }
+
+    @Test fun aChangeOutsideEditModeOffersUndoInASnackbar() {
+        val state = mutableStateOf(todayFixture("regular"))
+        var undos = 0
+        compose.setContent { FreePeriodTheme {
+            TodayScreen(state.value, {}, {}, {}, {}, {}, {}, handlers = TodayHandlers(onUndoEdit = { undos++ }))
+        } }
+        compose.waitForIdle()
+        state.value = state.value.copy(notice = EditNotice(1, PeriodChange.NEW, canUndo = true))
+        compose.waitForIdle()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        assertEquals(1, undos)
     }
 }

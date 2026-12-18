@@ -1,0 +1,7 @@
+• Registrar el periodo es más fácil: mantén pulsado un día y arrastra sobre los días del periodo.
+• «Editar periodos»: cada toque marca o quita un día, con Deshacer.
+• El diario tiene un solo interruptor: «Periodo en este día».
+• «Empezó el periodo», el fin del periodo y «Editar periodos» ahora están abajo.
+• Tarjeta de Hoy más pequeña: más calendario.
+• Cierra el diario deslizando hacia abajo desde arriba.
+• Las estimaciones llegan más lejos.

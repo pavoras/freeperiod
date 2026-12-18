@@ -11,6 +11,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
+import org.freeperiod.shared.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.max
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,9 +62,11 @@ data class DayEntryActions(
     val addTag: (String) -> Unit = {},
     val renameTag: (Long, String) -> Unit = { _, _ -> },
     val archiveTag: (Long) -> Unit = {},
-    val startPeriod: (LocalDate?) -> Unit = {},
-    val removePeriodStart: () -> Unit = {},
-    val endPeriod: (Boolean) -> Unit = {},
+    /** The "Period on this day" switch. */
+    val periodDay: (Boolean) -> Unit = {},
+    /** The end picked for a new period that still goes on. */
+    val periodEnd: (LocalDate) -> Unit = {},
+    val undoPeriod: () -> Unit = {},
     val clear: () -> Unit = {},
     val undo: (DayLog) -> Unit = {},
     val ovulationTest: (OvulationTest?) -> Unit = {},
@@ -86,7 +104,7 @@ fun DayEntrySheet(
     var moreSymptoms by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     val tones = LocalDaylight.current
     val editable = !state.readOnly && !state.loading
-    var askEndDate by remember(state.date) { mutableStateOf(false) }
+    var askEnd by remember(state.date) { mutableStateOf<DayEntryEvent.AskPeriodEnd?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val clearedMessage = stringResource(Res.string.day_cleared)
     val undoLabel = stringResource(Res.string.undo)
@@ -99,10 +117,13 @@ fun DayEntrySheet(
         if (!noteDirty) note = state.log.note.orEmpty()
         else if (note == state.log.note.orEmpty()) noteDirty = false
     }
+    val periodTexts = mapOf(null to stringResource(Res.string.edit_undone), PeriodChange.FILLED to stringResource(Res.string.edit_filled),
+        PeriodChange.SHORTENED to stringResource(Res.string.edit_unmarked), PeriodChange.REMOVED to stringResource(Res.string.edit_unmarked))
+    val markedText = stringResource(Res.string.edit_marked)
+    val endSavedText = stringResource(Res.string.period_end_set)
+    var endJustSet by remember { mutableStateOf(false) }
     fun requestStart() {
-        if (!latestState.readOnly && !latestState.loading) {
-            if (latestState.date < latestState.today) askEndDate = true else actions.startPeriod(null)
-        }
+        if (!latestState.readOnly && !latestState.loading) actions.periodDay(true)
     }
     LaunchedEffect(events) {
         events.collect { event ->
@@ -116,6 +137,15 @@ fun DayEntrySheet(
                 }
                 DayEntryEvent.SuggestPeriodStart -> {
                     if (snackbar.showSnackbar(suggestionMessage, startLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) requestStart()
+                }
+                is DayEntryEvent.AskPeriodEnd -> askEnd = event
+                // Every period change can be taken back; after a fill-in, the first Undo removes only the filled days.
+                is DayEntryEvent.PeriodChanged -> {
+                    val message = if (endJustSet && event.change == PeriodChange.SHORTENED) endSavedText
+                        else periodTexts[event.change] ?: markedText
+                    endJustSet = false
+                    if (snackbar.showSnackbar(message, undoLabel.takeIf { event.canUndo }, withDismissAction = true,
+                            duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) actions.undoPeriod()
                 }
             }
         }
@@ -143,7 +173,7 @@ fun DayEntrySheet(
                         IconButton(onClick = { onDateChange(state.date.plus(1, DAY)) }, enabled = state.date < state.today) {
                             Icon(painterResource(Res.drawable.ic_fp_next), stringResource(Res.string.next_day))
                         }
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = LocalSheetClose.current ?: onDismiss) {
                             Icon(painterResource(Res.drawable.ic_fp_close), stringResource(Res.string.close))
                         }
                     }
@@ -161,10 +191,7 @@ fun DayEntrySheet(
                 }
                 item {
                     Spacer(Modifier.height(8.dp))
-                    PeriodBlock(started = state.periodStart, ended = state.periodEnd,
-                        showEnd = state.canEndPeriod || state.periodEnd, startEnabled = editable,
-                        endEnabled = editable && state.canEndPeriod,
-                        onStart = { if (it) requestStart() else actions.removePeriodStart() }, onEnd = actions.endPeriod)
+                    PeriodBlock(state.periodDay, editable, actions.periodDay)
                     Spacer(Modifier.height(8.dp))
                 }
                 entryCategories(state).forEach { category ->
@@ -245,20 +272,119 @@ fun DayEntrySheet(
         }
     }
     if (inSheet) DayEntrySheetFrame(onDismiss, body) else body()
-    if (askEndDate) PeriodEndPicker(state.date, state.today, { askEndDate = false }) { end ->
-        askEndDate = false
-        actions.startPeriod(end)
+    // Swiping the question away keeps the period going.
+    askEnd?.let { ask ->
+        PeriodEndSheet(ask.start, ask.latest, ongoing = ask.latest >= state.today, onDismiss = { askEnd = null }) { end ->
+            askEnd = null
+            endJustSet = true
+            actions.periodEnd(end)
+        }
     }
 }
 
-/** The full-height sheet around a day entry. No swipe-to-close: it was easy to trigger by accident while scrolling; the X closes. */
+/**
+ * The full-height sheet around a day entry. It closes with the X, the back gesture, or by dragging down from its
+ * upper part (the handle and the header, [startsSheetDrag]); a drag that starts lower always scrolls the entry and
+ * never closes it, also when the entry is scrolled to the top. Every answer is already saved.
+ *
+ * Every way out is one animation of [SHEET_CLOSE_MILLIS]: [onDismiss] runs at its start (the page behind fades
+ * in meanwhile), the scrim fades as the sheet slides, and the sheet leaves at once when it is off screen, so
+ * the screen below takes taps right away.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.fillMaxHeight(),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = LocalDaylight.current.surface, sheetGesturesEnabled = false, dragHandle = null) { content() }
+    val scope = rememberCoroutineScope()
+    val drag = remember { Animatable(0f) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val dismiss by rememberUpdatedState(onDismiss)
+    var closing by remember { mutableStateOf(false) }
+    var gone by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close: () -> Unit = remember {
+        {
+            if (!closing) {
+                closing = true
+                dismiss()
+                scope.launch {
+                    // Already hidden by the sheet itself: nothing left to slide.
+                    if (sheetState.isVisible) {
+                        val height = (coordinates?.findRootCoordinates()?.size?.height ?: 0).toFloat()
+                        drag.animateTo(max(height, drag.value), tween(SHEET_CLOSE_MILLIS, easing = FastOutLinearInEasing))
+                    }
+                    gone = true
+                }
+            }
+        }
+    }
+    if (gone) return
+    val height = (coordinates?.findRootCoordinates()?.size?.height ?: 0).toFloat()
+    val shown = if (height > 0f) (1f - drag.value / height).coerceIn(0f, 1f) else 1f
+    ModalBottomSheet(onDismissRequest = close,
+        modifier = Modifier.fillMaxHeight().graphicsLayer { translationY = drag.value }
+            .onGloballyPositioned { coordinates = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val coords = coordinates ?: return@awaitEachGesture
+                    if (closing) return@awaitEachGesture
+                    val screen = coords.findRootCoordinates().size.height.toFloat()
+                    val startY = coords.localToWindow(down.position).y
+                    if (!startsSheetDrag(startY, screen)) return@awaitEachGesture
+                    val slop = viewConfiguration.touchSlop
+                    val tracker = VelocityTracker()
+                    var lastY = startY
+                    var started = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val window = coords.localToWindow(change.position)
+                        if (!started) {
+                            val dy = window.y - startY
+                            // Upwards or sideways: leave it to the content (scrolling, the week strip).
+                            if (dy < -slop || abs(change.position.x - down.position.x) > slop && abs(dy) < slop) return@awaitEachGesture
+                            if (dy <= slop) continue
+                            started = true
+                        }
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, window)
+                        val step = window.y - lastY
+                        lastY = window.y
+                        scope.launch { drag.snapTo(max(0f, drag.value + step)) }
+                    }
+                    if (!started) return@awaitEachGesture
+                    val velocity = tracker.calculateVelocity().y
+                    if (dismissesSheet(drag.value, size.height.toFloat(), velocity)) close()
+                    else scope.launch { drag.animateTo(0f) }
+                }
+            },
+        sheetState = sheetState,
+        // Only the own drag above closes the sheet; the inner scroll never pulls it down.
+        sheetGesturesEnabled = false,
+        containerColor = LocalDaylight.current.surface,
+        // The scrim fades together with the slide, not after it.
+        scrimColor = BottomSheetDefaults.ScrimColor.let { it.copy(alpha = it.alpha * shown) },
+        dragHandle = { BottomSheetDefaults.DragHandle() }) {
+        // Back slides the sheet out like the X, instead of the sheet's own hide followed by the page change.
+        BackHandler(enabled = !closing) { close() }
+        CompositionLocalProvider(LocalSheetClose provides close) { content() }
+    }
 }
+
+/** Closes the surrounding [DayEntrySheetFrame] with its slide; null outside one. */
+val LocalSheetClose = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** How long a day entry takes to slide out; the page behind it fades in over the same time. */
+const val SHEET_CLOSE_MILLIS = 250
+
+/** A downward drag closes the day entry only when it starts in the upper quarter of the screen. */
+fun startsSheetDrag(startY: Float, screenHeight: Float): Boolean = startY <= screenHeight * SHEET_DRAG_AREA
+
+/** Closes when pulled down a quarter of the sheet, or flung down. */
+fun dismissesSheet(offset: Float, sheetHeight: Float, velocity: Float): Boolean =
+    offset > sheetHeight * 0.25f || velocity > 1500f && offset > 0f
+
+private const val SHEET_DRAG_AREA = 0.25f
 
 /**
  * As many columns as fit without breaking a word inside: the longest word (or soft-hyphen part) of any

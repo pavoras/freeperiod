@@ -3,7 +3,7 @@ Döngün, sana ait alanın – yalnızca telefonunda.
 FreePeriod, regl takvimini ve günlüğü bir araya getirir. İnternet izni yok, bu yüzden uygulamanın kendisi internete hiçbir şey gönderemez. Bunu açık kaynak kodundan herkes kontrol edebilir. Ücretsiz; reklam, abonelik veya hesap yok.
 
 • Reglini tek dokunuşla kaydet, döngünün kaçıncı gününde olduğunu bir bakışta gör: takvim veya döngü halkası olarak.
-• Kendi kayıtlarına göre sonraki iki reglin için takvim tahminleri.
+• Kendi kayıtlarına göre sonraki regllerin için takvim tahminleri; yeterince olası kaldıkları sürece ileriye kadar.
 • İsteğe bağlı: hamilelik olasılığının daha yüksek olduğu günler, yalnızca bir takvim tahmini olarak gösterilir.
 • Günlük: ruh hâli, kanama, ağrı, belirtiler, akıntı, etiketler ve notlar. İstersen iştahı, cinsel isteği, ilaç kaydını ("aldıklarını kaydet") veya ağrı günlüğünü aç. İstediğini yeniden adlandır, sırala veya gizle; kendi kategorilerini ve simgelerini ekle.
 • Geçmiş bölümünde ortalamalar, kaydedilen belirtiler ve haftalık, aylık, 3 aylık veya yıllık grafikler.

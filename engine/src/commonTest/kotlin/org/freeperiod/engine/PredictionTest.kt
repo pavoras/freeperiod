@@ -104,7 +104,8 @@ class PredictionTest {
 
     @Test fun regularCyclesMarkThePeriodLengthAsLikelyWithOnePossibleDayEachSide() {
         val periods = regular()
-        val chances = periodChances(predict(periods, PredictionSettings(), today(periods)))
+        // The next two periods; later ones are checked below.
+        val chances = periodChances(predict(periods, PredictionSettings(), today(periods))).filterKeys { it < d("06-10") }
         assertEquals(days("04-23", "04-27") + days("05-21", "05-25"), chances.at(PeriodChance.LIKELY))
         assertEquals(listOf(d("04-22"), d("04-28"), d("05-20"), d("05-26")), chances.at(PeriodChance.POSSIBLE))
         assertTrue(periodChances(predict(periods, PredictionSettings(paused = true), today(periods))).isEmpty())
@@ -112,6 +113,7 @@ class PredictionTest {
 
     @Test fun moreSpreadKeepsTheSameDaysButFewerAreLikely() {
         val chances = periodChances(PredictionState.Range(d("05-26"), d("06-01"), Basis.HISTORY, 4, 5, 11, 29, 2.9652))
+            .filterKeys { it < d("07-15") }
         assertEquals(listOf(d("05-31")), chances.at(PeriodChance.LIKELY))
         assertEquals(days("05-28", "06-03") - d("05-31") + days("06-24", "07-04"), chances.at(PeriodChance.POSSIBLE))
     }
@@ -119,8 +121,32 @@ class PredictionTest {
     @Test fun shortPeriodsWithWideSpreadStillShowABroadPeriodAfterNext() {
         // 3-day periods, cycles varying by a few days: no day of the period after next reaches 30 %.
         val chances = periodChances(PredictionState.Range(d("11-01"), d("11-07"), Basis.HISTORY, 6, 3, 3, 28, 2.9652))
+            .filterKeys { it < d("12-20") }
         assertEquals(days("11-03", "11-07") + days("11-30", "12-06"), chances.at(PeriodChance.POSSIBLE))
         assertTrue(chances.at(PeriodChance.LIKELY).isEmpty())
+    }
+
+    @Test fun laterPeriodsStayWhileAboveTheLimitsAndEndOnceBelow() {
+        // Regular 28-day cycles, 5-day periods: the next period is centred on 11-06.
+        val chances = periodChances(PredictionState.Range(d("11-03"), d("11-09"), Basis.HISTORY, 6, 5, 3, 28, 1.0))
+        val centre = d("11-06")
+        fun around(k: Int) = chances.filterKeys { daysBetween(centre.plus(k * 28L, DAY), it) in -10L..10L }
+        // Three cycles later (month N+3) the days are still shown, the middle one still likely.
+        assertTrue(around(3).isNotEmpty())
+        assertEquals(PeriodChance.LIKELY, around(3)[centre.plus(3 * 28L + 2, DAY)])
+        // Far ahead the spread is too wide for 30 %: nothing is shown any more, and every shown period
+        // reaches the limit (no stray days in between).
+        val shown = (1..80).filter { around(it).isNotEmpty() }
+        assertEquals((1..shown.max()).toList(), shown)
+        assertTrue(shown.max() in 4..60, "last shown cycle ${shown.max()}")
+        assertTrue(chances.keys.max() < centre.plus((shown.max() + 1) * 28L - 10, DAY))
+    }
+
+    @Test fun wideSpreadEndsTheEstimatesSoon() {
+        val chances = periodChances(PredictionState.Range(d("11-01"), d("11-07"), Basis.HISTORY, 6, 3, 3, 28, 2.9652))
+        // The period after next (20 %) is shown, the one after it no longer reaches 30 %.
+        assertTrue(chances.keys.any { it.month == kotlinx.datetime.Month.DECEMBER })
+        assertTrue(chances.keys.none { it >= d("12-20") })
     }
 
     @Test fun typedLengthAloneMarksOnlyTheNextPeriod() {

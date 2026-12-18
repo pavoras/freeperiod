@@ -23,6 +23,8 @@ import org.freeperiod.app.ui.components.FpNavBar
 import org.freeperiod.app.ui.theme.Accent
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.junit.After
+import org.junit.Assert.assertTrue
+import org.freeperiod.app.plusMonths
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,10 +109,16 @@ class TodayScreenshotTest {
     @Test @Config(sdk = [35], qualifiers = "pt-rBR-w360dp-h800dp-xxhdpi")
     fun ring_ptBRLarge() = capture("ring_ptBRLarge", "regular", Locale.forLanguageTag("pt-BR"), fontScale = 1.5f, ring = true)
 
-    // The round of 2026-11-10: folded card, entering a past period, the home question, the year view and the tips.
+    // The round of 2026-11-10: folded card, the home question, the year view and the tips; 2026-12-18: edit mode.
     @Test fun folded_enLight() = capture("folded_enLight", "fertile") { it.copy(cardFolded = true) }
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
-    fun picking_deLight() = capture("picking_deLight", "regular", Locale.GERMANY) { it.copy(pick = RangePick(LocalDate(2026, 4, 8), canContinue = true)) }
+    fun editing_deLight() = capture("editing_deLight", "regular", Locale.GERMANY) {
+        it.copy(editing = true, notice = EditNotice(1, org.freeperiod.engine.PeriodChange.FILLED, canUndo = true)) }
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun endPick_deLight() = capture("endPick_deLight", "ongoing", Locale.GERMANY) { it.copy(endPick = 1) }
+    // The largest system font size (200 %).
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun regular_deHuge() = capture("regular_deHuge", "regular", Locale.GERMANY, fontScale = 2f)
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
     fun question_deLight() = capture("question_deLight", "rangePassed", Locale.GERMANY) {
         it.copy(question = HomeQuestion.PERIOD_STARTED, questionPeriodId = 1) }
@@ -135,6 +143,35 @@ class TodayScreenshotTest {
         compose.onNodeWithContentDescription("29 April 2026, period likely").assertExists()
         compose.onNodeWithTag("calendar").captureRoboImage("src/test/screenshots/today/calendarPredicted_enLight.png")
     }
+
+    // Four cycles ahead (August after April): the estimates continue while they stay likely enough.
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun calendarAhead_deLight() {
+        Locale.setDefault(Locale.GERMANY)
+        val state = todayFixture("regular", clock())
+        val month = state.month.plusMonths(4)
+        compose.setContent { FreePeriodTheme(darkTheme = false) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("calendar")) {
+                    MonthCalendar(month, state.days, {}, {}, formats = AndroidFormats(Locale.GERMANY))
+                    TodayLegend(Modifier.padding(vertical = 8.dp))
+                }
+            }
+        } }
+        compose.waitForIdle()
+        assertTrue(state.days.any { (day, marks) -> day.year == month.year && day.month == month.month && (marks.predicted || marks.possible) })
+        compose.onNodeWithTag("calendar").captureRoboImage("src/test/screenshots/today/calendarAhead_deLight.png")
+    }
+
+    // Proposal 2026-12-18: the period buttons in a bar at the bottom.
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposal_deLight() = capture("proposal_deLight", "regular", Locale.GERMANY)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposal_deDark() = capture("proposal_deDark", "regular", Locale.GERMANY, dark = true)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposalPeriod_deLight() = capture("proposalPeriod_deLight", "ongoing", Locale.GERMANY)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun proposalEditing_deLight() = capture("proposalEditing_deLight", "regular", Locale.GERMANY) { it.copy(editing = true) }
 
     private fun capture(name: String, scenario: String, locale: Locale = Locale.US, dark: Boolean = false,
         fontScale: Float = 1f, disclaimer: Boolean = false, ring: Boolean = false, accent: Accent = Accent.CORAL,

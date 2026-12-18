@@ -48,7 +48,7 @@ Real app screens with example data (rendered by the screenshot tests). German ve
 | | |
 |---|---|
 | **Calendar & cycle ring** | Log a period with one tap, see your cycle day at a glance – as a calendar or as a ring. |
-| **Honest estimates** | The next two periods as calendar estimates from your own history, shown as *likely* / *possible* ranges. Optional days with a higher chance of pregnancy, always labelled as an estimate. |
+| **Honest estimates** | Upcoming periods as calendar estimates from your own history, as far ahead as they stay likely enough, shown as *likely* / *possible* ranges. Optional days with a higher chance of pregnancy, always labelled as an estimate. |
 | **Daily diary** | Mood, flow, pain, symptoms, discharge, notes and tags. Switch on appetite, sex drive, a medication log or a pain diary. Rename, reorder, hide anything; add your own categories and icons. |
 | **History & diary** | Averages, logged symptoms and charts over a week, a month, 3 months or a year – and a list of every logged day with mood, entries and notes; tap a day to open it. |
 | **PDF summary** | A clean summary of your entries, e.g. for a doctor's appointment. |

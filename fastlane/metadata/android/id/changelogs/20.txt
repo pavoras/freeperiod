@@ -1,0 +1,7 @@
+• Mencatat haid lebih mudah: tekan lama satu hari di kalender lalu geser ke hari-hari haid.
+• "Edit haid": setiap ketukan menandai atau menghapus satu hari, dengan Urungkan.
+• Catatan harian kini punya satu sakelar: "Haid pada hari ini".
+• "Haid mulai", akhir haid dan "Edit haid" kini ada di bawah.
+• Kartu Hari ini lebih kecil, kalender lebih luas.
+• Tutup catatan harian dengan menggeser ke bawah dari atas.
+• Perkiraan kini menjangkau lebih jauh ke depan.

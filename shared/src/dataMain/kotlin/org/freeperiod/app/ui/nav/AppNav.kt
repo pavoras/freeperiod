@@ -3,6 +3,7 @@ package org.freeperiod.app.ui.nav
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import org.freeperiod.app.ui.history.HistoryViewModel
 import org.freeperiod.app.ui.day.DayEntryActions
 import org.freeperiod.app.ui.day.DayEntrySheet
 import org.freeperiod.app.ui.day.DayEntrySheetFrame
+import org.freeperiod.app.ui.day.SHEET_CLOSE_MILLIS
 import org.freeperiod.app.ui.day.DayEntryViewModel
 import org.freeperiod.app.ui.onboarding.*
 import org.freeperiod.app.dateFromEpochDay
@@ -82,7 +84,13 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
             }
         }) { padding ->
             NavHost(navigation, startDestination = if (onboardingDone) "today" else "onboarding",
-                modifier = Modifier.padding(padding)) {
+                modifier = Modifier.padding(padding),
+                // Back from a day entry: the page is there at once below the fading entry page, so the closing
+                // sheet slides over it and it takes taps as soon as the sheet is gone.
+                popEnterTransition = {
+                    if (initialState.destination.route?.startsWith("day/") == true) EnterTransition.None
+                    else fadeIn(tween(700))
+                }) {
                 composable("onboarding") {
                     val model: OnboardingViewModel = viewModel(factory = viewModelFactory {
                         initializer { OnboardingViewModel(container.repository, container.settings, container.clock, createSavedStateHandle()) }
@@ -118,8 +126,10 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                         { todayViewModel.showMonth(it) }, todayViewModel::dismissError,
                         onUndoEnd = { todayViewModel.undoPeriodEnd(it) }, onRingChange = { todayViewModel.showRing(it) },
                         onJumpToToday = { todayViewModel.jumpToToday() }, handlers = remember(todayViewModel) {
-                            TodayHandlers(onLongPressDay = { todayViewModel.longPressDay(it) }, onPickDay = { todayViewModel.pickDay(it) },
-                                onPickSingle = { todayViewModel.pickSingle(it) }, onCancelPick = todayViewModel::cancelPick,
+                            TodayHandlers(onEditing = todayViewModel::setEditing, onToggleDay = { todayViewModel.toggleDay(it) },
+                                onMarkRange = { first, last -> todayViewModel.markRange(first, last) },
+                                onUndoEdit = { todayViewModel.undoEdit() }, onPickEnd = { todayViewModel.pickEnd(it) },
+                                onCancelEndPick = todayViewModel::cancelEndPick,
                                 onFoldCard = { todayViewModel.foldCard(it) }, onAnswer = { question, yes -> todayViewModel.answer(question, yes) },
                                 onTipsSeen = { todayViewModel.tipsSeen() }, onEndSavedShown = todayViewModel::endSavedShown,
                                 onYearView = todayViewModel::showYear, onOpenMonth = todayViewModel::openMonth)
@@ -136,7 +146,8 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                 }
                 composable("settings") { SettingsRoute(container, dayEntryOnly = false, home = settingsHome) {} }
                 composable("settings/day-entry") { SettingsRoute(container, dayEntryOnly = true, home = 0) { navigation.popBackStack() } }
-                composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType })) { day ->
+                composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType }),
+                    popExitTransition = { fadeOut(tween(SHEET_CLOSE_MILLIS)) }) { day ->
                     // One sheet stays open; the arrows slide the next or previous day in from the side they point to.
                     var shown by rememberSaveable { mutableLongStateOf(requireNotNull(day.arguments).read { getLong("epochDay") }) }
                     val dismissals = remember { mutableMapOf<Long, () -> Unit>() }
@@ -159,8 +170,8 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                                     sex = { model.setSex(it) }, discharge = { model.setDischarge(it) }, note = { model.setNote(it) },
                                     symptom = { model.toggleSymptom(it) }, tag = { model.toggleTag(it) },
                                     addTag = { model.addTag(it) }, renameTag = { id, name -> model.renameTag(id, name) },
-                                    archiveTag = { model.archiveTag(it) }, startPeriod = { model.startPeriod(it) },
-                                    removePeriodStart = { model.removePeriodStart() }, endPeriod = { model.setPeriodEnd(it) },
+                                    archiveTag = { model.archiveTag(it) }, periodDay = { model.setPeriodDay(it) },
+                                    periodEnd = { model.setPeriodEnd(it) }, undoPeriod = { model.undoPeriod() },
                                     clear = { model.clearDay() }, undo = { model.undoClear(it) },
                                     count = { id, times -> model.setCount(id, times) },
                                     level = { field, name -> model.setLevel(field, name) },

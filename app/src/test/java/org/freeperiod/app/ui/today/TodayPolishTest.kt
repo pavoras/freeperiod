@@ -1,5 +1,7 @@
 package org.freeperiod.app.ui.today
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -31,17 +33,29 @@ class TodayPolishTest {
     private fun verify(dark: Boolean, scale: Float, scenario: String = "regular", primary: String = "Periode begonnen") {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                FreePeriodTheme(darkTheme = dark) { TodayCard(todayFixture(scenario), {}, {}, {}, {}, Modifier.width(336.dp)) }
+                FreePeriodTheme(darkTheme = dark) {
+                    Column {
+                        TodayCard(todayFixture(scenario), {}, {}, {}, {}, Modifier.width(336.dp))
+                        TodayActionBar(todayFixture(scenario), {}, {}, {}, Modifier.width(360.dp).padding(horizontal = 12.dp))
+                    }
+                }
             }
         }
         compose.waitForIdle()
-        for (label in listOf(primary, "Heute eintragen")) {
+        // The buttons sit only in the bar at the bottom, no longer in the card.
+        compose.onAllNodesWithText(primary, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithText("Heute eintragen").assertDoesNotExist()
+        for (label in listOf(primary, "Perioden bearbeiten")) {
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
-            assertEquals(label, 1, layout.lineCount)
-            assertFalse(label, layout.hasVisualOverflow)
-            assertEquals(label, layout.size.width / 2f, (layout.getLineLeft(0) + layout.getLineRight(0)) / 2f, 2f)
+            val intrinsics = layout.multiParagraph.intrinsics
+            val lineHeight = layout.getLineBottom(0) - layout.getLineTop(0)
+            val shown = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().size
+            // One line at normal size; with large text a long label may take a second line, but no word is broken or cut.
+            if (scale == 1f) assertTrue("$label $shown", shown.width >= intrinsics.maxIntrinsicWidth - 1)
+            else assertTrue("$label $shown", shown.width >= intrinsics.minIntrinsicWidth - 1)
+            assertTrue("$label $shown", shown.height <= lineHeight * (if (scale == 1f) 1 else 2) + 1)
         }
     }
 }

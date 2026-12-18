@@ -17,6 +17,7 @@ import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import org.freeperiod.app.data.AppSettings
+import org.freeperiod.app.data.PeriodUndo
 import org.freeperiod.app.data.PeriodValidationException
 import org.freeperiod.app.data.Repository
 import org.freeperiod.app.data.SettingsStore
@@ -33,6 +34,7 @@ class TodayViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(TodayUiState(clock()))
     private val answered = mutableSetOf<Pair<HomeQuestion, Long?>>()
+    private val undo = PeriodUndo(repository)
     val state: StateFlow<TodayUiState> = mutableState.asStateFlow()
 
     init {
@@ -63,52 +65,51 @@ class TodayViewModel(
 
     fun endSavedShown() { mutableState.update { it.copy(endSavedShown = true) } }
 
-    /** Long press on a day: it becomes the first day of a period to enter; inside a saved period, its last day is picked next. */
-    fun longPressDay(date: LocalDate): Job = viewModelScope.launch {
-        if (date > clock() || mutableState.value.writing) return@launch
-        val periods = repository.snapshot().periods
-        val period = PeriodRules.periodOn(periods, date, clock())
-        val canContinue = date >= clock().minus(13, DAY) && periods.none { it.start > date }
-        mutableState.update {
-            it.copy(pick = period?.let { saved -> RangePick(saved.start, saved.id) } ?: RangePick(date, canContinue = canContinue), error = null)
+    /** Calendar edit mode on or off; each visit has its own undo history. */
+    fun setEditing(on: Boolean) {
+        undo.clear()
+        mutableState.update { it.copy(editing = on, endPick = null, notice = null, yearView = if (on) false else it.yearView) }
+    }
+
+    /** Edit mode: a tap marks or unmarks [date] (see [PeriodEdit.toggle]). */
+    fun toggleDay(date: LocalDate): Job = edit { periods, today -> PeriodEdit.toggle(periods, date, today) }
+
+    /** Hold and drag: every day from [first] to [last] becomes a period day; a single day follows the marking rules. */
+    fun markRange(first: LocalDate, last: LocalDate): Job = edit { periods, today ->
+        if (first == last) PeriodEdit.dayOn(periods, first, today) else PeriodEdit.markRange(periods, first, last, today)
+    }
+
+    /** Takes back the last period edit of this visit. */
+    fun undoEdit(): Job = mutate {
+        val undone = undo.undo()
+        mutableState.update { it.copy(notice = if (undone) notice(null) else null) }
+    }
+
+    /** After "Is your period over?": the tapped day is the last day of that period. */
+    fun pickEnd(date: LocalDate): Job {
+        val id = mutableState.value.endPick ?: return Job().apply { complete() }
+        return edit { periods, today ->
+            val period = periods.find { it.id == id }
+            if (period == null || date < period.start || date > today) PeriodEditResult(periods, PeriodChange.UNCHANGED, emptyList())
+            else {
+                val next = periods.map { if (it.id == id) it.copy(end = date) else it }
+                mutableState.update { it.copy(endPick = null) }
+                PeriodEditResult(next, PeriodChange.SHORTENED, listOf(PeriodStep(periods, next)))
+            }
         }
     }
 
-    /** A tap while picking: the first day (when none yet) or the last day, which saves. */
-    fun pickDay(date: LocalDate): Job {
-        val pick = mutableState.value.pick
-        if (pick == null || date > clock()) return Job().apply { complete() }
-        val start = pick.start ?: return longPressDay(date)
-        return mutate {
-            if (pick.periodId != null) {
-                val period = requireNotNull(repository.snapshot().periods.find { it.id == pick.periodId })
-                repository.updatePeriod(period.copy(end = date)).getOrThrow()
-            } else repository.addPeriod(minOf(start, date), maxOf(start, date)).getOrThrow()
-            mutableState.update { it.copy(pick = null) }
-        }
-    }
-
-    /** Only the picked day, or (for a recent start) a period that is still going on. */
-    fun pickSingle(ongoing: Boolean): Job {
-        val pick = mutableState.value.pick
-        val start = pick?.start ?: return Job().apply { complete() }
-        if (ongoing && !pick.canContinue) return Job().apply { complete() }
-        return mutate {
-            repository.addPeriod(start, if (ongoing) null else start).getOrThrow()
-            mutableState.update { it.copy(pick = null) }
-        }
-    }
-
-    fun cancelPick() { mutableState.update { it.copy(pick = null, error = null) } }
+    fun cancelEndPick() { mutableState.update { it.copy(endPick = null, error = null) } }
 
     /** Yes picks the last day (or the first one); no is remembered for this period. */
     fun answer(question: HomeQuestion, yes: Boolean): Job = viewModelScope.launch {
         val id = mutableState.value.questionPeriodId ?: return@launch
         if (yes) {
             val period = repository.snapshot().periods.find { it.id == id }
+            // Over: tap its last day. Started: mark the days in edit mode.
+            if (question == HomeQuestion.PERIOD_STARTED) setEditing(true)
             mutableState.update {
-                it.copy(question = null, pick = if (question == HomeQuestion.PERIOD_OVER && period != null)
-                    RangePick(period.start, period.id) else RangePick(null))
+                it.copy(question = null, endPick = if (question == HomeQuestion.PERIOD_OVER) period?.id else null)
             }
         } else {
             // Kept here too, so a refresh that read the settings before the write cannot bring the question back.
@@ -151,15 +152,11 @@ class TodayViewModel(
         return refresh()
     }
 
-    fun startPeriodToday(): Job = mutate {
-        val today = clock()
-        // Ended today or yesterday and bleeding again: that period goes on, instead of a second one right next to it.
-        val recent = repository.snapshot().periods
-            .filter { period -> period.start <= today && period.end?.let { it >= today.minus(1, DAY) } == true }.maxByOrNull { it.start }
-        val period = recent?.let { repository.updatePeriod(it.copy(end = null)).getOrThrow() }
-            ?: repository.addPeriod(today, null).getOrThrow()
-        mutableState.update { it.copy(startedPeriodId = period.id, endSaved = null) }
-    }
+    /** "Period started": today is a period day that goes on (a period that ended today or yesterday goes on again). */
+    fun startPeriodToday(): Job = edit(after = {
+        val ongoing = repository.snapshot().periods.lastOrNull { it.end == null && it.start <= clock() }
+        mutableState.update { it.copy(startedPeriodId = ongoing?.id, endSaved = null) }
+    }) { periods, today -> PeriodEdit.startToday(periods, today) }
 
     fun confirmEnd(date: LocalDate): Job = mutate {
         val ongoing = requireNotNull(repository.snapshot().periods.lastOrNull { it.end == null && it.start <= clock() })
@@ -182,6 +179,17 @@ class TodayViewModel(
 
     fun dismissError() { mutableState.update { it.copy(error = null) } }
 
+    /** Saves a period edit with undo and shows what it did. */
+    private fun edit(after: suspend () -> Unit = {}, change: (List<Period>, LocalDate) -> PeriodEditResult): Job = mutate {
+        val result = change(repository.snapshot().periods, clock())
+        if (undo.save(result)) {
+            after()
+            mutableState.update { it.copy(notice = notice(result.change)) }
+        }
+    }
+
+    private fun notice(change: PeriodChange?) = EditNotice((mutableState.value.notice?.serial ?: 0) + 1, change, undo.canUndo)
+
     private fun mutate(action: suspend () -> Unit): Job = viewModelScope.launch {
         if (mutableState.value.writing) return@launch
         mutableState.update { it.copy(writing = true, error = null) }
@@ -202,7 +210,8 @@ class TodayViewModel(
             todayState(data, clock(), previous.month, situation?.invoke() ?: data.situation, device.askedEndFor,
                 device.askedStartAfter).copy(writing = previous.writing,
                 error = previous.error, endSaved = previous.endSaved, startedPeriodId = previous.startedPeriodId, ring = previous.ring,
-                todayJump = previous.todayJump, endSavedShown = previous.endSavedShown, pick = previous.pick,
+                todayJump = previous.todayJump, endSavedShown = previous.endSavedShown, editing = previous.editing,
+                endPick = previous.endPick, notice = previous.notice,
                 cardFolded = previous.cardFolded, showTips = previous.showTips, yearView = previous.yearView,
                 jumpMonth = previous.jumpMonth).let { next ->
                     val asked = next.question?.let { it to next.questionPeriodId }

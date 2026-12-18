@@ -1,0 +1,7 @@
+• Regl kaydı daha kolay: takvimde bir güne basılı tut ve regl günlerinin üzerinde sürükle.
+• "Regli düzenle": her dokunuş bir günü işaretler veya kaldırır; Geri al ile.
+• Günlükte tek bir anahtar var: "Bu gün regl".
+• "Reglim başladı", regl bitişi ve "Regli düzenle" artık ekranın altında.
+• Daha küçük Bugün kartı, daha çok takvim.
+• Günlüğü yukarıdan aşağı kaydırarak kapat.
+• Tahminler artık daha ileriye uzanıyor.

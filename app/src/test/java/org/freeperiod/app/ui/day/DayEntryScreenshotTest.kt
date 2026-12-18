@@ -79,6 +79,23 @@ class DayEntryScreenshotTest {
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/day/medication_enLight.png")
     }
 
+    // The end question after a new period entered for an older day (2026-12-18).
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun periodEnd_deLight() = captureEndSheet("periodEnd_deLight", false)
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-night-xxhdpi")
+    fun periodEnd_deDark() = captureEndSheet("periodEnd_deDark", true)
+
+    private fun captureEndSheet(name: String, dark: Boolean) {
+        Locale.setDefault(Locale.GERMANY)
+        val today = clock()
+        compose.setContent { FreePeriodTheme(darkTheme = dark) { Surface {
+            PeriodEndSheet(today.minus(20, DAY), today, ongoing = true, onDismiss = {}, onEnd = {})
+        } } }
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(Res.string.period_still_ongoing)).assertExists()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/day/$name.png")
+    }
+
     @Test fun filled_enLight() = capture("filled_enLight", Locale.US)
     @Test fun menopause_enLight() = capture("menopause_enLight", Locale.US, menopause = true)
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")

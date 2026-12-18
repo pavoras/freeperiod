@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.*
 import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.LocalDate
@@ -102,12 +104,45 @@ class DayEntryViewModelTest : DatabaseTest() {
         assertTrue(repository.snapshot().periods.isEmpty())
     }
 
-    @Test fun overlapShowsError() = runTest {
+    @Test fun periodSwitchOnADayOfAnOngoingPeriodChangesNothing() = runTest {
         repository.addPeriod(today.minus(5, DAY), null).getOrThrow()
         val vm = viewModel()
-        vm.startPeriod().join()
-        assertEquals(DayEntryError.OVERLAP, vm.state.value.error)
+        vm.refresh().join()
+        assertTrue(vm.state.value.periodDay)
+        vm.setPeriodDay(true).join()
+        assertNull(vm.state.value.error)
         assertEquals(1, repository.snapshot().periods.size)
+    }
+
+    @Test fun periodSwitchFillsInAndUndoesInTwoSteps() = runTest {
+        val first = repository.addPeriod(today.minus(8, DAY), today.minus(7, DAY)).getOrThrow()
+        val date = today.minus(4, DAY)
+        val vm = viewModel(date)
+        vm.setPeriodDay(true).join()
+        assertEquals(listOf(first.copy(end = date)), repository.snapshot().periods)
+        assertTrue(vm.state.value.periodDay)
+        assertEquals(DayEntryEvent.PeriodChanged(PeriodChange.FILLED, true), vm.events.first())
+        vm.undoPeriod().join()
+        assertEquals(listOf(first.start to first.end, date to date), repository.snapshot().periods.map { it.start to it.end })
+        assertTrue(vm.state.value.periodDay)
+        vm.undoPeriod().join()
+        assertEquals(listOf(first), repository.snapshot().periods)
+        assertFalse(vm.state.value.periodDay)
+    }
+
+    @Test fun periodSwitchOffOnAMiddleDayEndsThePeriodTheDayBefore() = runTest {
+        repository.addPeriod(today.minus(10, DAY), today.minus(5, DAY)).getOrThrow()
+        val vm = viewModel(today.minus(8, DAY))
+        vm.setPeriodDay(false).join()
+        assertEquals(today.minus(9, DAY), repository.snapshot().periods.single().end)
+        assertEquals(DayEntryEvent.PeriodChanged(PeriodChange.SHORTENED, true), vm.events.first())
+    }
+
+    @Test fun recentNewPeriodGoesOnWithoutAskingItsEnd() = runTest {
+        val vm = viewModel(today.minus(2, DAY))
+        vm.setPeriodDay(true).join()
+        assertNull(repository.snapshot().periods.single().end)
+        assertEquals(DayEntryEvent.PeriodChanged(PeriodChange.NEW, true), vm.events.first())
     }
 
     @Test fun futureDayNotEditable() = runTest {
@@ -115,7 +150,7 @@ class DayEntryViewModelTest : DatabaseTest() {
         vm.refresh().join()
         assertTrue(vm.state.value.readOnly)
         vm.setMood(Mood.BAD).join()
-        vm.startPeriod().join()
+        vm.setPeriodDay(true).join()
         vm.addTag("Travel").join()
         assertTrue(repository.snapshot().dayLogs.isEmpty())
         assertTrue(repository.snapshot().periods.isEmpty())
@@ -134,12 +169,31 @@ class DayEntryViewModelTest : DatabaseTest() {
             symptoms = setOf(Symptom.HEADACHE, Symptom.CRAMPS), note = "AB"), repository.snapshot().dayLogs.single())
     }
 
-    @Test fun historicalPeriodIsCreatedWithExplicitEnd() = runTest {
+    @Test fun olderNewPeriodGoesOnAndAsksForItsEnd() = runTest {
+        val date = today.minus(30, DAY)
+        val vm = viewModel(date)
+        vm.setPeriodDay(true).join()
+        assertNull(repository.snapshot().periods.single().end)
+        assertEquals(listOf(DayEntryEvent.PeriodChanged(PeriodChange.NEW, true), DayEntryEvent.AskPeriodEnd(date, today)),
+            vm.events.take(2).toList())
+        vm.setPeriodEnd(date.plus(4, DAY)).join()
+        assertNull(vm.state.value.error)
+        assertEquals(date.plus(4, DAY), repository.snapshot().periods.single().end)
+        // Undo takes back the end first, then the period.
+        vm.undoPeriod().join()
+        assertNull(repository.snapshot().periods.single().end)
+        vm.undoPeriod().join()
+        assertTrue(repository.snapshot().periods.isEmpty())
+    }
+
+    @Test fun olderNewPeriodBeforeALaterOneIsOnlyThatDayAndAsksUpToIt() = runTest {
         repository.addPeriod(today.minus(2, DAY), null).getOrThrow()
         val date = today.minus(30, DAY)
         val vm = viewModel(date)
-        vm.startPeriod(date.plus(4, DAY)).join()
-        assertNull(vm.state.value.error)
+        vm.setPeriodDay(true).join()
+        assertEquals(date, repository.snapshot().periods.first().end)
+        assertEquals(DayEntryEvent.AskPeriodEnd(date, today.minus(3, DAY)), vm.events.take(2).toList().last())
+        vm.setPeriodEnd(date.plus(4, DAY)).join()
         assertEquals(date.plus(4, DAY), repository.snapshot().periods.first().end)
     }
 
@@ -154,13 +208,14 @@ class DayEntryViewModelTest : DatabaseTest() {
         assertEquals(setOf(tag.id), repository.snapshot().dayLogs.single().tagIds)
     }
 
-    @Test fun endToggleAndClearingEndValidateOverlap() = runTest {
-        val first = repository.addPeriod(today.minus(30, DAY), today.minus(26, DAY)).getOrThrow()
-        repository.addPeriod(today.minus(2, DAY), null).getOrThrow()
-        val vm = viewModel(first.end!!)
-        vm.setPeriodEnd(false).join()
+    @Test fun anEndAfterTheNextPeriodIsRejected() = runTest {
+        repository.addPeriod(today.minus(30, DAY), today.minus(30, DAY)).getOrThrow()
+        val next = repository.addPeriod(today.minus(26, DAY), today.minus(24, DAY)).getOrThrow()
+        val vm = viewModel(today.minus(30, DAY))
+        vm.setPeriodEnd(today.minus(25, DAY)).join()
         assertEquals(DayEntryError.OVERLAP, vm.state.value.error)
-        assertEquals(first, repository.snapshot().periods.first())
+        assertEquals(today.minus(30, DAY), repository.snapshot().periods.first().end)
+        assertEquals(next, repository.snapshot().periods.last())
     }
 
     @Test fun readOnlyRecomputesOnResume() = runTest {

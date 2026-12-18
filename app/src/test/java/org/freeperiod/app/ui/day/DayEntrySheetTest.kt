@@ -117,6 +117,32 @@ class DayEntrySheetTest {
         assertEquals(FlowLevel.NONE, selected)
     }
 
+    @Test fun oneSwitchMarksAndUnmarksThePeriodDay() {
+        val values = mutableListOf<Boolean>()
+        val state = mutableStateOf(DayEntryUiState(today, today, loading = false))
+        compose.setContent { FreePeriodTheme {
+            DayEntrySheet(state.value, DayEntryActions(periodDay = { values += it; state.value = state.value.copy(periodDay = it) }), {}, {})
+        } }
+        compose.waitForIdle()
+        val switch = compose.onNode(hasText("Period on this day") and isToggleable())
+        switch.assertIsOff()
+        // The old pair of switches is gone.
+        compose.onNodeWithText("Period started on this day").assertDoesNotExist()
+        compose.onNodeWithText("Period ended on this day").assertDoesNotExist()
+        switch.performClick()
+        switch.assertIsOn()
+        switch.performClick()
+        assertEquals(listOf(true, false), values)
+    }
+
+    @Test fun periodSwitchIsDisabledOnAFutureDay() {
+        compose.setContent { FreePeriodTheme {
+            DayEntrySheet(DayEntryUiState(today.plus(1, DAY), today, loading = false), DayEntryActions(), {}, {})
+        } }
+        compose.waitForIdle()
+        compose.onNode(hasText("Period on this day") and isToggleable()).assertIsNotEnabled()
+    }
+
     @Test fun periodDayHasNoPreselectedBleeding() {
         compose.setContent { FreePeriodTheme {
             DayEntrySheet(DayEntryUiState(today, today, loading = false, periodDay = true), DayEntryActions(), {}, {})

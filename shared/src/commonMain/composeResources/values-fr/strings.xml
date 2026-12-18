@@ -88,8 +88,6 @@
     <string name="day_saved_automatically">Enregistrement automatique</string>
     <string name="day_read_only">Tu peux consulter les jours à venir. Note tes entrées le jour venu.</string>
     <string name="day_period_heading">Règles</string>
-    <string name="period_start_day">Début des règles ce jour-là</string>
-    <string name="period_end_day">Fin des règles ce jour-là</string>
     <string name="period_end_date">Quand tes règles se sont-elles terminées\u00A0?</string>
     <string name="period_still_ongoing">Toujours en cours</string>
     <string name="day_overlap">Ces dates chevauchent d’autres règles.</string>
@@ -320,8 +318,6 @@
     <string name="today_last_period_end">Dernières règles notées terminées le %1$s</string>
     <string name="today_perimenopause">Les cycles peuvent varier davantage dans cette phase.</string>
     <string name="today_irregular_method">Les cycles peuvent être irréguliers avec cette méthode.</string>
-    <string name="timeline_start">Début</string>
-    <string name="timeline_likely">Probable</string>
     <string name="timeline_scheduled_break">Pause prévue</string>
     <string name="timeline_cycle_from">Cycle depuis le %1$s.</string>
     <string name="timeline_pack_from">Plaquette depuis le %1$s.</string>
@@ -748,12 +744,7 @@
         <item quantity="many">Noté %1$d jours sur %2$d</item>
         <item quantity="other">Noté %1$d jours sur %2$d</item>
     </plurals>
-    <string name="pick_period_start">Saisir des règles à partir de ce jour</string>
-    <string name="pick_first_day">Touche le premier jour de tes règles.</string>
-    <string name="pick_last_day">Premier jour : %1$s. Touche maintenant le dernier jour.</string>
     <string name="pick_end_day">Touche le dernier jour de ces règles.</string>
-    <string name="pick_only_this_day">Seulement ce jour</string>
-    <string name="pick_still_going">Toujours en cours</string>
     <string name="question_period_over">Tes règles sont-elles finies ?</string>
     <string name="question_period_started">Tes règles ont-elles commencé ?</string>
     <string name="question_pick_end">Oui, choisir le dernier jour</string>
@@ -771,7 +762,7 @@
     <string name="next_year">Année suivante</string>
     <string name="tips_title">Bon à savoir</string>
     <string name="tips_swipe">Fais glisser le calendrier sur le côté pour voir ton cycle en anneau.</string>
-    <string name="tips_long_press">Appuie longuement sur un jour du calendrier pour saisir des règles passées, puis touche leur dernier jour.</string>
+    <string name="tips_long_press">Appuie longuement sur un jour du calendrier et fais glisser sur les jours des règles. Ou touche « Modifier les règles » en bas : chaque toucher marque ou retire alors un jour.</string>
     <string name="tips_fold">La flèche en bas de la carte la replie, le calendrier a alors plus de place.</string>
     <string name="tips_tabs">L’historique montre tes cycles et toutes les saisies. Les paramètres contiennent les rappels, la sauvegarde et l’import.</string>
     <string name="tips_retap">Touche à nouveau un onglet pour revenir à son début : aujourd’hui, ou tout en haut.</string>
@@ -790,5 +781,17 @@
     <string name="locked_message">Déverrouille pour ouvrir Free&#8288;Period.</string>
     <string name="unlock">Déverrouiller</string>
     <string name="lock_auth_error">Le déverrouillage a été annulé ou n’a pas pu aboutir. Réessaie quand tu le souhaites.</string>
+    <string name="edit_period_days">Modifier les jours de règles</string>
+    <string name="edit_hint">Touche des jours pour marquer ou retirer tes règles.</string>
+    <string name="edit_done">Terminé</string>
+    <string name="mark_period_day">Marquer comme jour de règles</string>
+    <string name="unmark_period_day">Retirer le jour de règles</string>
+    <string name="edit_marked">Jours de règles enregistrés.</string>
+    <string name="edit_filled">Jours intermédiaires complétés.</string>
+    <string name="edit_unmarked">Jour de règles retiré.</string>
+    <string name="edit_undone">Annulé.</string>
+    <string name="period_on_day">Règles ce jour-là</string>
+    <string name="period_end_set">Fin des règles enregistrée.</string>
+    <string name="edit_periods">Modifier les règles</string>
     <string name="reminder_general">Tu as un rappel dans Free&#8288;Period.</string>
 </resources>

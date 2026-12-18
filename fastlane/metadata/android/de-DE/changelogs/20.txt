@@ -1,0 +1,7 @@
+• Perioden einfacher eintragen: Tag im Kalender halten und über die Periodentage ziehen.
+• „Perioden bearbeiten“: Jedes Tippen markiert oder entfernt einen Tag, mit Rückgängig.
+• Tagebuch mit einem Schalter: „Periode an diesem Tag“.
+• „Periode begonnen“, „Periode beendet“ und „Perioden bearbeiten“ sind jetzt unten.
+• Kleinere Heute-Karte, mehr Kalender.
+• Tagebuch schließen: von oben nach unten wischen.
+• Schätzungen reichen weiter voraus.

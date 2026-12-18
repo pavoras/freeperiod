@@ -18,6 +18,10 @@ enum class DayEntryError { OVERLAP, END_BEFORE_START, START_IN_FUTURE, END_IN_FU
 sealed interface DayEntryEvent {
     data class Cleared(val previous: DayLog) : DayEntryEvent
     data object SuggestPeriodStart : DayEntryEvent
+    /** A period day was marked or unmarked ([change] null: a change was undone). */
+    data class PeriodChanged(val change: PeriodChange?, val canUndo: Boolean) : DayEntryEvent
+    /** A new period that started at least the usual length ago: ask for its end, from [start] to [latest] (today or before a later period). */
+    data class AskPeriodEnd(val start: LocalDate, val latest: LocalDate) : DayEntryEvent
 }
 
 data class DayEntryUiState(
@@ -25,9 +29,6 @@ data class DayEntryUiState(
     val today: LocalDate,
     val log: DayLog = DayLog(date),
     val tags: List<Tag> = emptyList(),
-    val periodStart: Boolean = false,
-    val periodEnd: Boolean = false,
-    val canEndPeriod: Boolean = false,
     val loading: Boolean = true,
     val error: DayEntryError? = null,
     val situation: Situation = Situation(),
@@ -47,8 +48,7 @@ fun dayEntryState(data: BackupData, date: LocalDate, today: LocalDate): DayEntry
     val near = (-7L..7L).map { date.plus(it, DAY) }
     return DayEntryUiState(
         date, today, log = data.dayLogs.find { it.date == date } ?: DayLog(date), tags = data.tags,
-        periodStart = data.periods.any { it.start == date }, periodEnd = data.periods.any { it.end == date },
-        canEndPeriod = data.periods.any { it.start <= date }, loading = false,
+        loading = false,
         situation = data.situation, customCategories = data.customCategories, overrides = data.overrides,
         periodDay = PeriodRules.periodOn(started, date, today) != null,
         entryDays = data.dayLogs.filter { !it.isEmpty() && it.date in near }.map { it.date }.toSet(),
