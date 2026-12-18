@@ -762,7 +762,7 @@
     <string name="next_year">Année suivante</string>
     <string name="tips_title">Bon à savoir</string>
     <string name="tips_swipe">Fais glisser le calendrier sur le côté pour voir ton cycle en anneau.</string>
-    <string name="tips_long_press">Appuie longuement sur un jour du calendrier et fais glisser sur les jours des règles. Le crayon active la modification rapide : chaque toucher marque ou retire un jour.</string>
+    <string name="tips_long_press">Appuie longuement sur un jour du calendrier et fais glisser sur les jours des règles. Ou touche « Modifier les règles » en bas : chaque toucher marque ou retire alors un jour.</string>
     <string name="tips_fold">La flèche en bas de la carte la replie, le calendrier a alors plus de place.</string>
     <string name="tips_tabs">L’historique montre tes cycles et toutes les saisies. Les paramètres contiennent les rappels, la sauvegarde et l’import.</string>
     <string name="tips_retap">Touche à nouveau un onglet pour revenir à son début : aujourd’hui, ou tout en haut.</string>

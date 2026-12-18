@@ -3,7 +3,7 @@ Siklus kamu, ruang kamu – hanya di ponsel kamu.
 FreePeriod menggabungkan kalender haid dan catatan harian. Aplikasi ini tidak punya izin internet, jadi aplikasi ini sendiri tidak bisa mengirim apa pun ke internet – siapa pun bisa memeriksanya di kode sumber terbuka. Gratis, tanpa iklan, langganan atau akun.
 
 • Catat haid dengan sekali ketuk dan lihat hari siklus kamu sekilas – sebagai kalender atau lingkaran siklus.
-• Perkiraan kalender untuk dua haid berikutnya, berdasarkan catatan kamu sendiri.
+• Perkiraan kalender untuk haid-haid berikutnya, berdasarkan catatan kamu sendiri, sejauh perkiraannya masih cukup mungkin.
 • Opsional: hari dengan peluang hamil lebih tinggi, ditampilkan sebagai perkiraan kalender saja.
 • Catatan harian: suasana hati, darah haid, nyeri, gejala, keputihan, tag dan catatan. Aktifkan juga nafsu makan, gairah seks, catatan obat ("catat apa yang kamu konsumsi") atau catatan nyeri. Ganti nama, atur urutan atau sembunyikan apa pun, lalu tambahkan kategori dan ikon buatan kamu.
 • Riwayat dengan rata-rata, gejala yang dicatat dan grafik selama seminggu, sebulan, 3 bulan atau setahun.

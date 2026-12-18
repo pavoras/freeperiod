@@ -716,7 +716,7 @@
     <string name="next_year">Tahun berikutnya</string>
     <string name="tips_title">Perlu diketahui</string>
     <string name="tips_swipe">Geser kalender ke samping untuk melihat siklusmu sebagai lingkaran.</string>
-    <string name="tips_long_press">Tekan lama satu hari di kalender lalu geser ke hari-hari haid. Pensil mengaktifkan edit cepat: setiap ketukan menandai atau menghapus satu hari.</string>
+    <string name="tips_long_press">Tekan lama satu hari di kalender lalu geser ke hari-hari haid. Atau ketuk “Edit haid” di bawah: setiap ketukan lalu menandai atau menghapus satu hari.</string>
     <string name="tips_fold">Panah di bawah kartu melipatnya, jadi kalender punya lebih banyak ruang.</string>
     <string name="tips_tabs">Riwayat menampilkan siklus dan semua catatanmu. Setelan berisi pengingat, cadangan, dan impor.</string>
     <string name="tips_retap">Ketuk tab sekali lagi untuk kembali ke awal: hari ini, atau paling atas.</string>

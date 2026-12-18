@@ -737,7 +737,7 @@
     <string name="next_year">Sonraki yıl</string>
     <string name="tips_title">Bilmekte fayda var</string>
     <string name="tips_swipe">Döngünü halka olarak görmek için takvimi yana kaydır.</string>
-    <string name="tips_long_press">Takvimde bir güne basılı tut ve bir reglin günleri üzerinde sürükle. Kalem hızlı düzenlemeyi açar: her dokunuş bir günü işaretler veya kaldırır.</string>
+    <string name="tips_long_press">Takvimde bir güne basılı tut ve bir reglin günleri üzerinde sürükle. Ya da alttaki “Regli düzenle”ye dokun: o zaman her dokunuş bir günü işaretler veya kaldırır.</string>
     <string name="tips_fold">Kartın altındaki ok kartı katlar, böylece takvime daha çok yer kalır.</string>
     <string name="tips_tabs">Geçmiş, döngülerini ve tüm kayıtlarını gösterir. Ayarlar’da hatırlatıcılar, yedekleme ve içe aktarma var.</string>
     <string name="tips_retap">Başlangıca dönmek için bir sekmeye tekrar dokun: bugüne ya da listenin en üstüne.</string>

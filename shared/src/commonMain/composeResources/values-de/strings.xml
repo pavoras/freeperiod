@@ -740,7 +740,7 @@
     <string name="next_year">Nächstes Jahr</string>
     <string name="tips_title">Gut zu wissen</string>
     <string name="tips_swipe">Wische den Kalender zur Seite, dann siehst du deinen Zyklus als Kreis.</string>
-    <string name="tips_long_press">Halte einen Tag im Kalender gedrückt und ziehe über die Tage einer Periode. Mit dem Stift bearbeitest du schnell: Jedes Tippen markiert einen Tag oder entfernt ihn.</string>
+    <string name="tips_long_press">Halte einen Tag im Kalender gedrückt und ziehe über die Tage einer Periode. Oder tippe unten auf „Perioden bearbeiten“: Dann markiert oder entfernt jedes Tippen einen Tag.</string>
     <string name="tips_fold">Mit dem Pfeil unten an der Karte klappst du sie weg, dann hat der Kalender mehr Platz.</string>
     <string name="tips_tabs">Im Verlauf findest du deine Zyklen und alle Einträge, in den Einstellungen Erinnerungen, Backup und Import.</string>
     <string name="tips_retap">Tippe nochmal auf einen Tab, um zu seinem Anfang zu springen: zu heute oder ganz nach oben.</string>

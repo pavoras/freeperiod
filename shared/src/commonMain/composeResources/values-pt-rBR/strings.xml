@@ -766,7 +766,7 @@
     <string name="next_year">Próximo ano</string>
     <string name="tips_title">Bom saber</string>
     <string name="tips_swipe">Deslize o calendário para o lado para ver seu ciclo como um anel.</string>
-    <string name="tips_long_press">Toque e segure um dia no calendário e arraste pelos dias de uma menstruação. O lápis ativa a edição rápida: cada toque marca ou desmarca um dia.</string>
+    <string name="tips_long_press">Toque e segure um dia no calendário e arraste pelos dias de uma menstruação. Ou toque em “Editar menstruações” embaixo: assim cada toque marca ou desmarca um dia.</string>
     <string name="tips_fold">A seta embaixo do cartão o recolhe, assim o calendário ganha mais espaço.</string>
     <string name="tips_tabs">O Histórico mostra seus ciclos e todos os registros. Em Configurações ficam lembretes, backup e importação.</string>
     <string name="tips_retap">Toque de novo em uma aba para voltar ao início: hoje, ou o topo da lista.</string>

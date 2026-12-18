@@ -3,7 +3,7 @@ Tu ciclo, tu espacio, solo en tu teléfono.
 FreePeriod combina un calendario del periodo y un diario. No tiene permiso de internet, así que la propia app no puede enviar nada a internet. Cualquiera puede comprobarlo en su código abierto. Gratis, sin anuncios, suscripción ni cuenta.
 
 • Registra tu periodo con un toque y consulta tu día del ciclo de un vistazo, en un calendario o un anillo del ciclo.
-• Estimaciones del calendario para tus próximos dos periodos, basadas en tus propios registros.
+• Estimaciones del calendario para tus próximos periodos, basadas en tus propios registros, hasta donde sigan siendo lo bastante probables.
 • Opcional: días con mayor probabilidad de embarazo, mostrados como una simple estimación del calendario.
 • Diario: ánimo, sangrado, dolor, síntomas, flujo vaginal, etiquetas y notas. Activa también el apetito, el deseo sexual, un registro de medicamentos («anota lo que tomas») o un diario del dolor. Cambia nombres, ordena u oculta lo que quieras y agrega tus propias categorías e iconos.
 • Historial con promedios, síntomas registrados y gráficos de una semana, un mes, 3 meses o un año.
