@@ -1,0 +1,7 @@
+• Easier period entry: hold a day in the calendar and drag over your period days.
+• "Edit periods": each tap marks or removes a day, with Undo.
+• The diary has one switch, "Period on this day".
+• "Period started", "Period ended" and "Edit periods" are now at the bottom.
+• Smaller Today card, so you see more of the calendar.
+• Close the diary by swiping down from the top.
+• Estimates now reach further ahead.

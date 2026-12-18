@@ -1,0 +1,7 @@
+• Registrar a menstruação ficou mais fácil: toque e segure um dia e arraste pelos dias da menstruação.
+• "Editar menstruações": cada toque marca ou desmarca um dia, com Desfazer.
+• O diário tem um só botão: "Menstruação neste dia".
+• "Menstruação iniciada", o fim da menstruação e "Editar menstruações" agora ficam embaixo.
+• Cartão de Hoje menor: mais calendário.
+• Feche o diário deslizando para baixo a partir do topo.
+• As estimativas vão mais longe.
