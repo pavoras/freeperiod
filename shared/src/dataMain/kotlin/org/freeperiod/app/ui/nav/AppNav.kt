@@ -3,6 +3,7 @@ package org.freeperiod.app.ui.nav
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import org.freeperiod.app.ui.history.HistoryViewModel
 import org.freeperiod.app.ui.day.DayEntryActions
 import org.freeperiod.app.ui.day.DayEntrySheet
 import org.freeperiod.app.ui.day.DayEntrySheetFrame
+import org.freeperiod.app.ui.day.SHEET_CLOSE_MILLIS
 import org.freeperiod.app.ui.day.DayEntryViewModel
 import org.freeperiod.app.ui.onboarding.*
 import org.freeperiod.app.dateFromEpochDay
@@ -82,7 +84,13 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
             }
         }) { padding ->
             NavHost(navigation, startDestination = if (onboardingDone) "today" else "onboarding",
-                modifier = Modifier.padding(padding)) {
+                modifier = Modifier.padding(padding),
+                // Back from a day entry: the page is there at once below the fading entry page, so the closing
+                // sheet slides over it and it takes taps as soon as the sheet is gone.
+                popEnterTransition = {
+                    if (initialState.destination.route?.startsWith("day/") == true) EnterTransition.None
+                    else fadeIn(tween(700))
+                }) {
                 composable("onboarding") {
                     val model: OnboardingViewModel = viewModel(factory = viewModelFactory {
                         initializer { OnboardingViewModel(container.repository, container.settings, container.clock, createSavedStateHandle()) }
@@ -138,7 +146,8 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                 }
                 composable("settings") { SettingsRoute(container, dayEntryOnly = false, home = settingsHome) {} }
                 composable("settings/day-entry") { SettingsRoute(container, dayEntryOnly = true, home = 0) { navigation.popBackStack() } }
-                composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType })) { day ->
+                composable("day/{epochDay}", arguments = listOf(navArgument("epochDay") { type = NavType.LongType }),
+                    popExitTransition = { fadeOut(tween(SHEET_CLOSE_MILLIS)) }) { day ->
                     // One sheet stays open; the arrows slide the next or previous day in from the side they point to.
                     var shown by rememberSaveable { mutableLongStateOf(requireNotNull(day.arguments).read { getLong("epochDay") }) }
                     val dismissals = remember { mutableMapOf<Long, () -> Unit>() }

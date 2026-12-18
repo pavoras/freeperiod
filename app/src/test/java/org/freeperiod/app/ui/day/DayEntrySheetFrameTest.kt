@@ -3,6 +3,7 @@ package org.freeperiod.app.ui.day
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -29,7 +30,11 @@ class DayEntrySheetFrameTest {
     private fun showSheet() {
         compose.setContent { FreePeriodTheme {
             DayEntrySheetFrame({ dismissed++ }) {
-                LazyColumn(Modifier.testTag("entry")) { items(80) { Text("Row $it", Modifier.testTag("row$it")) } }
+                val close = LocalSheetClose.current
+                LazyColumn(Modifier.testTag("entry")) {
+                    item { TextButton(onClick = { close?.invoke() }, Modifier.testTag("close")) { Text("X") } }
+                    items(80) { Text("Row $it", Modifier.testTag("row$it")) }
+                }
             }
         } }
         compose.waitForIdle()
@@ -67,6 +72,38 @@ class DayEntrySheetFrameTest {
         assertTrue("entry starts in the upper quarter", top + 20f < screen * 0.25f)
         dragDownFrom(top + 20f)
         assertEquals(1, dismissed)
+        assertSheetGone()
+    }
+
+    /** The sheet (with its scrim and dialog window) is gone right after its slide, so the page below takes taps. */
+    private fun assertSheetGone() {
+        compose.onNodeWithTag("entry").assertDoesNotExist()
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test fun closeSlidesOutInOneGoAndDismissesAtOnce() {
+        compose.mainClock.autoAdvance = true
+        showSheet()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("close").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        // The page change starts with the slide, not after it.
+        assertEquals(1, dismissed)
+        compose.onNodeWithTag("entry").assertExists()
+        compose.mainClock.advanceTimeBy(SHEET_CLOSE_MILLIS + 50L)
+        compose.waitForIdle()
+        assertSheetGone()
+        compose.onNodeWithTag("close").assertDoesNotExist()
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun backClosesLikeTheX() {
+        showSheet()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.mainClock.advanceTimeBy(SHEET_CLOSE_MILLIS + 50L)
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+        assertSheetGone()
     }
 
     @Test fun scrollingInsideStillWorks() {

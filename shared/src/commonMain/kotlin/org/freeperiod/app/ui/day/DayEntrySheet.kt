@@ -12,6 +12,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
+import org.freeperiod.shared.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.graphics.graphicsLayer
@@ -170,7 +173,7 @@ fun DayEntrySheet(
                         IconButton(onClick = { onDateChange(state.date.plus(1, DAY)) }, enabled = state.date < state.today) {
                             Icon(painterResource(Res.drawable.ic_fp_next), stringResource(Res.string.next_day))
                         }
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = LocalSheetClose.current ?: onDismiss) {
                             Icon(painterResource(Res.drawable.ic_fp_close), stringResource(Res.string.close))
                         }
                     }
@@ -280,9 +283,13 @@ fun DayEntrySheet(
 }
 
 /**
- * The full-height sheet around a day entry. It closes with the X, or by dragging down from its upper part (the
- * handle and the header, [startsSheetDrag]); a drag that starts lower always scrolls the entry and never closes it,
- * also when the entry is scrolled to the top. Every answer is already saved.
+ * The full-height sheet around a day entry. It closes with the X, the back gesture, or by dragging down from its
+ * upper part (the handle and the header, [startsSheetDrag]); a drag that starts lower always scrolls the entry and
+ * never closes it, also when the entry is scrolled to the top. Every answer is already saved.
+ *
+ * Every way out is one animation of [SHEET_CLOSE_MILLIS]: [onDismiss] runs at its start (the page behind fades
+ * in meanwhile), the scrim fades as the sheet slides, and the sheet leaves at once when it is off screen, so
+ * the screen below takes taps right away.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,13 +298,36 @@ fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val drag = remember { Animatable(0f) }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val dismiss by rememberUpdatedState(onDismiss)
-    ModalBottomSheet(onDismissRequest = onDismiss,
+    var closing by remember { mutableStateOf(false) }
+    var gone by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close: () -> Unit = remember {
+        {
+            if (!closing) {
+                closing = true
+                dismiss()
+                scope.launch {
+                    // Already hidden by the sheet itself: nothing left to slide.
+                    if (sheetState.isVisible) {
+                        val height = (coordinates?.findRootCoordinates()?.size?.height ?: 0).toFloat()
+                        drag.animateTo(max(height, drag.value), tween(SHEET_CLOSE_MILLIS, easing = FastOutLinearInEasing))
+                    }
+                    gone = true
+                }
+            }
+        }
+    }
+    if (gone) return
+    val height = (coordinates?.findRootCoordinates()?.size?.height ?: 0).toFloat()
+    val shown = if (height > 0f) (1f - drag.value / height).coerceIn(0f, 1f) else 1f
+    ModalBottomSheet(onDismissRequest = close,
         modifier = Modifier.fillMaxHeight().graphicsLayer { translationY = drag.value }
             .onGloballyPositioned { coordinates = it }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val coords = coordinates ?: return@awaitEachGesture
+                    if (closing) return@awaitEachGesture
                     val screen = coords.findRootCoordinates().size.height.toFloat()
                     val startY = coords.localToWindow(down.position).y
                     if (!startsSheetDrag(startY, screen)) return@awaitEachGesture
@@ -324,21 +354,28 @@ fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
                     }
                     if (!started) return@awaitEachGesture
                     val velocity = tracker.calculateVelocity().y
-                    val height = size.height.toFloat()
-                    scope.launch {
-                        if (dismissesSheet(drag.value, height, velocity)) {
-                            drag.animateTo(height)
-                            dismiss()
-                        } else drag.animateTo(0f)
-                    }
+                    if (dismissesSheet(drag.value, size.height.toFloat(), velocity)) close()
+                    else scope.launch { drag.animateTo(0f) }
                 }
             },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheetState,
         // Only the own drag above closes the sheet; the inner scroll never pulls it down.
         sheetGesturesEnabled = false,
         containerColor = LocalDaylight.current.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }) { content() }
+        // The scrim fades together with the slide, not after it.
+        scrimColor = BottomSheetDefaults.ScrimColor.let { it.copy(alpha = it.alpha * shown) },
+        dragHandle = { BottomSheetDefaults.DragHandle() }) {
+        // Back slides the sheet out like the X, instead of the sheet's own hide followed by the page change.
+        BackHandler(enabled = !closing) { close() }
+        CompositionLocalProvider(LocalSheetClose provides close) { content() }
+    }
 }
+
+/** Closes the surrounding [DayEntrySheetFrame] with its slide; null outside one. */
+val LocalSheetClose = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** How long a day entry takes to slide out; the page behind it fades in over the same time. */
+const val SHEET_CLOSE_MILLIS = 250
 
 /** A downward drag closes the day entry only when it starts in the upper quarter of the screen. */
 fun startsSheetDrag(startY: Float, screenHeight: Float): Boolean = startY <= screenHeight * SHEET_DRAG_AREA
