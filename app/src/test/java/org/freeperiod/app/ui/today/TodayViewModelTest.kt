@@ -17,6 +17,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.freeperiod.app.data.DatabaseTest
 import org.freeperiod.app.data.SettingsStore
+import org.freeperiod.engine.PeriodChange
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -62,43 +63,65 @@ class TodayViewModelTest : DatabaseTest() {
         assertFalse(again.state.value.ring)
     }
 
-    @Test fun longPressThenTapEntersAPastPeriod() = runTest {
+    @Test fun holdAndDragMarksTheDaysAndUndoTakesThemBack() = runTest {
         val vm = viewModel()
         vm.refresh().join()
-        vm.longPressDay(today.plus(1, DAY)).join()
-        assertNull(vm.state.value.pick)
-        vm.longPressDay(today.minus(20, DAY)).join()
-        assertEquals(RangePick(today.minus(20, DAY)), vm.state.value.pick)
-        vm.pickDay(today.minus(16, DAY)).join()
+        vm.markRange(today.plus(1, DAY), today.plus(2, DAY)).join()
+        assertTrue(repository.snapshot().periods.isEmpty())
+        vm.markRange(today.minus(16, DAY), today.minus(20, DAY)).join()
         val saved = repository.snapshot().periods.single()
         assertEquals(today.minus(20, DAY), saved.start)
         assertEquals(today.minus(16, DAY), saved.end)
-        assertNull(vm.state.value.pick)
+        assertEquals(PeriodChange.NEW, vm.state.value.notice?.change)
+        assertEquals(true, vm.state.value.notice?.canUndo)
+        vm.undoEdit().join()
+        assertTrue(repository.snapshot().periods.isEmpty())
+        assertNull(vm.state.value.notice?.change)
+        assertEquals(false, vm.state.value.notice?.canUndo)
     }
 
-    @Test fun stillGoingOnlyForARecentStartWithNoLaterPeriod() = runTest {
-        repository.addPeriod(today.minus(5, DAY), today.minus(3, DAY)).getOrThrow()
-        val vm = viewModel()
-        vm.refresh().join()
-        vm.longPressDay(today.minus(8, DAY)).join()
-        assertEquals(RangePick(today.minus(8, DAY)), vm.state.value.pick)
-        vm.pickSingle(ongoing = true).join()
-        assertEquals(1, repository.snapshot().periods.size)
-        vm.longPressDay(today.minus(1, DAY)).join()
-        assertEquals(RangePick(today.minus(1, DAY), canContinue = true), vm.state.value.pick)
-        vm.longPressDay(today.minus(20, DAY)).join()
-        assertEquals(false, vm.state.value.pick?.canContinue)
-    }
-
-    @Test fun longPressInsideASavedPeriodPicksItsLastDay() = runTest {
+    @Test fun aSingleHeldDayJoinsThePeriodNextToIt() = runTest {
         repository.addPeriod(today.minus(10, DAY), today.minus(8, DAY)).getOrThrow()
         val vm = viewModel()
         vm.refresh().join()
-        vm.longPressDay(today.minus(9, DAY)).join()
-        val id = repository.snapshot().periods.single().id
-        assertEquals(RangePick(today.minus(10, DAY), id), vm.state.value.pick)
-        vm.pickDay(today.minus(6, DAY)).join()
-        assertEquals(today.minus(6, DAY), repository.snapshot().periods.single().end)
+        vm.markRange(today.minus(7, DAY), today.minus(7, DAY)).join()
+        assertEquals(today.minus(7, DAY), repository.snapshot().periods.single().end)
+        assertEquals(PeriodChange.JOINED, vm.state.value.notice?.change)
+    }
+
+    @Test fun editModeTogglesDaysAndUndoesAFillInTwoSteps() = runTest {
+        repository.addPeriod(today.minus(12, DAY), today.minus(10, DAY)).getOrThrow()
+        val vm = viewModel()
+        vm.refresh().join()
+        vm.setEditing(true)
+        assertTrue(vm.state.value.editing)
+        vm.toggleDay(today.minus(5, DAY)).join()
+        assertEquals(today.minus(5, DAY), repository.snapshot().periods.single().end)
+        assertEquals(PeriodChange.FILLED, vm.state.value.notice?.change)
+        // First Undo: only the filled days go, the tapped day stays.
+        vm.undoEdit().join()
+        assertEquals(listOf(today.minus(12, DAY) to today.minus(10, DAY), today.minus(5, DAY) to today.minus(5, DAY)),
+            repository.snapshot().periods.map { it.start to it.end })
+        vm.undoEdit().join()
+        assertEquals(listOf(today.minus(12, DAY) to today.minus(10, DAY)), repository.snapshot().periods.map { it.start to it.end })
+        assertEquals(false, vm.state.value.notice?.canUndo)
+        // A day in the middle: the period ends the day before.
+        vm.toggleDay(today.minus(11, DAY)).join()
+        assertEquals(today.minus(12, DAY), repository.snapshot().periods.single().end)
+        assertEquals(PeriodChange.SHORTENED, vm.state.value.notice?.change)
+        vm.setEditing(false)
+        assertFalse(vm.state.value.editing)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test fun yesToPeriodStartedOpensEditMode() = runTest {
+        listOf(150L, 122L, 94L, 66L).forEach { repository.addPeriod(today.minus(it, DAY), today.minus(it - 4, DAY)).getOrThrow() }
+        val vm = viewModel()
+        vm.refresh().join()
+        assertEquals(HomeQuestion.PERIOD_STARTED, vm.state.value.question)
+        vm.answer(HomeQuestion.PERIOD_STARTED, true).join()
+        assertTrue(vm.state.value.editing)
+        assertNull(vm.state.value.question)
     }
 
     @Test fun savedNoticeIsShownOnlyOnce() = runTest {
@@ -135,14 +158,14 @@ class TodayViewModelTest : DatabaseTest() {
         assertNull(again.state.value.question)
     }
 
-    @Test fun cancellingThePickBringsTheQuestionBack() = runTest {
+    @Test fun cancellingTheEndPickBringsTheQuestionBack() = runTest {
         listOf(90L, 62L, 34L).forEach { repository.addPeriod(today.minus(it, DAY), today.minus(it - 4, DAY)).getOrThrow() }
         repository.addPeriod(today.minus(13, DAY), null).getOrThrow()
         val vm = viewModel()
         vm.refresh().join()
         vm.answer(HomeQuestion.PERIOD_OVER, true).join()
         assertNull(vm.state.value.question)
-        vm.cancelPick()
+        vm.cancelEndPick()
         vm.refresh().join()
         assertEquals(HomeQuestion.PERIOD_OVER, vm.state.value.question)
     }
@@ -153,9 +176,13 @@ class TodayViewModelTest : DatabaseTest() {
         val vm = viewModel()
         vm.refresh().join()
         vm.answer(HomeQuestion.PERIOD_OVER, true).join()
-        assertEquals(today.minus(13, DAY), vm.state.value.pick?.start)
-        vm.pickDay(today.minus(8, DAY)).join()
-        assertEquals(today.minus(8, DAY), repository.snapshot().periods.single { it.start == today.minus(13, DAY) }.end)
+        val id = repository.snapshot().periods.single { it.start == today.minus(13, DAY) }.id
+        assertEquals(id, vm.state.value.endPick)
+        vm.pickEnd(today.minus(8, DAY)).join()
+        assertEquals(today.minus(8, DAY), repository.snapshot().periods.single { it.id == id }.end)
+        assertNull(vm.state.value.endPick)
+        vm.undoEdit().join()
+        assertNull(repository.snapshot().periods.single { it.id == id }.end)
     }
 
     @Test fun todayUsesStoredSituation() = runTest {
@@ -197,6 +224,17 @@ class TodayViewModelTest : DatabaseTest() {
         vm.startPeriodToday().join()
         assertEquals(today, repository.snapshot().periods.single().start)
         assertNull(repository.snapshot().periods.single().end)
+        assertEquals(PeriodChange.NEW, vm.state.value.notice?.change)
+        vm.undoEdit().join()
+        assertTrue(repository.snapshot().periods.isEmpty())
+    }
+
+    @Test fun startPeriodTodayFillsInAfterARecentStart() = runTest {
+        repository.addPeriod(today.minus(4, DAY), today.minus(3, DAY)).getOrThrow()
+        val vm = viewModel()
+        vm.startPeriodToday().join()
+        assertEquals(today.minus(4, DAY) to null, repository.snapshot().periods.single().let { it.start to it.end })
+        assertEquals(PeriodChange.FILLED, vm.state.value.notice?.change)
     }
 
     @Test fun endTodaySavesYesterdayAndUndoReopensTheSamePeriod() = runTest {

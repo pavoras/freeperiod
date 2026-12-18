@@ -81,8 +81,6 @@
     <string name="day_saved_automatically">Wird automatisch gespeichert</string>
     <string name="day_read_only">Du kannst zukünftige Tage ansehen und sie eintragen, sobald der Tag da ist.</string>
     <string name="day_period_heading">Periode</string>
-    <string name="period_start_day">Erster Periodentag</string>
-    <string name="period_end_day">Letzter Periodentag</string>
     <string name="period_end_date">Wann ist deine Periode zu Ende gegangen?</string>
     <string name="period_still_ongoing">Noch nicht beendet</string>
     <string name="day_overlap">Das überschneidet sich mit einer anderen Periode.</string>
@@ -310,8 +308,6 @@
     <string name="today_last_period_end">Letzte erfasste Periode endete am %1$s</string>
     <string name="today_perimenopause">Zyklen können in dieser Phase stärker schwanken.</string>
     <string name="today_irregular_method">Zyklen können bei dieser Methode unregelmäßig sein.</string>
-    <string name="timeline_start">Beginn</string>
-    <string name="timeline_likely">Geschätzt</string>
     <string name="timeline_scheduled_break">Geplante Pause</string>
     <string name="timeline_cycle_from">Zyklus ab %1$s.</string>
     <string name="timeline_pack_from">Packung ab %1$s.</string>
@@ -726,12 +722,7 @@
         <item quantity="one">An %1$d von %2$d Tagen eingetragen</item>
         <item quantity="other">An %1$d von %2$d Tagen eingetragen</item>
     </plurals>
-    <string name="pick_period_start">Periode ab diesem Tag eintragen</string>
-    <string name="pick_first_day">Tippe auf den ersten Tag deiner Periode.</string>
-    <string name="pick_last_day">Erster Tag: %1$s. Tippe jetzt auf den letzten Tag.</string>
     <string name="pick_end_day">Tippe auf den letzten Tag dieser Periode.</string>
-    <string name="pick_only_this_day">Nur dieser Tag</string>
-    <string name="pick_still_going">Läuft noch</string>
     <string name="question_period_over">Ist deine Periode schon vorbei?</string>
     <string name="question_period_started">Hat deine Periode schon begonnen?</string>
     <string name="question_pick_end">Ja, letzten Tag wählen</string>
@@ -749,7 +740,7 @@
     <string name="next_year">Nächstes Jahr</string>
     <string name="tips_title">Gut zu wissen</string>
     <string name="tips_swipe">Wische den Kalender zur Seite, dann siehst du deinen Zyklus als Kreis.</string>
-    <string name="tips_long_press">Halte einen Tag im Kalender gedrückt, um eine vergangene Periode einzutragen, und tippe dann auf ihren letzten Tag.</string>
+    <string name="tips_long_press">Halte einen Tag im Kalender gedrückt und ziehe über die Tage einer Periode. Mit dem Stift bearbeitest du schnell: Jedes Tippen markiert einen Tag oder entfernt ihn.</string>
     <string name="tips_fold">Mit dem Pfeil unten an der Karte klappst du sie weg, dann hat der Kalender mehr Platz.</string>
     <string name="tips_tabs">Im Verlauf findest du deine Zyklen und alle Einträge, in den Einstellungen Erinnerungen, Backup und Import.</string>
     <string name="tips_retap">Tippe nochmal auf einen Tab, um zu seinem Anfang zu springen: zu heute oder ganz nach oben.</string>
@@ -767,5 +758,16 @@
     <string name="locked_message">Entsperre, um Free&#8288;Period zu öffnen.</string>
     <string name="unlock">Entsperren</string>
     <string name="lock_auth_error">Das Entsperren wurde abgebrochen oder konnte nicht abgeschlossen werden. Versuche es erneut, wenn du bereit bist.</string>
+    <string name="edit_period_days">Periodentage bearbeiten</string>
+    <string name="edit_hint">Tippe auf Tage, um deine Periode einzutragen oder zu entfernen.</string>
+    <string name="edit_done">Fertig</string>
+    <string name="mark_period_day">Als Periodentag markieren</string>
+    <string name="unmark_period_day">Periodentag entfernen</string>
+    <string name="edit_marked">Periodentage gespeichert.</string>
+    <string name="edit_filled">Tage dazwischen ergänzt.</string>
+    <string name="edit_unmarked">Periodentag entfernt.</string>
+    <string name="edit_undone">Rückgängig gemacht.</string>
+    <string name="period_on_day">Periode an diesem Tag</string>
+    <string name="period_end_set">Periodenende gespeichert.</string>
     <string name="reminder_general">Du hast eine Erinnerung in Free&#8288;Period.</string>
 </resources>

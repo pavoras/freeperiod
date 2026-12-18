@@ -10,7 +10,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -83,10 +92,10 @@ fun MonthCalendar(
     /** Changes when the calendar should scroll back to today, or to [jumpMonth]. */
     jump: Int = 0,
     jumpMonth: YearMonth? = null,
-    /** Long press on a past day or today: enter a period from there. */
-    onDayLongClick: ((LocalDate) -> Unit)? = null,
-    /** The first day picked for a new period: shown filled until it is saved. */
-    picked: LocalDate? = null,
+    /** Edit mode: a tap marks or unmarks the day (the labels for screen readers say so). */
+    editing: Boolean = false,
+    /** Hold a past day or today and drag: the days from the first to the last one held become period days. */
+    onMarkRange: ((LocalDate, LocalDate) -> Unit)? = null,
 ) {
     val t = LocalDaylight.current
     // Future days have nothing to log yet, so they don't open.
@@ -124,6 +133,44 @@ fun MonthCalendar(
     val cell = maxOf(48.dp, 40.dp * density.fontScale)
     val titleHeight = with(density) { maxOf(48.dp, MaterialTheme.typography.titleLarge.lineHeight.toDp() + 16.dp) }
     val firstDay = formats.firstDayOfWeek
+    // Days under a hold-and-drag, shown filled until it is released.
+    var dragFrom by remember { mutableStateOf<LocalDate?>(null) }
+    var dragTo by remember { mutableStateOf<LocalDate?>(null) }
+    val haptic = LocalHapticFeedback.current
+    val markRange by rememberUpdatedState(onMarkRange)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val drag = if (onMarkRange == null) Modifier else Modifier.pointerInput(rows, today, rtl) {
+        /** The day under [position] in the list, or null for titles and empty cells. */
+        fun dateAt(position: Offset): LocalDate? {
+            val item = list.layoutInfo.visibleItemsInfo.firstOrNull { position.y.toInt() in it.offset until it.offset + it.size }
+            val row = rows.getOrNull(item?.index ?: return null) as? CalendarRow.Week ?: return null
+            val column = (position.x / (size.width / 7f)).toInt().coerceIn(0, 6)
+            val shown = if (rtl) 6 - column else column
+            return weekDays(row.month, row.index, formats).first.plus(shown).takeIf { it in 1..row.month.lengthOfMonth() }
+                ?.let { row.month.atDay(it) }
+        }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            val start = dateAt(held.position)?.takeIf { today == null || it <= today } ?: return@awaitEachGesture
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            dragFrom = start
+            dragTo = start
+            // From here on the drag is ours: no scrolling, and no tap on the day under the finger.
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == held.id }
+                event.changes.forEach { it.consume() }
+                if (change == null || !change.pressed) break
+                dateAt(change.position)?.let { dragTo = if (today != null && it > today) today else it }
+            }
+            val last = dragTo ?: start
+            dragFrom = null
+            dragTo = null
+            markRange?.invoke(start, last)
+        }
+    }
+    val dragged = dragFrom?.let { from -> dragTo?.let { to -> minOf(from, to)..maxOf(from, to) } }
     Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
         Row(Modifier.fillMaxWidth()) {
             repeat(7) { index ->
@@ -136,7 +183,7 @@ fun MonthCalendar(
             }
         }
         HorizontalDivider(color = t.line)
-        LazyColumn(Modifier.fillMaxWidth().weight(1f).semantics {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f).then(drag).semantics {
             customActions = listOf(
                 CustomAccessibilityAction(previous) {
                     val shown = rows.getOrNull(list.firstVisibleItemIndex)?.month ?: anchor
@@ -152,7 +199,7 @@ fun MonthCalendar(
                     is CalendarRow.Title -> Text(formats.monthYear(row.month.atDay(1)),
                         Modifier.fillMaxWidth().height(titleHeight).wrapContentHeight(Alignment.Bottom)
                             .padding(start = 8.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    is CalendarRow.Week -> WeekRow(row, days, formats, scheduledBreak, onDayClick, cell, today, onDayLongClick, picked)
+                    is CalendarRow.Week -> WeekRow(row, days, formats, scheduledBreak, onDayClick, cell, today, editing, dragged)
                 }
             }
         }
@@ -168,7 +215,7 @@ private fun weekDays(month: YearMonth, index: Int, formats: Formats): IntRange {
 @Composable
 private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, formats: Formats, scheduledBreak: Boolean,
     onDayClick: (LocalDate) -> Unit, cell: androidx.compose.ui.unit.Dp, today: LocalDate?,
-    onDayLongClick: ((LocalDate) -> Unit)?, picked: LocalDate?) {
+    editing: Boolean, dragged: ClosedRange<LocalDate>?) {
     val month = row.month
     val offset = (month.atDay(1).dayOfWeek.isoDayNumber - formats.firstDayOfWeek.isoDayNumber + 7) % 7
     Row(Modifier.fillMaxWidth()) {
@@ -178,16 +225,15 @@ private fun WeekRow(row: CalendarRow.Week, days: Map<LocalDate, DayMarks>, forma
                 val date = month.atDay(number)
                 val marks = days[date] ?: DayMarks(false, false, false, false)
                 val open = today == null || date <= today
-                CalendarDay(date, if (date == picked) marks.copy(period = true) else marks, formats,
-                    { onDayClick(date) }.takeIf { open }, onDayLongClick?.let { long -> { long(date) } }.takeIf { open },
-                    Modifier.weight(1f), scheduledBreak)
+                CalendarDay(date, if (dragged?.contains(date) == true) marks.copy(period = true) else marks, formats,
+                    { onDayClick(date) }.takeIf { open }, editing, Modifier.weight(1f), scheduledBreak)
             } else Spacer(Modifier.weight(1f).height(cell))
         }
     }
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, marks: DayMarks, formats: Formats, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?,
+private fun CalendarDay(date: LocalDate, marks: DayMarks, formats: Formats, onClick: (() -> Unit)?, editing: Boolean,
     modifier: Modifier, scheduledBreak: Boolean) {
     val t = LocalDaylight.current
     val colors = remember(t) { todayFillColors(t) }
@@ -204,8 +250,12 @@ private fun CalendarDay(date: LocalDate, marks: DayMarks, formats: Formats, onCl
         if (marks.logged) add(stringResource(Res.string.calendar_logged))
         if (marks.today) add(stringResource(Res.string.calendar_today))
     }.joinToString(", ")
-    val clicks = if (onClick == null) Modifier else Modifier.combinedClickable(onClickLabel = stringResource(Res.string.open_day),
-        onLongClickLabel = onLongClick?.let { stringResource(Res.string.pick_period_start) }, onLongClick = onLongClick, onClick = onClick)
+    val label = stringResource(when {
+        !editing -> Res.string.open_day
+        marks.period -> Res.string.unmark_period_day
+        else -> Res.string.mark_period_day
+    })
+    val clicks = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = label, onClick = onClick)
     Box(modifier.height(cellHeight).then(clicks)
         .semantics(mergeDescendants = true) { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {

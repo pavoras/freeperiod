@@ -75,8 +75,6 @@
     <string name="day_saved_automatically">Tersimpan otomatis</string>
     <string name="day_read_only">Kamu bisa melihat hari mendatang. Catat saat harinya tiba.</string>
     <string name="day_period_heading">Haid</string>
-    <string name="period_start_day">Haid mulai pada hari ini</string>
-    <string name="period_end_day">Haid selesai pada hari ini</string>
     <string name="period_end_date">Kapan haid kamu selesai?</string>
     <string name="period_still_ongoing">Masih berlangsung</string>
     <string name="day_overlap">Ini bertumpang tindih dengan haid lain.</string>
@@ -302,8 +300,6 @@
     <string name="today_last_period_end">Haid terakhir yang dicatat selesai %1$s</string>
     <string name="today_perimenopause">Siklus bisa lebih bervariasi di fase ini.</string>
     <string name="today_irregular_method">Siklus bisa tidak teratur dengan metode ini.</string>
-    <string name="timeline_start">Mulai</string>
-    <string name="timeline_likely">Perkiraan</string>
     <string name="timeline_scheduled_break">Jeda terjadwal</string>
     <string name="timeline_cycle_from">Siklus dari %1$s.</string>
     <string name="timeline_pack_from">Kemasan dari %1$s.</string>
@@ -702,12 +698,7 @@
     <plurals name="history_chart_days">
         <item quantity="other">Dicatat pada %1$d dari %2$d hari</item>
     </plurals>
-    <string name="pick_period_start">Catat haid mulai hari ini</string>
-    <string name="pick_first_day">Ketuk hari pertama haidmu.</string>
-    <string name="pick_last_day">Hari pertama: %1$s. Sekarang ketuk hari terakhir.</string>
     <string name="pick_end_day">Ketuk hari terakhir haid ini.</string>
-    <string name="pick_only_this_day">Hanya hari ini</string>
-    <string name="pick_still_going">Masih berlangsung</string>
     <string name="question_period_over">Apakah haidmu sudah selesai?</string>
     <string name="question_period_started">Apakah haidmu sudah mulai?</string>
     <string name="question_pick_end">Ya, pilih hari terakhir</string>
@@ -725,7 +716,7 @@
     <string name="next_year">Tahun berikutnya</string>
     <string name="tips_title">Perlu diketahui</string>
     <string name="tips_swipe">Geser kalender ke samping untuk melihat siklusmu sebagai lingkaran.</string>
-    <string name="tips_long_press">Tekan lama satu hari di kalender untuk mencatat haid yang sudah lewat, lalu ketuk hari terakhirnya.</string>
+    <string name="tips_long_press">Tekan lama satu hari di kalender lalu geser ke hari-hari haid. Pensil mengaktifkan edit cepat: setiap ketukan menandai atau menghapus satu hari.</string>
     <string name="tips_fold">Panah di bawah kartu melipatnya, jadi kalender punya lebih banyak ruang.</string>
     <string name="tips_tabs">Riwayat menampilkan siklus dan semua catatanmu. Setelan berisi pengingat, cadangan, dan impor.</string>
     <string name="tips_retap">Ketuk tab sekali lagi untuk kembali ke awal: hari ini, atau paling atas.</string>
@@ -742,5 +733,16 @@
     <string name="locked_message">Buka kunci untuk membuka Free&#8288;Period.</string>
     <string name="unlock">Buka kunci</string>
     <string name="lock_auth_error">Buka kunci dibatalkan atau tidak berhasil. Coba lagi saat kamu siap.</string>
+    <string name="edit_period_days">Edit hari haid</string>
+    <string name="edit_hint">Ketuk hari untuk menandai atau menghapus haid kamu.</string>
+    <string name="edit_done">Selesai</string>
+    <string name="mark_period_day">Tandai sebagai hari haid</string>
+    <string name="unmark_period_day">Hapus hari haid</string>
+    <string name="edit_marked">Hari haid disimpan.</string>
+    <string name="edit_filled">Hari di antaranya sudah diisi.</string>
+    <string name="edit_unmarked">Hari haid dihapus.</string>
+    <string name="edit_undone">Dibatalkan.</string>
+    <string name="period_on_day">Haid pada hari ini</string>
+    <string name="period_end_set">Akhir haid disimpan.</string>
     <string name="reminder_general">Kamu punya pengingat di Free&#8288;Period.</string>
 </resources>

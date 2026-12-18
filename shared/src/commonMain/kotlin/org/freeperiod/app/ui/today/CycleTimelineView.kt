@@ -36,19 +36,8 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
     val description = timelineDescription(timeline, formats, pack)
     val bracket = timeline.bracket
     Column(modifier.clearAndSetSemantics { contentDescription = description }) {
-        // Today has its own label lane: day 1 and day 3 remain readable on a full-cycle axis.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val labelWidth = minOf(80.dp, maxWidth)
-            val todayX = 8.dp + timelinePosition(timeline, timeline.today, (maxWidth - 16.dp).value, 40f).dp
-            val left = (todayX - labelWidth / 2).coerceIn(0.dp, maxWidth - labelWidth)
-            Column(Modifier.width(labelWidth).offset(x = left)) {
-                Text(formats.dayMonth(timeline.today), Modifier.fillMaxWidth(), color = t.ink,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                Text(stringResource(Res.string.legend_today), Modifier.fillMaxWidth(), color = t.ink,
-                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-            }
-        }
-        Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+        // The today ring marks today; no label needed.
+        Canvas(Modifier.fillMaxWidth().height(24.dp)) {
             val inset = 8.dp.toPx()
             fun x(date: LocalDate) = inset + timelinePosition(timeline, date, size.width - 2 * inset, 40.dp.toPx())
             val y = size.height / 2
@@ -79,18 +68,11 @@ fun CycleTimelineView(timeline: CycleTimeline, modifier: Modifier = Modifier, pa
             drawCircle(t.accent.todayRing, 7.dp.toPx(), Offset(todayX, y), style = Stroke(2.dp.toPx()))
             drawCircle(t.ink, 2.dp.toPx(), Offset(todayX, y))
         }
+        // One line: when this cycle started and when the next period is estimated.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(formats.dayMonth(timeline.axisStart), color = t.muted, style = MaterialTheme.typography.labelSmall)
-                Text(stringResource(Res.string.timeline_start), color = t.muted, style = MaterialTheme.typography.labelSmall)
-            }
-            if (bracket != null) Column(Modifier.weight(1.4f)) {
-                Text(formats.predictionRange(bracket.start, bracket.endInclusive, timeline.today), Modifier.fillMaxWidth(),
-                    color = t.muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
-                Text(stringResource(if (timeline.bracketKind == BracketKind.SCHEDULED_BREAK)
-                    Res.string.timeline_scheduled_break else Res.string.timeline_likely), Modifier.fillMaxWidth(), color = t.muted,
-                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
-            }
+            Text(formats.dayMonth(timeline.axisStart), color = t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            if (bracket != null) Text(formats.predictionRange(bracket.start, bracket.endInclusive, timeline.today), Modifier.weight(1f),
+                color = t.muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End, maxLines = 1)
         }
     }
 }

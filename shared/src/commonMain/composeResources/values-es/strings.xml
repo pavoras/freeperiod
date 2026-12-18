@@ -87,8 +87,6 @@
     <string name="day_saved_automatically">Se guarda automáticamente</string>
     <string name="day_read_only">Puedes ver días futuros. Regístralos cuando llegue el día.</string>
     <string name="day_period_heading">Periodo</string>
-    <string name="period_start_day">El periodo empezó este día</string>
-    <string name="period_end_day">El periodo terminó este día</string>
     <string name="period_end_date">¿Cuándo terminó tu periodo?</string>
     <string name="period_still_ongoing">Sigue en curso</string>
     <string name="day_overlap">Se superpone con otro periodo.</string>
@@ -318,8 +316,6 @@
     <string name="today_last_period_end">Tu último periodo registrado terminó el %1$s</string>
     <string name="today_perimenopause">Los ciclos pueden variar más en esta etapa.</string>
     <string name="today_irregular_method">Los ciclos pueden ser irregulares con este método.</string>
-    <string name="timeline_start">Inicio</string>
-    <string name="timeline_likely">Probable</string>
     <string name="timeline_scheduled_break">Descanso programado</string>
     <string name="timeline_cycle_from">Ciclo desde el %1$s.</string>
     <string name="timeline_pack_from">Blíster desde el %1$s.</string>
@@ -748,12 +744,7 @@
         <item quantity="many">Registrado en %1$d de %2$d días</item>
         <item quantity="other">Registrado en %1$d de %2$d días</item>
     </plurals>
-    <string name="pick_period_start">Anotar un periodo desde este día</string>
-    <string name="pick_first_day">Toca el primer día de tu periodo.</string>
-    <string name="pick_last_day">Primer día: %1$s. Ahora toca el último día.</string>
     <string name="pick_end_day">Toca el último día de este periodo.</string>
-    <string name="pick_only_this_day">Solo este día</string>
-    <string name="pick_still_going">Sigue</string>
     <string name="question_period_over">¿Ya terminó tu periodo?</string>
     <string name="question_period_started">¿Ya empezó tu periodo?</string>
     <string name="question_pick_end">Sí, elegir el último día</string>
@@ -771,7 +762,7 @@
     <string name="next_year">Año siguiente</string>
     <string name="tips_title">Bueno saber</string>
     <string name="tips_swipe">Desliza el calendario hacia un lado para ver tu ciclo como un anillo.</string>
-    <string name="tips_long_press">Mantén pulsado un día del calendario para anotar un periodo pasado y luego toca su último día.</string>
+    <string name="tips_long_press">Mantén pulsado un día del calendario y arrastra sobre los días de un periodo. El lápiz activa la edición rápida: cada toque marca o quita un día.</string>
     <string name="tips_fold">La flecha abajo en la tarjeta la pliega, así el calendario tiene más espacio.</string>
     <string name="tips_tabs">En Historial ves tus ciclos y todas las entradas. En Ajustes están los recordatorios, la copia de seguridad y la importación.</string>
     <string name="tips_retap">Toca otra vez una pestaña para volver a su inicio: hoy, o arriba del todo.</string>
@@ -790,5 +781,16 @@
     <string name="locked_message">Desbloquea para abrir Free&#8288;Period.</string>
     <string name="unlock">Desbloquear</string>
     <string name="lock_auth_error">Se canceló el desbloqueo o no se pudo completar. Vuelve a intentarlo cuando quieras.</string>
+    <string name="edit_period_days">Editar días del periodo</string>
+    <string name="edit_hint">Toca los días para marcar o quitar tu periodo.</string>
+    <string name="edit_done">Listo</string>
+    <string name="mark_period_day">Marcar como día del periodo</string>
+    <string name="unmark_period_day">Quitar día del periodo</string>
+    <string name="edit_marked">Días del periodo guardados.</string>
+    <string name="edit_filled">Días intermedios completados.</string>
+    <string name="edit_unmarked">Día del periodo quitado.</string>
+    <string name="edit_undone">Deshecho.</string>
+    <string name="period_on_day">Periodo en este día</string>
+    <string name="period_end_set">Fin del periodo guardado.</string>
     <string name="reminder_general">Tienes un recordatorio en Free&#8288;Period.</string>
 </resources>

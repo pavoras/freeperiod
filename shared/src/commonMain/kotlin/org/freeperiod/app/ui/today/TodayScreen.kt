@@ -1,6 +1,5 @@
 package org.freeperiod.app.ui.today
 
-import org.freeperiod.shared.format.Formats
 import org.freeperiod.shared.format.rememberFormats
 import org.freeperiod.shared.format.spokenDate
 import org.freeperiod.shared.resources.*
@@ -37,6 +36,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.platform.testTag
+import org.freeperiod.engine.PeriodChange
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.freeperiod.app.ui.components.FpCard
@@ -47,11 +50,16 @@ import org.freeperiod.engine.PredictionState
 
 /** Everything on Today beyond the basic buttons, in one bundle so the screen keeps a short signature. */
 class TodayHandlers(
-    val onLongPressDay: (LocalDate) -> Unit = {},
-    val onPickDay: (LocalDate) -> Unit = {},
-    /** Saves only the picked day (false) or a period that is still going on (true). */
-    val onPickSingle: (Boolean) -> Unit = {},
-    val onCancelPick: () -> Unit = {},
+    /** Calendar edit mode on or off. */
+    val onEditing: (Boolean) -> Unit = {},
+    /** Edit mode: marks or unmarks a day. */
+    val onToggleDay: (LocalDate) -> Unit = {},
+    /** Hold and drag over days (the same day twice for a single held day). */
+    val onMarkRange: (LocalDate, LocalDate) -> Unit = { _, _ -> },
+    val onUndoEdit: () -> Unit = {},
+    /** The last day of the period from "Is your period over?". */
+    val onPickEnd: (LocalDate) -> Unit = {},
+    val onCancelEndPick: () -> Unit = {},
     val onFoldCard: (Boolean) -> Unit = {},
     val onAnswer: (HomeQuestion, Boolean) -> Unit = { _, _ -> },
     val onTipsSeen: () -> Unit = {},
@@ -84,19 +92,31 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
         }
     }
     LaunchedEffect(receipt) {
-        if (receipt == null) snackbar.currentSnackbarData?.dismiss()
+        if (receipt == null) snackbar.currentSnackbarData?.let { if ((it.visuals as? TodaySnack)?.endSaved == true) it.dismiss() }
         // Once per saved end: not again each time Today opens.
         else if (!latest.endSavedShown) {
             handlers.onEndSavedShown()
-            if (snackbar.showSnackbar(requireNotNull(savedText), if (undo != null) undoText else null, withDismissAction = true,
-                    duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) undo?.invoke(receipt)
+            if (snackbar.showSnackbar(TodaySnack(requireNotNull(savedText), if (undo != null) undoText else null, endSaved = true))
+                == SnackbarResult.ActionPerformed) undo?.invoke(receipt)
         }
     }
-    // While a period is picked in the calendar, a tap sets its other day instead of opening the day.
-    val dayClick: (LocalDate) -> Unit = if (state.pick != null) handlers.onPickDay else onDayClick
-    val longPress: (LocalDate) -> Unit = { day ->
+    // Outside edit mode a period edit (hold and drag, "Period started") gets a snackbar with Undo; in edit mode the bar shows it.
+    val notice = state.notice
+    val noticeText = notice?.let { stringResource(editNoticeText(it.change)) }
+    LaunchedEffect(notice?.serial) {
+        if (notice == null || latest.editing || noticeText == null) return@LaunchedEffect
+        if (snackbar.showSnackbar(TodaySnack(noticeText, undoText.takeIf { notice.canUndo }, endSaved = false))
+            == SnackbarResult.ActionPerformed) handlers.onUndoEdit()
+    }
+    // In edit mode a tap marks or unmarks the day; after "Is your period over?" it is the last day.
+    val dayClick: (LocalDate) -> Unit = when {
+        state.endPick != null -> handlers.onPickEnd
+        state.editing -> handlers.onToggleDay
+        else -> onDayClick
+    }
+    val markDay: (LocalDate) -> Unit = { day ->
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        handlers.onLongPressDay(day)
+        handlers.onMarkRange(day, day)
     }
     Scaffold(modifier, containerColor = t.background, contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
@@ -104,9 +124,11 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                 Snackbar(Modifier.padding(12.dp), containerColor = t.accent.container, contentColor = t.accent.onContainer) {
                     Column {
                         Text(data.visuals.message)
+                        val endSaved = (data.visuals as? TodaySnack)?.endSaved == true
                         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            if (onUndoEnd != null) TextButton(onClick = data::performAction, enabled = !state.writing) { Text(undoText, color = t.accent.onContainer) }
-                            TextButton(onClick = {
+                            if (data.visuals.actionLabel != null)
+                                TextButton(onClick = data::performAction, enabled = !state.writing) { Text(undoText, color = t.accent.onContainer) }
+                            if (endSaved) TextButton(onClick = {
                                 data.dismiss()
                                 latest.endSaved?.after?.end?.let(onDayClick)
                             }) { Text(stringResource(Res.string.edit_period_end), color = t.accent.onContainer) }
@@ -128,16 +150,31 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                     Text(stringResource(Res.string.wordmark_stop), Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.headlineSmall, color = t.accent.accent, softWrap = false)
                 }
+                // Edit mode for period days: the way to mark days without holding and dragging.
+                if (!state.loading && pager.currentPage == 0 && !state.yearView) {
+                    val editLabel = stringResource(Res.string.edit_period_days)
+                    IconToggleButton(state.editing, handlers.onEditing, Modifier.size(48.dp).testTag("edit-periods")
+                        .semantics { contentDescription = editLabel },
+                        colors = IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = t.accent.container,
+                            checkedContentColor = t.accent.onContainer, contentColor = t.muted)) {
+                        Icon(painterResource(Res.drawable.ic_item_pencil), null, Modifier.size(22.dp))
+                    }
+                }
                 // Month or whole year; only for the calendar.
                 // A labelled switch, so it is clear what it does.
-                if (!state.loading && pager.currentPage == 0) OutlinedButton(onClick = { handlers.onYearView(!state.yearView) },
-                    Modifier.padding(start = 8.dp).heightIn(min = 44.dp), border = BorderStroke(1.dp, t.line),
-                    contentPadding = PaddingValues(horizontal = 16.dp)) {
+                // With very large text only the icon is left, so the name still fits next to the pencil.
+                val iconOnly = LocalDensity.current.fontScale > 1.5f
+                val yearLabel = stringResource(if (state.yearView) Res.string.view_month else Res.string.view_year)
+                if (!state.loading && pager.currentPage == 0 && !state.editing) OutlinedButton(onClick = { handlers.onYearView(!state.yearView) },
+                    Modifier.padding(start = 8.dp).heightIn(min = 44.dp).then(
+                        if (iconOnly) Modifier.semantics { contentDescription = yearLabel } else Modifier),
+                    border = BorderStroke(1.dp, t.line), contentPadding = PaddingValues(horizontal = if (iconOnly) 12.dp else 16.dp)) {
                     Icon(painterResource(if (state.yearView) Res.drawable.ic_fp_today else Res.drawable.ic_fp_year), null,
                         Modifier.size(22.dp), tint = t.muted)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (state.yearView) Res.string.view_month else Res.string.view_year),
-                        style = MaterialTheme.typography.labelLarge, color = t.ink)
+                    if (!iconOnly) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(yearLabel, style = MaterialTheme.typography.labelLarge, color = t.ink)
+                    }
                 } else Spacer(Modifier.width(12.dp))
             }
             if (state.loading) CircularProgressIndicator(Modifier.padding(24.dp))
@@ -151,18 +188,17 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                     val target = if (state.ring) 1 else 0
                     if (pager.settledPage != target && !pager.isScrollInProgress) pager.scrollToPage(target)
                 }
-                state.pick?.let { pick -> PickBanner(pick, state.today, formats, handlers, Modifier.padding(horizontal = 12.dp)) }
                 // With large text the card starts folded, so the calendar stays in sight; it opens for this visit on request.
                 val large = LocalDensity.current.fontScale >= 1.3f
                 var openedLarge by rememberSaveable { mutableStateOf(false) }
                 val folded = state.cardFolded || (large && !openedLarge)
                 val onAnswer = handlers.onAnswer
                 var year by rememberSaveable { mutableIntStateOf(state.month.year) }
-                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { it }) { page ->
+                LaunchedEffect(state.editing) { if (state.editing && pager.currentPage != 0) pager.scrollToPage(0) }
+                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { it }, userScrollEnabled = !state.editing) { page ->
                     // One screen: only the calendar scrolls and the legend always stays visible (see OneScreenColumn).
                     if (page == 0) OneScreenColumn(calendarMinHeight(), modifier = Modifier.fillMaxSize(), top = {
                         when {
-                            state.pick != null -> Unit
                             // The year gets the whole room: no card at all.
                             state.yearView -> Unit
                             folded -> FoldedCard(state, onStartPeriod, onConfirmEnd, { onDayClick(state.today) }, onPausePredictions,
@@ -176,16 +212,19 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
                             Modifier.padding(horizontal = 12.dp))
                         else MonthCalendar(state.month, state.days, onMonthChange, dayClick, Modifier.padding(horizontal = 12.dp),
                             scheduledBreak = state.prediction is PredictionState.ScheduledBreak, jump = state.todayJump,
-                            jumpMonth = state.jumpMonth, onDayLongClick = longPress, picked = state.pick?.start)
+                            jumpMonth = state.jumpMonth, editing = state.editing,
+                            onMarkRange = handlers.onMarkRange.takeIf { !state.editing && state.endPick == null && !state.writing })
                     }, bottom = {})
                     else CycleRingPage(state, onStartPeriod, onConfirmEnd, dayClick, onPausePredictions,
-                        onShowToday = { scope.launch { pager.animateScrollToPage(0) }; onJumpToToday() }, onDayLongClick = longPress)
+                        onShowToday = { scope.launch { pager.animateScrollToPage(0) }; onJumpToToday() }, onDayLongClick = markDay)
                 }
                 // The year view starts at the year of the month on screen.
                 LaunchedEffect(state.yearView) { if (state.yearView) year = state.month.year }
-                ViewDots(pager.currentPage, Modifier.padding(vertical = 4.dp)) { page -> scope.launch { pager.animateScrollToPage(page) } }
-                HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = t.line)
-                TodayLegend(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                // Edit mode and the end pick take the place of the dots and the legend, so the card above stays put.
+                if (state.editing || state.endPick != null) EditBar(state, handlers, Modifier.padding(horizontal = 12.dp))
+                else ViewDots(pager.currentPage, Modifier.padding(vertical = 4.dp)) { page -> scope.launch { pager.animateScrollToPage(page) } }
+                if (!state.editing && state.endPick == null) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = t.line)
+                if (!state.editing && state.endPick == null) TodayLegend(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     scheduledBreak = state.prediction is PredictionState.ScheduledBreak,
                     higherChance = state.fertileWindow != null,
                     possible = state.prediction is PredictionState.Range,
@@ -210,33 +249,40 @@ fun TodayScreen(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (L
     if (state.showTips && !state.loading) TipsDialog(handlers.onTipsSeen)
 }
 
-/** Picking a period in the calendar: what to tap next, plus the ways out. */
+/** A snackbar on Today: a saved end (with "Edit end") or a period edit. */
+private class TodaySnack(override val message: String, override val actionLabel: String?, val endSaved: Boolean) : SnackbarVisuals {
+    override val withDismissAction = true
+    override val duration = SnackbarDuration.Long
+}
+
+private fun editNoticeText(change: PeriodChange?) = when (change) {
+    null -> Res.string.edit_undone
+    PeriodChange.FILLED -> Res.string.edit_filled
+    PeriodChange.SHORTENED, PeriodChange.REMOVED -> Res.string.edit_unmarked
+    else -> Res.string.edit_marked
+}
+
+/** Below the calendar in edit mode (or while the last day of a period is picked): what a tap does or did, Undo, and the way out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PickBanner(pick: RangePick, today: LocalDate, formats: Formats, handlers: TodayHandlers, modifier: Modifier) {
+private fun EditBar(state: TodayUiState, handlers: TodayHandlers, modifier: Modifier) {
     val t = LocalDaylight.current
-    FpCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+    val notice = state.notice
+    FpCard(modifier.fillMaxWidth().testTag("edit-bar")) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
             Text(when {
-                pick.start == null -> stringResource(Res.string.pick_first_day)
-                pick.periodId != null -> stringResource(Res.string.pick_end_day)
-                else -> stringResource(Res.string.pick_last_day, formats.spokenDate(pick.start, today))
-            }, style = MaterialTheme.typography.bodyLarge)
-            // Compact buttons, so all three fit in one row on a phone.
-            val pad = PaddingValues(horizontal = 8.dp)
-            val label = MaterialTheme.typography.labelMedium
+                state.endPick != null -> stringResource(Res.string.pick_end_day)
+                notice != null -> stringResource(editNoticeText(notice.change))
+                else -> stringResource(Res.string.edit_hint)
+            }, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = handlers.onCancelPick, contentPadding = pad) {
-                    Text(stringResource(Res.string.cancel), color = t.muted, style = label)
-                }
-                if (pick.start != null && pick.periodId == null) {
-                    // A recent start can still be going on, unless a later period began since.
-                    if (pick.canContinue) TextButton(onClick = { handlers.onPickSingle(true) }, contentPadding = pad) {
-                        Text(stringResource(Res.string.pick_still_going), style = label)
+                if (state.endPick != null) TextButton(onClick = handlers.onCancelEndPick) {
+                    Text(stringResource(Res.string.cancel), color = t.muted)
+                } else {
+                    TextButton(onClick = handlers.onUndoEdit, enabled = notice?.canUndo == true && !state.writing) {
+                        Text(stringResource(Res.string.undo))
                     }
-                    TextButton(onClick = { handlers.onPickSingle(false) }, contentPadding = pad) {
-                        Text(stringResource(Res.string.pick_only_this_day), style = label)
-                    }
+                    TextButton(onClick = { handlers.onEditing(false) }) { Text(stringResource(Res.string.edit_done)) }
                 }
             }
         }

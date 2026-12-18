@@ -118,8 +118,10 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                         { todayViewModel.showMonth(it) }, todayViewModel::dismissError,
                         onUndoEnd = { todayViewModel.undoPeriodEnd(it) }, onRingChange = { todayViewModel.showRing(it) },
                         onJumpToToday = { todayViewModel.jumpToToday() }, handlers = remember(todayViewModel) {
-                            TodayHandlers(onLongPressDay = { todayViewModel.longPressDay(it) }, onPickDay = { todayViewModel.pickDay(it) },
-                                onPickSingle = { todayViewModel.pickSingle(it) }, onCancelPick = todayViewModel::cancelPick,
+                            TodayHandlers(onEditing = todayViewModel::setEditing, onToggleDay = { todayViewModel.toggleDay(it) },
+                                onMarkRange = { first, last -> todayViewModel.markRange(first, last) },
+                                onUndoEdit = { todayViewModel.undoEdit() }, onPickEnd = { todayViewModel.pickEnd(it) },
+                                onCancelEndPick = todayViewModel::cancelEndPick,
                                 onFoldCard = { todayViewModel.foldCard(it) }, onAnswer = { question, yes -> todayViewModel.answer(question, yes) },
                                 onTipsSeen = { todayViewModel.tipsSeen() }, onEndSavedShown = todayViewModel::endSavedShown,
                                 onYearView = todayViewModel::showYear, onOpenMonth = todayViewModel::openMonth)
@@ -159,8 +161,8 @@ fun AppNav(container: AppNavPlatform, todayViewModel: TodayViewModel, onboarding
                                     sex = { model.setSex(it) }, discharge = { model.setDischarge(it) }, note = { model.setNote(it) },
                                     symptom = { model.toggleSymptom(it) }, tag = { model.toggleTag(it) },
                                     addTag = { model.addTag(it) }, renameTag = { id, name -> model.renameTag(id, name) },
-                                    archiveTag = { model.archiveTag(it) }, startPeriod = { model.startPeriod(it) },
-                                    removePeriodStart = { model.removePeriodStart() }, endPeriod = { model.setPeriodEnd(it) },
+                                    archiveTag = { model.archiveTag(it) }, periodDay = { model.setPeriodDay(it) },
+                                    periodEnd = { model.setPeriodEnd(it) }, undoPeriod = { model.undoPeriod() },
                                     clear = { model.clearDay() }, undo = { model.undoClear(it) },
                                     count = { id, times -> model.setCount(id, times) },
                                     level = { field, name -> model.setLevel(field, name) },

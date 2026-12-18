@@ -107,10 +107,16 @@ class TodayScreenshotTest {
     @Test @Config(sdk = [35], qualifiers = "pt-rBR-w360dp-h800dp-xxhdpi")
     fun ring_ptBRLarge() = capture("ring_ptBRLarge", "regular", Locale.forLanguageTag("pt-BR"), fontScale = 1.5f, ring = true)
 
-    // The round of 2026-11-10: folded card, entering a past period, the home question, the year view and the tips.
+    // The round of 2026-11-10: folded card, the home question, the year view and the tips; 2026-12-18: edit mode.
     @Test fun folded_enLight() = capture("folded_enLight", "fertile") { it.copy(cardFolded = true) }
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
-    fun picking_deLight() = capture("picking_deLight", "regular", Locale.GERMANY) { it.copy(pick = RangePick(LocalDate(2026, 4, 8), canContinue = true)) }
+    fun editing_deLight() = capture("editing_deLight", "regular", Locale.GERMANY) {
+        it.copy(editing = true, notice = EditNotice(1, org.freeperiod.engine.PeriodChange.FILLED, canUndo = true)) }
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun endPick_deLight() = capture("endPick_deLight", "ongoing", Locale.GERMANY) { it.copy(endPick = 1) }
+    // The largest system font size (200 %).
+    @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
+    fun regular_deHuge() = capture("regular_deHuge", "regular", Locale.GERMANY, fontScale = 2f)
     @Test @Config(sdk = [35], qualifiers = "de-rDE-w360dp-h800dp-xxhdpi")
     fun question_deLight() = capture("question_deLight", "rangePassed", Locale.GERMANY) {
         it.copy(question = HomeQuestion.PERIOD_STARTED, questionPeriodId = 1) }

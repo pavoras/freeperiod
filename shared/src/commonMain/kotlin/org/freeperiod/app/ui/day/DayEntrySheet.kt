@@ -46,9 +46,11 @@ data class DayEntryActions(
     val addTag: (String) -> Unit = {},
     val renameTag: (Long, String) -> Unit = { _, _ -> },
     val archiveTag: (Long) -> Unit = {},
-    val startPeriod: (LocalDate?) -> Unit = {},
-    val removePeriodStart: () -> Unit = {},
-    val endPeriod: (Boolean) -> Unit = {},
+    /** The "Period on this day" switch. */
+    val periodDay: (Boolean) -> Unit = {},
+    /** The end picked for a new period that still goes on. */
+    val periodEnd: (LocalDate) -> Unit = {},
+    val undoPeriod: () -> Unit = {},
     val clear: () -> Unit = {},
     val undo: (DayLog) -> Unit = {},
     val ovulationTest: (OvulationTest?) -> Unit = {},
@@ -86,7 +88,7 @@ fun DayEntrySheet(
     var moreSymptoms by rememberSaveable(state.date.toEpochDay()) { mutableStateOf(false) }
     val tones = LocalDaylight.current
     val editable = !state.readOnly && !state.loading
-    var askEndDate by remember(state.date) { mutableStateOf(false) }
+    var askEnd by remember(state.date) { mutableStateOf<DayEntryEvent.AskPeriodEnd?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val clearedMessage = stringResource(Res.string.day_cleared)
     val undoLabel = stringResource(Res.string.undo)
@@ -99,10 +101,13 @@ fun DayEntrySheet(
         if (!noteDirty) note = state.log.note.orEmpty()
         else if (note == state.log.note.orEmpty()) noteDirty = false
     }
+    val periodTexts = mapOf(null to stringResource(Res.string.edit_undone), PeriodChange.FILLED to stringResource(Res.string.edit_filled),
+        PeriodChange.SHORTENED to stringResource(Res.string.edit_unmarked), PeriodChange.REMOVED to stringResource(Res.string.edit_unmarked))
+    val markedText = stringResource(Res.string.edit_marked)
+    val endSavedText = stringResource(Res.string.period_end_set)
+    var endJustSet by remember { mutableStateOf(false) }
     fun requestStart() {
-        if (!latestState.readOnly && !latestState.loading) {
-            if (latestState.date < latestState.today) askEndDate = true else actions.startPeriod(null)
-        }
+        if (!latestState.readOnly && !latestState.loading) actions.periodDay(true)
     }
     LaunchedEffect(events) {
         events.collect { event ->
@@ -116,6 +121,15 @@ fun DayEntrySheet(
                 }
                 DayEntryEvent.SuggestPeriodStart -> {
                     if (snackbar.showSnackbar(suggestionMessage, startLabel, withDismissAction = true) == SnackbarResult.ActionPerformed) requestStart()
+                }
+                is DayEntryEvent.AskPeriodEnd -> askEnd = event
+                // Every period change can be taken back; after a fill-in, the first Undo removes only the filled days.
+                is DayEntryEvent.PeriodChanged -> {
+                    val message = if (endJustSet && event.change == PeriodChange.SHORTENED) endSavedText
+                        else periodTexts[event.change] ?: markedText
+                    endJustSet = false
+                    if (snackbar.showSnackbar(message, undoLabel.takeIf { event.canUndo }, withDismissAction = true,
+                            duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) actions.undoPeriod()
                 }
             }
         }
@@ -161,10 +175,7 @@ fun DayEntrySheet(
                 }
                 item {
                     Spacer(Modifier.height(8.dp))
-                    PeriodBlock(started = state.periodStart, ended = state.periodEnd,
-                        showEnd = state.canEndPeriod || state.periodEnd, startEnabled = editable,
-                        endEnabled = editable && state.canEndPeriod,
-                        onStart = { if (it) requestStart() else actions.removePeriodStart() }, onEnd = actions.endPeriod)
+                    PeriodBlock(state.periodDay, editable, actions.periodDay)
                     Spacer(Modifier.height(8.dp))
                 }
                 entryCategories(state).forEach { category ->
@@ -245,19 +256,27 @@ fun DayEntrySheet(
         }
     }
     if (inSheet) DayEntrySheetFrame(onDismiss, body) else body()
-    if (askEndDate) PeriodEndPicker(state.date, state.today, { askEndDate = false }) { end ->
-        askEndDate = false
-        actions.startPeriod(end)
+    // Swiping the question away keeps the period going.
+    askEnd?.let { ask ->
+        PeriodEndSheet(ask.start, ask.latest, ongoing = ask.latest >= state.today, onDismiss = { askEnd = null }) { end ->
+            askEnd = null
+            endJustSet = true
+            actions.periodEnd(end)
+        }
     }
 }
 
-/** The full-height sheet around a day entry. No swipe-to-close: it was easy to trigger by accident while scrolling; the X closes. */
+/**
+ * The full-height sheet around a day entry. It closes with the X, by dragging its handle down, or by pulling down when
+ * the entry is scrolled to the top (scrolling inside still works); every answer is already saved.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayEntrySheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.fillMaxHeight(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = LocalDaylight.current.surface, sheetGesturesEnabled = false, dragHandle = null) { content() }
+        containerColor = LocalDaylight.current.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }) { content() }
 }
 
 /**

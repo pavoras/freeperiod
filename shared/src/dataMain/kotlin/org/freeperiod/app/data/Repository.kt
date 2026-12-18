@@ -154,6 +154,30 @@ class Repository(
 
     suspend fun deletePeriod(id: Long) { write { periodsDao.delete(id) } }
 
+    /**
+     * Saves a period edit or its undo in one transaction: [target] replaces the periods, which must still be
+     * [expected] (same days), else nothing changes. Periods with id 0 are new; a period with an id that no longer
+     * exists comes back under that id (undo of a removal). The result is validated as a whole.
+     */
+    suspend fun replacePeriods(expected: List<Period>, target: List<Period>): Result<List<Period>> = periodResult {
+        write {
+            val current = periodsDao.getAll().map { it.domain() }
+            check(PeriodEdit.sameDays(current, expected)) { "Periods changed meanwhile" }
+            val byId = current.associateBy { it.id }
+            val kept = target.map { it.id }.toSet()
+            current.filter { it.id !in kept }.forEach { periodsDao.delete(it.id) }
+            val saved = target.map { period ->
+                when (byId[period.id]) {
+                    null -> period.copy(id = periodsDao.insert(period.entity()))
+                    period -> period
+                    else -> period.also { periodsDao.update(it.entity()) }
+                }
+            }
+            saved.forEach { period -> PeriodRules.validate(saved, period, clock())?.let { throw PeriodValidationException(it) } }
+            saved
+        }
+    }
+
     suspend fun saveDayLog(log: DayLog) { write { saveLog(log) } }
 
     suspend fun addTag(name: String, categoryId: Long? = null, iconKey: String = "tag"): Tag = write {

@@ -17,10 +17,12 @@ import androidx.compose.ui.unit.dp
 import org.freeperiod.app.ui.theme.FpShapes
 import org.freeperiod.app.ui.theme.LocalDaylight
 
-/** The most important answer of a day entry, so it sits first and stands out from the categories. */
+/**
+ * The most important answer of a day entry, so it sits first and stands out from the categories. One switch: whether
+ * this day is a period day; the period's first and last days follow from the marked days.
+ */
 @Composable
-fun PeriodBlock(started: Boolean, ended: Boolean, showEnd: Boolean, startEnabled: Boolean, endEnabled: Boolean,
-    onStart: (Boolean) -> Unit, onEnd: (Boolean) -> Unit) {
+fun PeriodBlock(periodDay: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val t = LocalDaylight.current
     Surface(Modifier.fillMaxWidth(), shape = FpShapes.card, color = t.accent.container, contentColor = t.accent.onContainer) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -28,8 +30,7 @@ fun PeriodBlock(started: Boolean, ended: Boolean, showEnd: Boolean, startEnabled
                 Box(Modifier.size(14.dp).background(t.accent.periodFill, CircleShape).border(1.dp, t.accent.periodBorder, CircleShape))
                 Text(stringResource(Res.string.day_period_heading), style = MaterialTheme.typography.titleMedium)
             }
-            PeriodToggle(stringResource(Res.string.period_start_day), started, startEnabled, onStart)
-            if (showEnd) PeriodToggle(stringResource(Res.string.period_end_day), ended, endEnabled, onEnd)
+            PeriodToggle(stringResource(Res.string.period_on_day), periodDay, enabled, onChange)
         }
     }
 }

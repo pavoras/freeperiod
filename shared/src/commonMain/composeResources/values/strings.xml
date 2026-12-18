@@ -82,8 +82,6 @@
     <string name="day_saved_automatically">Saved automatically</string>
     <string name="day_read_only">You can view future days. Log them when the day arrives.</string>
     <string name="day_period_heading">Period</string>
-    <string name="period_start_day">Period started on this day</string>
-    <string name="period_end_day">Period ended on this day</string>
     <string name="period_end_date">When did your period end?</string>
     <string name="period_still_ongoing">Still ongoing</string>
     <string name="day_overlap">This overlaps another period.</string>
@@ -311,8 +309,6 @@
     <string name="today_last_period_end">Last recorded period ended %1$s</string>
     <string name="today_perimenopause">Cycles may vary more in this phase.</string>
     <string name="today_irregular_method">Cycles may be irregular with this method.</string>
-    <string name="timeline_start">Start</string>
-    <string name="timeline_likely">Likely</string>
     <string name="timeline_scheduled_break">Scheduled break</string>
     <string name="timeline_cycle_from">Cycle from %1$s.</string>
     <string name="timeline_pack_from">Pack from %1$s.</string>
@@ -727,12 +723,7 @@
         <item quantity="one">Logged on %1$d of %2$d days</item>
         <item quantity="other">Logged on %1$d of %2$d days</item>
     </plurals>
-    <string name="pick_period_start">Enter a period from this day</string>
-    <string name="pick_first_day">Tap the first day of your period.</string>
-    <string name="pick_last_day">First day: %1$s. Now tap the last day.</string>
     <string name="pick_end_day">Tap the last day of this period.</string>
-    <string name="pick_only_this_day">Only this day</string>
-    <string name="pick_still_going">Still going</string>
     <string name="question_period_over">Is your period over?</string>
     <string name="question_period_started">Has your period started?</string>
     <string name="question_pick_end">Yes, pick the last day</string>
@@ -750,7 +741,7 @@
     <string name="next_year">Next year</string>
     <string name="tips_title">Good to know</string>
     <string name="tips_swipe">Swipe the calendar sideways to see your cycle as a ring.</string>
-    <string name="tips_long_press">Hold a day in the calendar to enter a past period, then tap its last day.</string>
+    <string name="tips_long_press">Hold a day in the calendar and drag over the days of a period. The pencil turns on quick editing: each tap marks or unmarks a day.</string>
     <string name="tips_fold">The arrow at the bottom of the card folds it away, so the calendar gets more room.</string>
     <string name="tips_tabs">History shows your cycles and all entries. Settings has reminders, backup and import.</string>
     <string name="tips_retap">Tap a tab again to go back to its start: today, or the top of the list.</string>
@@ -769,5 +760,16 @@
     <string name="locked_message">Unlock to open Free&#8288;Period.</string>
     <string name="unlock">Unlock</string>
     <string name="lock_auth_error">Unlocking was cancelled or could not be completed. Try again when you are ready.</string>
+    <string name="edit_period_days">Edit period days</string>
+    <string name="edit_hint">Tap days to mark or unmark your period.</string>
+    <string name="edit_done">Done</string>
+    <string name="mark_period_day">Mark as period day</string>
+    <string name="unmark_period_day">Remove period day</string>
+    <string name="edit_marked">Period days saved.</string>
+    <string name="edit_filled">Days in between filled in.</string>
+    <string name="edit_unmarked">Period day removed.</string>
+    <string name="edit_undone">Undone.</string>
+    <string name="period_on_day">Period on this day</string>
+    <string name="period_end_set">Period end saved.</string>
     <string name="reminder_general">You have a reminder in Free&#8288;Period.</string>
 </resources>

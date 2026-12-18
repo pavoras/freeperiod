@@ -45,23 +45,23 @@ fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (Loc
         if (number != null) Column(Modifier.clickable(onClickLabel = stringResource(Res.string.jump_to_today), onClick = onJumpToToday)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                Text(number.toString(), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayLarge)
+                Text(number.toString(), Modifier.alignByBaseline(), style = NUMERAL_STYLE())
                 Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
-                    style = MaterialTheme.typography.displayLarge.copy(fontFamily = DmSans), color = t.accent.accent)
+                    style = NUMERAL_STYLE().copy(fontFamily = DmSans), color = t.accent.accent)
             }
         }
     }
     FpCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (onFold == null) 12.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (onFold == null) 10.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (number == null && prediction is PredictionState.NoData) EmptyCycleHeader(label)
             if (number != null) {
                 if (stackTimeline) {
                     numeral()
                     state.timeline?.let { CycleTimelineView(it, Modifier.fillMaxWidth(), pack = packDay != null) }
-                } else Row(Modifier.fillMaxWidth().heightIn(min = 110.dp), verticalAlignment = Alignment.CenterVertically,
+                } else Row(Modifier.fillMaxWidth().heightIn(min = HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.widthIn(min = 100.dp)) { numeral() }
+                    Box(Modifier.widthIn(min = 84.dp)) { numeral() }
                     state.timeline?.let { CycleTimelineView(it, Modifier.weight(1f), pack = packDay != null) }
                 }
             }
@@ -80,6 +80,13 @@ fun TodayCard(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (Loc
         }
     }
 }
+
+/** The big number on Today: smaller than a display headline, so more of the calendar fits. */
+@Composable
+private fun NUMERAL_STYLE() = MaterialTheme.typography.displaySmall
+
+/** Fixed header height (number and timeline), so the card keeps its size while period days change. */
+private val HEADER_HEIGHT = 72.dp
 
 /** The big number on Today (pack day, period day or cycle day) with its label; no number in menopause. */
 data class CycleHeadline(val label: String, val number: Int?, val packDay: Int?)
@@ -124,7 +131,7 @@ fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit, onConfir
     onLogToday: () -> Unit, onPausePredictions: () -> Unit, stacked: Boolean = false,
     onAnswer: ((HomeQuestion, Boolean) -> Unit)? = null) {
     val question = state.question.takeIf { onAnswer != null }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TodayActions(stringResource(when {
             question != null -> Res.string.pick_day
             state.ongoingPeriodId == null -> Res.string.period_started
@@ -156,7 +163,8 @@ private fun TodayActions(primaryLabel: String, secondaryLabel: String, enabled: 
     val colors = remember(tokens) { todayFillColors(tokens) }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
+    // One step below the usual button text, so the card stays small; the touch height stays 48 dp.
+    val style = MaterialTheme.typography.labelMedium
     val primaryTextWidth = measurer.measure(AnnotatedString(primaryLabel), style, softWrap = false).size.width
     val secondaryTextWidth = measurer.measure(AnnotatedString(secondaryLabel), style, softWrap = false).size.width
     // Slim side padding, so both buttons fit side by side in a row also in German.
@@ -207,13 +215,13 @@ fun predictionText(prediction: PredictionState, today: LocalDate, formats: Forma
 @Composable
 private fun EmptyCycleHeader(label: String) {
     val t = LocalDaylight.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 110.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.fillMaxWidth().heightIn(min = HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.widthIn(min = 100.dp)) {
+        Column(Modifier.widthIn(min = 84.dp)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
                 Text(stringResource(Res.string.wordmark_stop), Modifier.alignByBaseline().clearAndSetSemantics {},
-                    style = MaterialTheme.typography.displayLarge.copy(fontFamily = DmSans), color = t.accent.accent)
+                    style = NUMERAL_STYLE().copy(fontFamily = DmSans), color = t.accent.accent)
             }
         }
         Canvas(Modifier.weight(1f).height(16.dp).clearAndSetSemantics {}) {

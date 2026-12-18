@@ -96,7 +96,7 @@ fun CycleRingPage(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: 
                 RingSentence(state, headline.number != null, label = headline.label.takeIf { headline.number != null })
             }
         }
-        if (state.pick == null) Box(Modifier.padding(horizontal = 12.dp)) {
+        if (state.endPick == null) Box(Modifier.padding(horizontal = 12.dp)) {
             TodayPrimaryActions(state, onStartPeriod, onConfirmEnd, { onDayClick(state.today) }, onPausePredictions, stacked = true)
         }
     }
@@ -144,8 +144,7 @@ private fun CycleRing(state: TodayUiState, onDayClick: (LocalDate) -> Unit, onSh
                 val angle = -PI / 2 + index * 2 * PI / days.size
                 fun at(r: Float) = center + Offset((cos(angle) * r).toFloat(), (sin(angle) * r).toFloat())
                 val point = at(radius)
-                val marks = (state.days[date] ?: DayMarks(false, false, false, false))
-                    .let { if (date == state.pick?.start) it.copy(period = true) else it }
+                val marks = state.days[date] ?: DayMarks(false, false, false, false)
                 when {
                     marks.period -> {
                         drawCircle(colors.fill, dot, point)

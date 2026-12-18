@@ -67,4 +67,51 @@ class RepositoryTest : DatabaseTest() {
         assertEquals(PeriodError.OVERLAP, (result.exceptionOrNull() as PeriodValidationException).error)
         assertEquals(a, repository.snapshot().periods.first())
     }
+
+    @Test fun replacePeriodsSavesAFillAndUndoesItStepByStep() = runBlocking {
+        val first = repository.addPeriod(today.minus(12, DAY), today.minus(10, DAY)).getOrThrow()
+        val undo = PeriodUndo(repository)
+        val result = PeriodEdit.dayOn(repository.snapshot().periods, today.minus(5, DAY), today)
+        assertEquals(PeriodChange.FILLED, result.change)
+        assertTrue(undo.save(result))
+        assertEquals(listOf(first.copy(end = today.minus(5, DAY))), repository.snapshot().periods)
+        // First undo: only the filled days go, the marked day stays as its own period.
+        assertTrue(undo.undo())
+        assertEquals(listOf(first.start to first.end, today.minus(5, DAY) to today.minus(5, DAY)),
+            repository.snapshot().periods.map { it.start to it.end })
+        assertTrue(undo.undo())
+        assertEquals(listOf(first), repository.snapshot().periods)
+        assertFalse(undo.undo())
+    }
+
+    @Test fun undoBringsBackARemovedPeriodUnderItsId() = runBlocking {
+        val period = repository.addPeriod(today.minus(3, DAY), today.minus(3, DAY)).getOrThrow()
+        repository.updatePeriod(period.copy(cycleUse = CycleUse.EXCLUDE)).getOrThrow()
+        val undo = PeriodUndo(repository)
+        assertTrue(undo.save(PeriodEdit.dayOff(repository.snapshot().periods, period.start, today)))
+        assertTrue(repository.snapshot().periods.isEmpty())
+        assertTrue(undo.undo())
+        assertEquals(listOf(period.copy(cycleUse = CycleUse.EXCLUDE)), repository.snapshot().periods)
+    }
+
+    @Test fun replacePeriodsRefusesWhenPeriodsChangedMeanwhile() = runBlocking {
+        val period = repository.addPeriod(today.minus(9, DAY), today.minus(8, DAY)).getOrThrow()
+        val stale = repository.snapshot().periods
+        repository.updatePeriod(period.copy(end = today.minus(7, DAY))).getOrThrow()
+        assertTrue(repository.replacePeriods(stale, emptyList()).isFailure)
+        assertEquals(1, repository.snapshot().periods.size)
+        // An undo after an outside change is skipped instead of overwriting it.
+        val undo = PeriodUndo(repository)
+        undo.save(PeriodEdit.dayOn(repository.snapshot().periods, today.minus(20, DAY), today))
+        repository.deletePeriod(period.id)
+        assertFalse(undo.undo())
+        assertEquals(1, repository.snapshot().periods.size)
+    }
+
+    @Test fun replacePeriodsRejectsOverlapAndKeepsData() = runBlocking {
+        val period = repository.addPeriod(today.minus(9, DAY), today.minus(8, DAY)).getOrThrow()
+        val result = repository.replacePeriods(listOf(period), listOf(period, Period(0, today.minus(8, DAY), today)))
+        assertEquals(PeriodError.OVERLAP, (result.exceptionOrNull() as PeriodValidationException).error)
+        assertEquals(listOf(period), repository.snapshot().periods)
+    }
 }
