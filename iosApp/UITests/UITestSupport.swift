@@ -32,7 +32,7 @@ extension XCTestCase {
         return condition()
     }
 
-    func settle(_ seconds: TimeInterval = 1) {
+    func pause(_ seconds: TimeInterval = 1) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 

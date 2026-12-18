@@ -92,7 +92,7 @@ final class PeriodEntryTests: XCTestCase {
         tapDay(today)
         XCTAssertTrue(waitUntil { self.tappable(periodSwitch, in: self.app) }, "A tap on today did not open the diary")
         tapCenter(of: periodSwitch)
-        settle()
+        pause()
         attachScreenshot("diary-switch-on")
         tapCenter(of: close)
         XCTAssertTrue(waitUntil { !periodSwitch.exists }, "X did not close the diary")
@@ -102,7 +102,7 @@ final class PeriodEntryTests: XCTestCase {
         tapDay(today)
         XCTAssertTrue(waitUntil { self.tappable(periodSwitch, in: self.app) }, "The diary did not open again")
         tapCenter(of: periodSwitch)
-        settle()
+        pause()
 
         // A drag that starts low in the sheet scrolls the entry and never closes it.
         let top = close.frame.minY
@@ -110,7 +110,7 @@ final class PeriodEntryTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 5) { !close.exists || close.frame.minY < top - 40 }, "A drag up did not scroll the diary")
         drag(fromY: 0.4, toY: 0.9)
         drag(fromY: 0.4, toY: 0.9)
-        settle()
+        pause()
         XCTAssertTrue(periodSwitch.exists, "A drag down that started low closed the diary")
         XCTAssertTrue(waitUntil(timeout: 5) { close.exists && abs(close.frame.minY - top) < 20 }, "A drag down did not scroll back")
         attachScreenshot("diary-after-low-drag")
@@ -184,7 +184,7 @@ final class PeriodEntryTests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: middle))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: up ? -60 : 60)),
                 withVelocity: .slow, thenHoldForDuration: 0.3)
-            settle(0.5)
+            pause(0.5)
         }
         return false
     }
