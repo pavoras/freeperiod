@@ -291,7 +291,7 @@ private fun EditBar(state: TodayUiState, handlers: TodayHandlers, modifier: Modi
  * (in edit mode "Done"). Tapping today in the calendar opens the diary for today.
  */
 @Composable
-private fun TodayActionBar(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (LocalDate) -> Unit,
+fun TodayActionBar(state: TodayUiState, onStartPeriod: () -> Unit, onConfirmEnd: (LocalDate) -> Unit,
     onEditing: (Boolean) -> Unit, modifier: Modifier) {
     val t = LocalDaylight.current
     val fill = remember(t) { todayFillColors(t) }

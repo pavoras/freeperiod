@@ -121,7 +121,8 @@ fun QuestionLine(question: HomeQuestion) {
 }
 
 /**
- * Period started/ended and Log today, plus pausing predictions after a missed range: the same on card and ring.
+ * Period started/ended and Log today (with [main]; on Today these sit in the bottom action bar instead), "Pick a day"
+ * for an open question, plus pausing predictions after a missed range: the same on card and ring.
  * With an open question (and [onAnswer]) the first button picks the day in the calendar instead; a missing start
  * can also be put off with Not yet.
  */

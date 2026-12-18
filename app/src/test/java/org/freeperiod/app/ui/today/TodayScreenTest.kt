@@ -182,7 +182,7 @@ class TodayScreenTest {
         assertEquals(listOf(LocalDate(2026, 4, 8)), opened)
         compose.onNodeWithTag("edit-bar").assertDoesNotExist()
 
-        compose.onNodeWithTag("edit-periods").assertContentDescriptionEquals("Edit period days").performClick()
+        compose.onNodeWithTag("edit-periods").assert(hasText("Edit periods")).performClick()
         compose.onNodeWithTag("edit-bar").assertIsDisplayed()
         compose.onNodeWithText("Tap days to mark or unmark your period.").assertExists()
         val label = compose.onNode(day).fetchSemanticsNode().config[SemanticsActions.OnClick].label
