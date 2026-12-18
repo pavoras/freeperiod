@@ -47,6 +47,9 @@ import org.freeperiod.app.ui.components.FpButton
 import androidx.compose.ui.graphics.Color
 import org.freeperiod.app.ui.components.MedicalDisclaimer
 import org.freeperiod.app.ui.theme.LocalDaylight
+import org.freeperiod.app.ui.theme.FpShapes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
 import org.freeperiod.engine.PeriodError
 import org.freeperiod.engine.PredictionState
 
@@ -292,29 +295,45 @@ private fun TodayActionBar(state: TodayUiState, onStartPeriod: () -> Unit, onCon
     onEditing: (Boolean) -> Unit, modifier: Modifier) {
     val t = LocalDaylight.current
     val fill = remember(t) { todayFillColors(t) }
-    val style = MaterialTheme.typography.labelLarge
-    Row(modifier.fillMaxWidth().padding(top = 4.dp).testTag("action-bar"), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        FpButton({ state.periodEndForToday?.let(onConfirmEnd) ?: onStartPeriod() }, Modifier.weight(1f),
-            enabled = !state.writing && !state.editing, border = fill.edge?.let { BorderStroke(1.dp, it) },
-            colors = ButtonDefaults.buttonColors(containerColor = fill.fill, contentColor = fill.onFill),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-            Icon(painterResource(Res.drawable.ic_item_drop), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (state.ongoingPeriodId == null) Res.string.period_started else Res.string.period_ended),
-                style = style, maxLines = 1, softWrap = false)
+    val style = MaterialTheme.typography.labelMedium
+    val periodLabel = stringResource(if (state.ongoingPeriodId == null) Res.string.period_started else Res.string.period_ended)
+    val editLabel = stringResource(if (state.editing) Res.string.edit_done else Res.string.edit_periods)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val pad = 12.dp
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 4.dp).testTag("action-bar")) {
+        val gap = 8.dp
+        val inner = (maxWidth - gap) / 2 - pad * 2 - 2.dp
+        fun widest() = with(density) {
+            maxOf(measurer.measure(periodLabel, style, softWrap = false).size.width,
+                measurer.measure(editLabel, style, softWrap = false).size.width).toDp()
         }
-        val editLabel = stringResource(if (state.editing) Res.string.edit_done else Res.string.edit_periods)
-        OutlinedButton({ onEditing(!state.editing) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("edit-periods"),
-            shape = FpShapes.button, enabled = !state.writing || state.editing,
-            border = BorderStroke(1.dp, if (state.editing) t.accent.container else t.control),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = if (state.editing) t.accent.container else Color.Transparent,
-                contentColor = if (state.editing) t.accent.onContainer else t.ink),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-            Icon(painterResource(if (state.editing) Res.drawable.ic_item_check else Res.drawable.ic_item_pencil), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(editLabel, style = style, maxLines = 1, softWrap = false)
+        // The icons only while both labels still fit on one line next to them; long words (German, large text) wrap.
+        val icons = widest() + 24.dp <= inner
+        val content = PaddingValues(horizontal = pad, vertical = 8.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+            FpButton({ state.periodEndForToday?.let(onConfirmEnd) ?: onStartPeriod() }, Modifier.weight(1f),
+                enabled = !state.writing && !state.editing, border = fill.edge?.let { BorderStroke(1.dp, it) },
+                colors = ButtonDefaults.buttonColors(containerColor = fill.fill, contentColor = fill.onFill), contentPadding = content) {
+                if (icons) {
+                    Icon(painterResource(Res.drawable.ic_item_drop), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(periodLabel, style = style, maxLines = 2, textAlign = TextAlign.Center)
+            }
+            OutlinedButton({ onEditing(!state.editing) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("edit-periods"),
+                shape = FpShapes.button, enabled = !state.writing || state.editing,
+                border = BorderStroke(1.dp, if (state.editing) t.accent.container else t.control),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (state.editing) t.accent.container else Color.Transparent,
+                    contentColor = if (state.editing) t.accent.onContainer else t.ink), contentPadding = content) {
+                if (icons) {
+                    Icon(painterResource(if (state.editing) Res.drawable.ic_item_check else Res.drawable.ic_item_pencil), null,
+                        Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(editLabel, style = style, maxLines = 2, textAlign = TextAlign.Center)
+            }
         }
     }
 }

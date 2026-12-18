@@ -131,6 +131,8 @@ fun TodayPrimaryActions(state: TodayUiState, onStartPeriod: () -> Unit, onConfir
     onLogToday: () -> Unit, onPausePredictions: () -> Unit, stacked: Boolean = false,
     onAnswer: ((HomeQuestion, Boolean) -> Unit)? = null, main: Boolean = true) {
     val question = state.question.takeIf { onAnswer != null }
+    // Nothing left to show: no empty row (and no gap) in the card.
+    if (!main && question == null && state.prediction !is PredictionState.RangePassed) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Without the main buttons (they sit in the action bar at the bottom) only an open question keeps "Pick a day" here.
         if (!main && question != null) TodayActions(stringResource(Res.string.pick_day), null, !state.writing,
