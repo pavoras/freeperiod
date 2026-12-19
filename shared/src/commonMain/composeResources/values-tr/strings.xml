@@ -284,6 +284,7 @@
     <string name="calendar_pregnancy_chance">hamilelik olasılığı daha yüksek, takvim tahmini</string>
     <string name="show_pregnancy_chance">Hamilelik olasılığının daha yüksek olduğu günleri göster</string>
     <string name="pregnancy_chance_detail">Kendi kayıtlarına dayanan bir takvim tahmini; tarihler yanlış olabilir. Diğer günlerde de hamile kalmak mümkündür.</string>
+    <string name="pregnancy_chance_short_cycles">Şimdilik gizli: döngülerin bir takvim tahmini için fazla kısa.</string>
     <string name="reminder_timing">Bildirimler seçtiğin saatten sonra ulaşabilir.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Sıcak basması</string>

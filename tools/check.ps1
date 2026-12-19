@@ -37,6 +37,10 @@ $direct = Get-ChildItem (Join-Path $repo 'shared\src\commonMain\kotlin') -Recurs
     Select-String -CaseSensitive -Pattern '^import org\.jetbrains\.compose\.resources\.(stringResource|pluralStringResource|getString|getPluralString)$'
 if ($direct) { $direct | ForEach-Object { Write-Output "$($_.Path):$($_.LineNumber)" }; Write-Output 'FAIL: use org.freeperiod.shared.stringResource/pluralStringResource'; exit 5 }
 
+# The .org domain of the app ID was a placeholder, never the project's domain: no tracked file may point there.
+$placeholder = & git -C $repo grep -n -I -i -F -e ('freeperiod' + '.org')
+if ($placeholder) { $placeholder | ForEach-Object { Write-Output $_ }; Write-Output 'FAIL: placeholder domain in tracked files'; exit 6 }
+
 # Quick mode compiles only: packaging needs the debug key in ~/.android, outside a sandbox.
 $tasks = @(':engine:jvmTest', ':app:compilePlayDebugKotlin', ':app:compileFdroidDebugKotlin', ':app:compilePlayDebugUnitTestKotlin')
 $extra = @()

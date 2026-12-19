@@ -278,6 +278,7 @@
     <string name="calendar_pregnancy_chance">peluang hamil lebih tinggi, perkiraan kalender</string>
     <string name="show_pregnancy_chance">Tampilkan hari dengan peluang hamil lebih tinggi</string>
     <string name="pregnancy_chance_detail">Perkiraan kalender dari catatan kamu sendiri; tanggal bisa salah. Kehamilan juga bisa terjadi di hari lain.</string>
+    <string name="pregnancy_chance_short_cycles">Disembunyikan untuk sementara: siklus kamu terlalu pendek untuk perkiraan kalender.</string>
     <string name="reminder_timing">Notifikasi bisa tiba setelah waktu yang kamu pilih.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Rasa panas tiba-tiba</string>

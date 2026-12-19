@@ -38,7 +38,8 @@ interface PasswordSeal {
 }
 
 const val AUTO_BACKUPS_KEPT = 5
-private val autoName = Regex("""freeperiod-auto-\d{4}-\d{2}-\d{2}-\d{4}\.fpbackup""")
+// " (1)": a copy the folder made when an older version wrote twice in one minute; it sorts just before its original.
+private val autoName = Regex("""freeperiod-auto-\d{4}-\d{2}-\d{2}-\d{4}( \(\d+\))?\.fpbackup""")
 fun autoBackupName(now: LocalDateTime): String {
     fun two(value: Int) = value.toString().padStart(2, '0')
     val stamp = "${now.year.toString().padStart(4, '0')}-${two(now.month.number)}-${two(now.day)}-${two(now.hour)}${two(now.minute)}"

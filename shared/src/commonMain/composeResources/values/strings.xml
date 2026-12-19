@@ -286,6 +286,7 @@
     <string name="calendar_pregnancy_chance">higher chance of pregnancy, calendar estimate</string>
     <string name="show_pregnancy_chance">Show days with a higher chance of pregnancy</string>
     <string name="pregnancy_chance_detail">A calendar estimate from your own entries; dates can be wrong. Pregnancy is possible on other days too.</string>
+    <string name="pregnancy_chance_short_cycles">Hidden for now: your cycles are too short for a calendar estimate.</string>
     <string name="reminder_timing">Notifications may arrive later than the time you choose.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Hot flushes</string>

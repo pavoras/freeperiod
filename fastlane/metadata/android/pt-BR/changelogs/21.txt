@@ -1,0 +1,3 @@
+• O link da política de privacidade voltou a funcionar.
+• O backup automático não salva mais um segundo arquivo ao ser ativado.
+• Com ciclos muito curtos, os dias com maior chance de gravidez não aparecem mais; Minha situação explica o motivo.

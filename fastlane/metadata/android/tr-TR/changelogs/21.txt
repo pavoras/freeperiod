@@ -1,0 +1,3 @@
+• Gizlilik politikası bağlantısı yeniden çalışıyor.
+• Otomatik yedekleme, açıldığında artık ikinci bir dosya kaydetmiyor.
+• Çok kısa döngülerde hamilelik olasılığı daha yüksek günler artık gösterilmiyor; Durumum nedenini açıklıyor.
