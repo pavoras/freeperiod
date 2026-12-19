@@ -20,7 +20,10 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
 private const val AUTO_BACKUP_WORK = "auto-backup"
 
-/** Null turns automatic backup off. UPDATE keeps the current timing when nothing changed. */
+/**
+ * Null turns automatic backup off. UPDATE keeps the current timing when nothing changed. The first run waits one
+ * interval, because switching on already wrote a backup.
+ */
 fun scheduleAutoBackup(work: WorkManager, interval: AutoBackupInterval?) {
     if (interval == null) {
         work.cancelUniqueWork(AUTO_BACKUP_WORK)
@@ -28,6 +31,7 @@ fun scheduleAutoBackup(work: WorkManager, interval: AutoBackupInterval?) {
     }
     work.enqueueUniquePeriodicWork(AUTO_BACKUP_WORK, ExistingPeriodicWorkPolicy.UPDATE,
         PeriodicWorkRequestBuilder<AutoBackupWorker>(interval.days, TimeUnit.DAYS)
+            .setInitialDelay(interval.days, TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
             .build())
 }

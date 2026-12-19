@@ -126,7 +126,8 @@ fun SettingsRoute(container: SettingsPlatform, dayEntryOnly: Boolean = false, ho
                     extras = TrackingExtras(optionalCategories.filter { field ->
                             trackingState.data.overrides.any { it.key == "category:$field" && !it.hidden } }.toSet(),
                         { field, show -> tracking.showCategory(field, show) },
-                        { on, hide -> tracking.painDiary(on, painDiaryCategories(text), hide) }))
+                        { on, hide -> tracking.painDiary(on, painDiaryCategories(text), hide) }),
+                    shortCycles = pregnancyChanceHiddenByShortCycles(trackingState.data, trackingState.data.situation, container.clock()))
                 SettingsPage.REMINDERS -> RemindersScreen(trackingState.data.reminders, ::saveReminder,
                     { editReminder(it); page = SettingsPage.REMINDER_EDITOR }, {
                         editReminder(org.freeperiod.engine.Reminder(0, org.freeperiod.engine.ReminderKind.CUSTOM, null,

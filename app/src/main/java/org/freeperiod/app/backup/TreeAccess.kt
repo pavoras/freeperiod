@@ -30,7 +30,8 @@ class TreeFolder(private val resolver: ContentResolver, private val tree: Uri) :
     private fun children(): Map<String, Uri> {
         val list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        val cursor = resolver.query(list, columns, null, null, null) ?: throw IOException()
+        // The Bundle form is what document providers implement; the resolver turns the older form into it anyway.
+        val cursor = resolver.query(list, columns, null, null) ?: throw IOException()
         return cursor.use {
             buildMap { while (it.moveToNext()) put(it.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0))) }
         }
@@ -39,7 +40,9 @@ class TreeFolder(private val resolver: ContentResolver, private val tree: Uri) :
     override suspend fun names() = withContext(Dispatchers.IO) { children().keys.toList() }
 
     override suspend fun write(name: String, bytes: ByteArray) = withContext(Dispatchers.IO) {
-        val uri = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name) ?: throw IOException()
+        // Reuse a file of the same name: the provider would otherwise add "name (1)" next to it.
+        val uri = children()[name] ?: DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name)
+            ?: throw IOException()
         val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException()
         stream.use { it.write(bytes); it.flush() }
     }

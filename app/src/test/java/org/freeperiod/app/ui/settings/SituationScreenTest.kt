@@ -4,7 +4,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import org.freeperiod.engine.backup.BackupData
+import org.freeperiod.engine.backup.BackupSettings
 import org.freeperiod.app.ui.theme.FreePeriodTheme
 import org.freeperiod.engine.*
 import org.junit.Assert.*
@@ -59,5 +64,35 @@ class SituationScreenTest {
         compose.waitForIdle()
         assertFalse(requireNotNull(draft).enabled)
         assertEquals(Recurrence.Daily, draft!!.recurrence)
+    }
+
+    private fun history(cycle: Long, today: LocalDate) = BackupData(
+        periods = (0..3).map { i -> today.minus(7 + i * cycle, DateTimeUnit.DAY).let { Period(i + 1L, it, it.plus(4, DateTimeUnit.DAY)) } },
+        dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false))
+
+    @Test fun shortCycleHintOnlyWhenTheSwitchIsOnAndTheCyclesAreTooShort() {
+        val today = LocalDate(2026, 4, 12)
+        assertTrue(pregnancyChanceHiddenByShortCycles(history(16, today), Situation(), today))
+        assertTrue(pregnancyChanceHiddenByShortCycles(history(20, today), Situation(), today))
+        assertFalse(pregnancyChanceHiddenByShortCycles(history(21, today), Situation(), today))
+        assertFalse(pregnancyChanceHiddenByShortCycles(history(28, today), Situation(), today))
+        assertFalse(pregnancyChanceHiddenByShortCycles(history(16, today), Situation(fertileWindowEnabled = false), today))
+        assertFalse(pregnancyChanceHiddenByShortCycles(history(16, today), Situation(method = Method.PILL_PROGESTIN), today))
+        val paused = history(16, today).let { it.copy(settings = it.settings.copy(predictionsPaused = true)) }
+        assertFalse(pregnancyChanceHiddenByShortCycles(paused, Situation(), today))
+    }
+
+    @Test fun shortCycleHintIsShownUnderTheSwitch() {
+        val hint = "Hidden for now: your cycles are too short for a calendar estimate."
+        val short = mutableStateOf(true)
+        compose.setContent { FreePeriodTheme {
+            SituationScreen(Situation(), LocalDate(2026, 4, 12), {}, {}, {}, shortCycles = short.value)
+        } }
+        compose.waitForIdle()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToNode(hasText(hint))
+        compose.onNodeWithText(hint).assertExists()
+        compose.runOnIdle { short.value = false }
+        compose.waitForIdle()
+        compose.onNodeWithText(hint).assertDoesNotExist()
     }
 }

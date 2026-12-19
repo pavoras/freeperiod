@@ -19,6 +19,7 @@ import org.freeperiod.shared.stringResource
 import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.FpSpacing
 import org.freeperiod.engine.*
+import org.freeperiod.engine.backup.BackupData
 
 fun phaseLabel(value: LifePhase): StringResource = when (value) {
     LifePhase.REGULAR -> Res.string.phase_regular
@@ -73,9 +74,15 @@ data class TrackingExtras(val shown: Set<String> = emptySet(), val onShow: (Stri
 /** Built-in categories that are off until turned on here (or in Customize day entry). */
 val optionalCategories = listOf("medication", "appetite", "libido")
 
+/** Pregnancy-chance days are switched on but not shown because the cycles are too short for a calendar estimate. */
+fun pregnancyChanceHiddenByShortCycles(data: BackupData, situation: Situation, today: LocalDate): Boolean =
+    situation.fertileWindowAllowed() && cycleTooShortForFertileWindow(predict(data.periods,
+        PredictionSettings(data.settings.typicalCycleLength, data.settings.predictionsPaused), situation, today))
+
+/** [shortCycles]: see [pregnancyChanceHiddenByShortCycles]. */
 @Composable
 fun SituationScreen(situation: Situation, today: LocalDate, onSave: (Situation) -> Unit, onBack: () -> Unit,
-    onOfferReminder: (Reminder) -> Unit, extras: TrackingExtras = TrackingExtras()) {
+    onOfferReminder: (Reminder) -> Unit, extras: TrackingExtras = TrackingExtras(), shortCycles: Boolean = false) {
     var offer by remember { mutableStateOf<Method?>(null) }
     var painDiaryOff by rememberSaveable { mutableStateOf(false) }
     var pillDialog by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +120,9 @@ fun SituationScreen(situation: Situation, today: LocalDate, onSave: (Situation) 
             SettingsPanel {
                 FpSwitchRow(stringResource(Res.string.show_pregnancy_chance), situation.fertileWindowEnabled,
                     onChange = { onSave(situation.copy(fertileWindowEnabled = it)) })
+                // Switched on but nothing to show: say why instead of leaving the calendar silently empty.
+                if (shortCycles) Text(stringResource(Res.string.pregnancy_chance_short_cycles),
+                    style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(Res.string.pregnancy_chance_detail), style = MaterialTheme.typography.bodySmall, color = t.muted)
             }
         }

@@ -69,6 +69,15 @@ class AutoBackupTest : DatabaseTest() {
         assertEquals(autos.take(2).toSet(), delete.toSet())
     }
 
+    @Test fun cleanupAlsoRemovesCopiesTheFolderRenamed() {
+        // Earlier versions could leave "name (1)" when two backups fell into the same minute.
+        val autos = (1..6).map { "freeperiod-auto-2026-04-0$it-0900.fpbackup" }
+        val copy = "freeperiod-auto-2026-04-01-0900 (1).fpbackup"
+        val delete = autoBackupsToDelete(autos + copy + "freeperiod-2026-04-01 (1).fpbackup" + "notes (1).txt")
+        assertEquals(setOf(autos[0], copy), delete.toSet())
+        assertTrue(autoBackupsToDelete(autos.drop(2) + copy).isEmpty())
+    }
+
     @Test fun enableWritesARestorableBackupAndStoresOnlyTheSealedPassword() = runBlocking {
         repository.saveDayLog(DayLog(today, note = "Test"))
         assertTrue(backup.enable("content://tree/1", "secret-pass".toCharArray(), AutoBackupInterval.DAILY))

@@ -1,0 +1,3 @@
+• Der Link zur Datenschutzerklärung funktioniert wieder.
+• Das automatische Backup speichert beim Einschalten keine zweite Datei mehr.
+• Bei sehr kurzen Zyklen werden keine Tage mit erhöhter Schwangerschaftschance mehr gezeigt; „Meine Situation“ sagt, warum.

@@ -67,6 +67,16 @@ class TodayStateTest {
         assertTrue(paused.days.values.none { it.higherChance })
     }
 
+    @Test fun sixteenDayCyclesShowNoWindow() {
+        val start = LocalDate(2026, 4, 5)
+        val periods = (0..3).map { i -> start.minus(i * 16L, DAY).let { Period(i + 1L, it, it.plus(4, DAY)) } }
+        val data = BackupData(periods = periods, dayLogs = emptyList(), tags = emptyList(), settings = BackupSettings(null, false))
+        val state = todayState(data, today)
+        assertEquals(16, (state.prediction as PredictionState.Range).cycleLength)
+        assertNull(state.fertileWindow)
+        assertTrue(state.days.values.none { it.higherChance || it.peak })
+    }
+
     @Test fun variesDoesNotShowAWindow() {
         val starts = listOf(0L, 20L, 70L, 90L, 140L).map { today.minus(140, DAY).plus(it, DAY) }
         val data = BackupData(periods = starts.mapIndexed { i, start -> Period(i + 1L, start, start) },

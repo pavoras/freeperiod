@@ -294,6 +294,7 @@
     <string name="calendar_pregnancy_chance">probabilité de grossesse plus élevée, estimation du calendrier</string>
     <string name="show_pregnancy_chance">Afficher les jours à probabilité de grossesse plus élevée</string>
     <string name="pregnancy_chance_detail">Une estimation du calendrier à partir de tes propres entrées\u00A0; les dates peuvent être fausses. Une grossesse est aussi possible les autres jours.</string>
+    <string name="pregnancy_chance_short_cycles">Masqué pour le moment : tes cycles sont trop courts pour une estimation du calendrier.</string>
     <string name="reminder_timing">Les notifications peuvent arriver après l’heure choisie.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Bouffées de chaleur</string>
