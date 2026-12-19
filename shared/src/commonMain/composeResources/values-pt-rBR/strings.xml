@@ -296,6 +296,7 @@
     <string name="calendar_pregnancy_chance">maior chance de gravidez, estimativa de calendário</string>
     <string name="show_pregnancy_chance">Mostrar dias com maior chance de gravidez</string>
     <string name="pregnancy_chance_detail">Uma estimativa de calendário baseada nos seus próprios registros; as datas podem estar erradas. É possível engravidar nos outros dias também.</string>
+    <string name="pregnancy_chance_short_cycles">Oculto por enquanto: seus ciclos são curtos demais para uma estimativa de calendário.</string>
     <string name="reminder_timing">As notificações podem chegar depois do horário escolhido.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Ondas de calor</string>

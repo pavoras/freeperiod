@@ -1,0 +1,3 @@
+• El enlace a la política de privacidad vuelve a funcionar.
+• La copia de seguridad automática ya no guarda un segundo archivo al activarla.
+• Con ciclos muy cortos ya no se muestran los días de mayor probabilidad de embarazo; Mi situación explica por qué.

@@ -1,0 +1,3 @@
+• Le lien vers la politique de confidentialité fonctionne à nouveau.
+• La sauvegarde automatique n’enregistre plus un deuxième fichier à l’activation.
+• Avec des cycles très courts, les jours de probabilité de grossesse plus élevée ne sont plus affichés ; « Ma situation » explique pourquoi.

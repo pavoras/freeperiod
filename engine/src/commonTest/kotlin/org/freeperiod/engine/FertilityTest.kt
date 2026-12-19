@@ -37,6 +37,28 @@ class FertilityTest {
         assertNull(peakDay(PredictionState.NoData, enabled))
     }
 
+    /** Range for a cycle that started on [cycleStart], as [predict] builds it: middle = start + cycle length. */
+    private fun cycle(cycleStart: LocalDate, length: Int, halfWidth: Int): PredictionState.Range {
+        val middle = cycleStart.plus(length, DAY)
+        return range.copy(earliest = middle.minus(halfWidth, DAY), latest = middle.plus(halfWidth, DAY), cycleLength = length)
+    }
+
+    @Test fun noWindowWhenTheEstimateFallsOnOrBeforeThePeriodStart() {
+        val start = LocalDate(2026, 4, 1)
+        for (state in listOf(cycle(start, 16, 0), cycle(start, 19, 0), cycle(start, 20, 1), cycle(start, 16, 1))) {
+            assertNull(fertileWindow(state, enabled), "$state")
+            assertNull(peakDay(state, enabled), "$state")
+        }
+    }
+
+    @Test fun shortCycleWindowStartsOnCycleDayTwoAtTheEarliest() {
+        val start = LocalDate(2026, 4, 1)
+        assertEquals(start.plus(1, DAY), requireNotNull(fertileWindow(cycle(start, 21, 1), enabled)).start)
+        assertEquals(start.plus(7, DAY), peakDay(cycle(start, 21, 1), enabled))
+        assertEquals(start.plus(1, DAY), requireNotNull(fertileWindow(cycle(start, 20, 0), enabled)).start)
+        assertEquals(start.plus(8, DAY)..start.plus(15, DAY), fertileWindow(cycle(start, 28, 1), enabled))
+    }
+
     @Test fun enabledByDefaultAndCanBeDisabled() {
         assertTrue(Situation().fertileWindowEnabled)
         assertNotNull(fertileWindow(range, Situation()))

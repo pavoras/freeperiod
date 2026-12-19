@@ -285,6 +285,7 @@
     <string name="calendar_pregnancy_chance">erhöhte Chance auf Schwangerschaft, Kalenderschätzung</string>
     <string name="show_pregnancy_chance">Tage mit erhöhter Chance auf Schwangerschaft anzeigen</string>
     <string name="pregnancy_chance_detail">Eine Kalenderschätzung aus deinen Einträgen; Datumsangaben können falsch sein. Auch an anderen Tagen ist eine Schwangerschaft möglich.</string>
+    <string name="pregnancy_chance_short_cycles">Zurzeit ausgeblendet: Deine Zyklen sind zu kurz für eine Kalenderschätzung.</string>
     <string name="reminder_timing">Benachrichtigungen können später als zur gewählten Uhrzeit ankommen.</string>
     <string name="history_no_value">–</string>
     <string name="symptom_hot_flushes">Hitzewallungen</string>

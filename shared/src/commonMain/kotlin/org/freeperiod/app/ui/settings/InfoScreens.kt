@@ -27,7 +27,7 @@ import org.freeperiod.app.ui.components.*
 import org.freeperiod.app.ui.theme.*
 
 object AppLinks {
-    const val PRIVACY_URL = "https://freeperiod.org/privacy"
+    const val PRIVACY_URL = "https://pavoras.github.io/freeperiod/privacy/"
     const val SOURCE_URL = "https://github.com/pavoras/freeperiod"
 }
 
